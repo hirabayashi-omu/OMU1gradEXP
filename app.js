@@ -603,6 +603,8 @@ function initEventListeners() {
 
                 const cells = row.querySelectorAll('td');
 
+                if (cells.length < 4) return null;
+
                 // Highlight empty cells
 
                 for (let i = 1; i <= 3; i++) {
@@ -613,9 +615,11 @@ function initEventListeners() {
 
                 }
 
-                return [parseFloat(cells[0].innerText), parseFloat(cells[1].innerText) || null, parseFloat(cells[2].innerText) || null, parseFloat(cells[3].innerText) || null];
+                const dist = parseFloat(cells[0].innerText);
 
-            });
+                return [Number.isNaN(dist) ? null : dist, parseFloat(cells[1].innerText) || null, parseFloat(cells[2].innerText) || null, parseFloat(cells[3].innerText) || null];
+
+            }).filter(Boolean);
 
             updateChartD1();
 
@@ -4309,17 +4313,43 @@ function updateUIFromState() {
 
         if (tbody) {
 
-            tbody.innerHTML = d1Data.transfer.map(r => `
+            let rowsToRender = d1Data.transfer;
+
+            // Recover if table rows were previously collapsed to 1 row due to tbody contenteditable bug
+
+            if (rowsToRender.length <= 1) {
+
+                const defaultDistances = [2, 4, 6, 8, 10, 12];
+
+                const existingByDist = new Map();
+
+                rowsToRender.forEach(r => {
+
+                    if (Array.isArray(r) && r[0] !== null && r[0] !== undefined && !Number.isNaN(r[0])) {
+
+                        existingByDist.set(Number(r[0]), r);
+
+                    }
+
+                });
+
+                rowsToRender = defaultDistances.map(d => existingByDist.get(d) || [d, null, null, null]);
+
+                d1Data.transfer = rowsToRender;
+
+            }
+
+            tbody.innerHTML = rowsToRender.map(r => `
 
                 <tr>
 
-                    <td contenteditable>${r[0]}</td>
+                    <td contenteditable="true">${r[0] ?? ''}</td>
 
-                    <td contenteditable>${r[1] || ''}</td>
+                    <td contenteditable="true">${r[1] ?? ''}</td>
 
-                    <td contenteditable>${r[2] || ''}</td>
+                    <td contenteditable="true">${r[2] ?? ''}</td>
 
-                    <td contenteditable>${r[3] || ''}</td>
+                    <td contenteditable="true">${r[3] ?? ''}</td>
 
                 </tr>
 
