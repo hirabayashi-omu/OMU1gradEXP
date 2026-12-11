@@ -591,6 +591,34 @@ function initEventListeners() {
 
     // Day 1: Transfer Table
 
+    const parseDurationToSeconds = (text) => {
+
+        const trimmed = String(text ?? '').trim();
+
+        if (!trimmed) return null;
+
+        const match = trimmed.match(/^(\d+)\s*[:：]\s*(\d+(?:\.\d+)?)$/);
+
+        if (match) {
+
+            const mins = parseInt(match[1], 10);
+
+            const secs = parseFloat(match[2]);
+
+            if (!Number.isNaN(mins) && !Number.isNaN(secs)) {
+
+                return Math.round((mins * 60 + secs) * 1000) / 1000;
+
+            }
+
+        }
+
+        const num = parseFloat(trimmed);
+
+        return Number.isNaN(num) ? null : num;
+
+    };
+
     const tTrans = document.getElementById('table-transfer-1');
 
     if (tTrans) {
@@ -617,7 +645,17 @@ function initEventListeners() {
 
                 const dist = parseFloat(cells[0].innerText);
 
-                return [Number.isNaN(dist) ? null : dist, parseFloat(cells[1].innerText) || null, parseFloat(cells[2].innerText) || null, parseFloat(cells[3].innerText) || null];
+                return [
+
+                    Number.isNaN(dist) ? null : dist,
+
+                    parseDurationToSeconds(cells[1].innerText),
+
+                    parseDurationToSeconds(cells[2].innerText),
+
+                    parseDurationToSeconds(cells[3].innerText)
+
+                ];
 
             }).filter(Boolean);
 
@@ -628,6 +666,42 @@ function initEventListeners() {
             updateAllScores(); // Use standard score update
 
             if (e.isTrusted) logEditHistory('伝熱実験データを更新', ['day1']);
+
+        });
+
+        tTrans.addEventListener('focusout', (e) => {
+
+            const cell = e.target.closest('td[contenteditable]');
+
+            if (!cell) return;
+
+            const raw = cell.innerText.trim();
+
+            if (/^(\d+)\s*[:：]\s*(\d+(?:\.\d+)?)$/.test(raw)) {
+
+                const seconds = parseDurationToSeconds(raw);
+
+                if (seconds !== null) {
+
+                    cell.innerText = String(seconds);
+
+                    tTrans.dispatchEvent(new Event('input'));
+
+                }
+
+            }
+
+        });
+
+        tTrans.addEventListener('keydown', (e) => {
+
+            if (e.key === 'Enter' && e.target.closest('td[contenteditable]')) {
+
+                e.preventDefault();
+
+                e.target.blur();
+
+            }
 
         });
 
@@ -4343,7 +4417,7 @@ function updateUIFromState() {
 
                 <tr>
 
-                    <td contenteditable="true">${r[0] ?? ''}</td>
+                    <td>${r[0] ?? ''}</td>
 
                     <td contenteditable="true">${r[1] ?? ''}</td>
 

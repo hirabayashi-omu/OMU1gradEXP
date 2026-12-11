@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    Yard Dental Design System
    Primary:   #5a9f4d (Natural Green)
    BG:        #f4f8f1 (Light Sage)
@@ -956,10 +956,29 @@ input[type="date"]::-webkit-calendar-picker-indicator:hover {
 }
 
 /* Contenteditable */
-[contenteditable="true"] {
+[contenteditable="true"],
+td[contenteditable] {
     outline: none;
     background: rgba(90,159,77,0.04);
     border-radius: 4px;
+}
+td[contenteditable] {
+    background: #ffffff;
+    border: 1px solid rgba(90,159,77,0.28);
+    border-radius: 0;
+    min-width: 72px;
+    min-height: 2.2rem;
+    cursor: text;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+td[contenteditable]:hover {
+    border-color: rgba(90,159,77,0.55);
+    background: rgba(90,159,77,0.03);
+}
+td[contenteditable]:focus {
+    background: #ffffff;
+    border-color: var(--accent-primary);
+    box-shadow: inset 0 0 0 2px rgba(90,159,77,0.25);
 }
 
 /* Highlight */
