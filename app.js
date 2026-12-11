@@ -591,31 +591,107 @@ function initEventListeners() {
 
     // Day 1: Transfer Table
 
+    const normalizeTimeInput = (text) => {
+
+        return String(text ?? '')
+
+            .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+
+            .replace(/[．。]/g, '.')
+
+            .replace(/[：]/g, ':')
+
+            .replace(/[＇’′｀]/g, "'")
+
+            .replace(/[＂”″]/g, '"')
+
+            .replace(/　/g, ' ')
+
+            .trim();
+
+    };
+
     const parseDurationToSeconds = (text) => {
 
-        const trimmed = String(text ?? '').trim();
+        const normalized = normalizeTimeInput(text);
 
-        if (!trimmed) return null;
+        if (!normalized) return null;
 
-        const match = trimmed.match(/^(\d+)\s*[:：]\s*(\d+(?:\.\d+)?)$/);
+        // mm:ss
+
+        let match = normalized.match(/^(\d+)\s*:\s*(\d+(?:\.\d+)?)$/);
 
         if (match) {
 
-            const mins = parseInt(match[1], 10);
-
-            const secs = parseFloat(match[2]);
-
-            if (!Number.isNaN(mins) && !Number.isNaN(secs)) {
-
-                return Math.round((mins * 60 + secs) * 1000) / 1000;
-
-            }
+            return Math.round((parseInt(match[1], 10) * 60 + parseFloat(match[2])) * 1000) / 1000;
 
         }
 
-        const num = parseFloat(trimmed);
+        // mm'ss'' / mm'ss" / mm'ss
+
+        match = normalized.match(/^(\d+)\s*'\s*(\d+(?:\.\d+)?)\s*(?:''|")?$/);
+
+        if (match) {
+
+            return Math.round((parseInt(match[1], 10) * 60 + parseFloat(match[2])) * 1000) / 1000;
+
+        }
+
+        // mm分ss秒 / mm分ss
+
+        match = normalized.match(/^(\d+)\s*分\s*(\d+(?:\.\d+)?)\s*秒?$/);
+
+        if (match) {
+
+            return Math.round((parseInt(match[1], 10) * 60 + parseFloat(match[2])) * 1000) / 1000;
+
+        }
+
+        // mm分
+
+        match = normalized.match(/^(\d+(?:\.\d+)?)\s*分$/);
+
+        if (match) {
+
+            return Math.round((parseFloat(match[1]) * 60) * 1000) / 1000;
+
+        }
+
+        // ss秒 / ss'' / ss"
+
+        match = normalized.match(/^(\d+(?:\.\d+)?)\s*(?:秒|''|")$/);
+
+        if (match) {
+
+            return Math.round(parseFloat(match[1]) * 1000) / 1000;
+
+        }
+
+        const num = parseFloat(normalized);
 
         return Number.isNaN(num) ? null : num;
+
+    };
+
+    window.updateTransferHighlights = () => {
+
+        const rows = document.querySelectorAll('#table-transfer-1 tbody tr');
+
+        rows.forEach(row => {
+
+            const cells = row.querySelectorAll('td');
+
+            if (cells.length < 4) return;
+
+            for (let i = 1; i <= 3; i++) {
+
+                if (!cells[i].innerText.trim()) cells[i].classList.add('incomplete-highlight');
+
+                else cells[i].classList.remove('incomplete-highlight');
+
+            }
+
+        });
 
     };
 
@@ -625,6 +701,8 @@ function initEventListeners() {
 
         tTrans.addEventListener('input', (e) => {
 
+            window.updateTransferHighlights();
+
             const rows = document.querySelectorAll('#table-transfer-1 tbody tr');
 
             appState.experiments.day1.data.transfer = Array.from(rows).map(row => {
@@ -632,16 +710,6 @@ function initEventListeners() {
                 const cells = row.querySelectorAll('td');
 
                 if (cells.length < 4) return null;
-
-                // Highlight empty cells
-
-                for (let i = 1; i <= 3; i++) {
-
-                    if (!cells[i].innerText.trim()) cells[i].classList.add('incomplete-highlight');
-
-                    else cells[i].classList.remove('incomplete-highlight');
-
-                }
 
                 const dist = parseFloat(cells[0].innerText);
 
@@ -677,13 +745,17 @@ function initEventListeners() {
 
             const raw = cell.innerText.trim();
 
-            if (/^(\d+)\s*[:：]\s*(\d+(?:\.\d+)?)$/.test(raw)) {
+            if (!raw) return;
 
-                const seconds = parseDurationToSeconds(raw);
+            const seconds = parseDurationToSeconds(raw);
 
-                if (seconds !== null) {
+            if (seconds !== null) {
 
-                    cell.innerText = String(seconds);
+                const secStr = String(seconds);
+
+                if (raw !== secStr) {
+
+                    cell.innerText = secStr;
 
                     tTrans.dispatchEvent(new Event('input'));
 
@@ -4430,6 +4502,12 @@ function updateUIFromState() {
             `).join('');
 
         }
+
+    }
+
+    if (typeof window.updateTransferHighlights === 'function') {
+
+        window.updateTransferHighlights();
 
     }
 
