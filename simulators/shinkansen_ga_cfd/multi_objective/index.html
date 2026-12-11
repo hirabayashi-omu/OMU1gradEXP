@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>新幹線 多目的GA (NSGA-II) × トンネルCFD 最適化シミュレータ</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-badge">NSGA-II × CFD</span>
+            <div>
+                <h1>新幹線トンネルCFD × 多目的遺伝的アルゴリズム（抗力最小化 ＆ 座席数最大化）</h1>
+                <p class="subtitle">2目的 NSGA-II (パレート最適解探索) / 2D 非圧縮 Navier-Stokes (MAC法 + Multigrid + Brinkman Penalization) / CAD基準: N700系 (65席)</p>
+            </div>
+        </div>
+        <div class="physics-badges">
+            <span id="statMach" class="badge">M = 0.243</span>
+            <span id="statBlockage" class="badge">β = 51.2%</span>
+            <span id="statReynolds" class="badge">Re = 2.05×10⁷</span>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <aside class="sidebar">
+            <section class="panel">
+                <h2>トンネル・CFD条件</h2>
+                <div class="field">
+                    <label for="speedKmh">走行速度 U∞ [km/h]</label>
+                    <input type="number" id="speedKmh" value="300" min="150" max="450" step="10" />
+                </div>
+                <div class="field">
+                    <label for="tunnelHeight">トンネル等価高さ H [m]</label>
+                    <input type="number" id="tunnelHeight" value="6.5" min="4.8" max="12.0" step="0.1" />
+                </div>
+                <div class="field">
+                    <label for="gridRes">CFD格子解像度</label>
+                    <select id="gridRes">
+                        <option value="fast">高速 (128 × 40)</option>
+                        <option value="standard" selected>標準厳密 (160 × 48)</option>
+                        <option value="fine">高精細 (240 × 64)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="cfdSteps">1評価あたり時間ステップ</label>
+                    <input type="number" id="cfdSteps" value="150" min="80" max="360" step="20" />
+                </div>
+                <label class="checkbox">
+                    <input type="checkbox" id="compCorr" checked />
+                    Prandtl-Glauert 圧縮性補正
+                </label>
+                <label class="checkbox">
+                    <input type="checkbox" id="extendBody" checked />
+                    連続編成モデル (後部剥離除外)
+                </label>
+            </section>
+
+            <section class="panel">
+                <h2>NSGA-II 多目的GA設定</h2>
+                <div class="field">
+                    <label for="popSize">個体数 (Population)</label>
+                    <input type="number" id="popSize" value="18" min="8" max="50" step="2" />
+                </div>
+                <div class="field">
+                    <label for="maxGen">最大世代数 (Generations)</label>
+                    <input type="number" id="maxGen" value="12" min="3" max="100" step="1" />
+                </div>
+                <div class="field">
+                    <label for="mutRate">突然変異率</label>
+                    <input type="number" id="mutRate" value="0.20" min="0.02" max="0.60" step="0.02" />
+                </div>
+                <div class="field">
+                    <label for="minSeats">最低確保座席数 [席]</label>
+                    <input type="number" id="minSeats" value="35" min="20" max="65" step="5" />
+                </div>
+            </section>
+
+            <section class="panel actions">
+                <button id="btnStartNSGA2" class="btn primary">NSGA-II 多目的最適化開始</button>
+                <button id="btnStopNSGA2" class="btn danger" disabled>停止</button>
+                <div class="export-row">
+                    <button id="btnExportDXF" class="btn small">選択解 DXF出力</button>
+                    <button id="btnExportJSON" class="btn small">パレート JSON出力</button>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>ソルバー・探索ログ</h2>
+                <pre id="logArea" class="log-area"></pre>
+            </section>
+        </aside>
+
+        <main class="main-content">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">N700基準 (65席)</div>
+                    <div id="statBaseInfo" class="kpi-value amber">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">パレート最小抗力解</div>
+                    <div id="statMinCdInfo" class="kpi-value cyan">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">高座席維持 最良抗力解</div>
+                    <div id="statFullSeatInfo" class="kpi-value green">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">現在表示中のパレート解</div>
+                    <div id="statSelectedInfo" class="kpi-sub">未選択</div>
+                </div>
+            </div>
+
+            <div class="progress-wrap">
+                <div class="progress-track">
+                    <div id="progressBar" class="progress-fill"></div>
+                </div>
+                <div id="progressText" class="progress-text">待機中</div>
+            </div>
+
+            <!-- パレート最適フロント -->
+            <section class="panel">
+                <h2>パレート最適フロント（座席数 最大化 × 抗力係数 Cd 最小化）— 点をクリックして形状確認</h2>
+                <canvas id="paretoCanvas" width="1120" height="260" style="cursor: pointer;"></canvas>
+            </section>
+
+            <!-- 選択中パレート解の CFD 流れ場 -->
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>選択中パレート解の 2D トンネルCFD流れ場 (1:1 等縮尺)</h2>
+                    <div class="viz-controls">
+                        <select id="vizMode">
+                            <option value="speed">速度比 |u|/U∞</option>
+                            <option value="cp">圧力係数 Cp</option>
+                            <option value="vort">無次元渦度 ω*</option>
+                        </select>
+                        <label class="checkbox inline">
+                            <input type="checkbox" id="showStreamlines" checked />
+                            流線
+                        </label>
+                        <label class="checkbox inline">
+                            <input type="checkbox" id="showBaselineOverlay" checked />
+                            N700基準外形(破線)
+                        </label>
+                        <label class="checkbox inline">
+                            <input type="checkbox" id="showCadDetails" checked />
+                            CAD詳細線(N700)
+                        </label>
+                    </div>
+                </div>
+                <canvas id="flowCanvas" width="1120" height="220"></canvas>
+            </section>
+
+            <div class="bottom-grid">
+                <section class="panel">
+                    <h2>パレート最適解一覧（行クリックで切替）</h2>
+                    <div class="table-scroll">
+                        <table class="gene-table pareto-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>確保座席数</th>
+                                    <th>抗力係数 Cd</th>
+                                    <th>N700比 ΔCd</th>
+                                    <th>ノーズ長</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paretoTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="panel">
+                    <h2>選択解のノーズ形状パラメータ比較</h2>
+                    <div class="table-scroll">
+                        <table class="gene-table">
+                            <thead>
+                                <tr>
+                                    <th>パラメータ</th>
+                                    <th>N700基準</th>
+                                    <th>選択解</th>
+                                    <th>差分</th>
+                                </tr>
+                            </thead>
+                            <tbody id="geneTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

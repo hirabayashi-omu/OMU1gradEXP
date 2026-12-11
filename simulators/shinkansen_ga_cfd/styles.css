@@ -1,0 +1,403 @@
+:root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --panel-border: #1e293b;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --amber: #fbbf24;
+    --green: #34d399;
+    --red: #f87171;
+    --accent: #0ea5e9;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', 'Yu Gothic UI', 'Meiryo', sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 20px;
+    background: #0b1120;
+    border-bottom: 1px solid var(--panel-border);
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.brand-badge {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #fff;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+}
+
+.topbar h1 {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.subtitle {
+    font-size: 11px;
+    color: var(--muted);
+}
+
+.physics-badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.badge {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-family: monospace;
+    font-size: 12px;
+    color: var(--cyan);
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 14px;
+    padding: 14px 20px;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.main-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 12px;
+}
+
+.panel h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 10px;
+    border-left: 3px solid var(--accent);
+    padding-left: 8px;
+}
+
+.dxf-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.dxf-status {
+    font-size: 11px;
+    color: var(--green);
+    word-break: break-all;
+}
+
+.file-btn {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: var(--text);
+    padding: 5px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.file-btn:hover {
+    background: #334155;
+}
+
+.field {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 8px;
+}
+
+.field label {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.field input,
+.field select,
+.viz-controls select {
+    background: #0b1120;
+    border: 1px solid #334155;
+    color: var(--text);
+    padding: 4px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    width: 112px;
+}
+
+.checkbox {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    cursor: pointer;
+}
+
+.checkbox.inline {
+    margin-top: 0;
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.btn {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    transition: opacity 0.15s, background 0.15s;
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn.primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    color: #fff;
+}
+
+.btn.secondary {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: var(--text);
+}
+
+.btn.danger {
+    background: #991b1b;
+    color: #fff;
+}
+
+.btn.outline {
+    background: transparent;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+}
+
+.btn.small {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: var(--muted);
+    padding: 5px 10px;
+    flex: 1;
+}
+
+.btn:hover:not(:disabled) {
+    filter: brightness(1.12);
+}
+
+.export-row {
+    display: flex;
+    gap: 8px;
+}
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+
+.kpi-card {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px 14px;
+}
+
+.kpi-label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+
+.kpi-value {
+    font-size: 22px;
+    font-weight: 700;
+    font-family: monospace;
+}
+
+.kpi-value.amber { color: var(--amber); }
+.kpi-value.cyan { color: var(--cyan); }
+.kpi-value.green { color: var(--green); }
+
+.kpi-sub {
+    font-size: 12px;
+    font-family: monospace;
+    color: #cbd5e1;
+    margin-top: 6px;
+}
+
+.progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.progress-track {
+    flex: 1;
+    height: 8px;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0ea5e9, #34d399);
+    transition: width 0.15s;
+}
+
+.progress-text {
+    font-size: 11px;
+    font-family: monospace;
+    color: var(--muted);
+    min-width: 260px;
+    text-align: right;
+}
+
+.panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.panel-head h2 {
+    margin-bottom: 0;
+}
+
+.viz-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    border: 1px solid #1e293b;
+    display: block;
+}
+
+.bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.table-scroll {
+    max-height: 230px;
+    overflow-y: auto;
+}
+
+.gene-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+
+.gene-table th,
+.gene-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid #1e293b;
+    text-align: left;
+}
+
+.gene-table th {
+    color: var(--muted);
+    font-weight: 600;
+}
+
+.gene-table td.num {
+    text-align: right;
+    font-family: monospace;
+}
+
+.gene-table td.highlight {
+    color: var(--cyan);
+    font-weight: 700;
+}
+
+.gene-table td.neg { color: var(--green); }
+.gene-table td.pos { color: var(--amber); }
+
+.log-area {
+    background: #070b14;
+    border: 1px solid #1e293b;
+    border-radius: 6px;
+    padding: 8px 10px;
+    height: 110px;
+    overflow-y: auto;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    color: #94a3b8;
+    white-space: pre-wrap;
+}
+
+@media (max-width: 1024px) {
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+    .bottom-grid {
+        grid-template-columns: 1fr;
+    }
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

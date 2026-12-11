@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>新幹線トンネルCFD × 単目的GA 形状最適化シミュレータ</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-badge">CFD × GA</span>
+            <div>
+                <h1>新幹線トンネル高速走行 CFD ＋ 単目的遺伝的アルゴリズム</h1>
+                <p class="subtitle">2D 非圧縮 Navier-Stokes (MAC法 + Brinkman Penalization + Smagorinsky SGS + 移動トンネル壁) / CAD基準: ty21ky_3.dxf</p>
+            </div>
+        </div>
+        <div class="physics-badges">
+            <span id="statMach" class="badge">M = 0.243</span>
+            <span id="statBlockage" class="badge">β = 51.2%</span>
+            <span id="statReynolds" class="badge">Re = 2.05×10⁷</span>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <!-- 左サイドバー: パラメータ設定 -->
+        <aside class="sidebar">
+            <section class="panel">
+                <h2>CAD基準データ</h2>
+                <div class="dxf-box">
+                    <div id="dxfStatus" class="dxf-status">N700系 (ty21ky_3.dxf) 組込済</div>
+                    <label class="file-btn">
+                        別DXF読込
+                        <input type="file" id="dxfInput" accept=".dxf" hidden />
+                    </label>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>トンネル・CFD条件</h2>
+                <div class="field">
+                    <label for="speedKmh">走行速度 U∞ [km/h]</label>
+                    <input type="number" id="speedKmh" value="300" min="150" max="450" step="10" />
+                </div>
+                <div class="field">
+                    <label for="tunnelHeight">トンネル等価高さ H [m]</label>
+                    <input type="number" id="tunnelHeight" value="6.5" min="4.8" max="12.0" step="0.1" />
+                </div>
+                <div class="field">
+                    <label for="gridRes">CFD格子解像度</label>
+                    <select id="gridRes">
+                        <option value="fast">高速 (128 × 40)</option>
+                        <option value="standard" selected>標準厳密 (160 × 48)</option>
+                        <option value="fine">高精細 (240 × 64)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="cfdSteps">1評価あたり時間ステップ</label>
+                    <input type="number" id="cfdSteps" value="180" min="80" max="400" step="20" />
+                </div>
+                <label class="checkbox">
+                    <input type="checkbox" id="compCorr" checked />
+                    Prandtl-Glauert 圧縮性補正
+                </label>
+                <label class="checkbox">
+                    <input type="checkbox" id="extendBody" checked />
+                    連続編成モデル (後部剥離除外)
+                </label>
+            </section>
+
+            <section class="panel">
+                <h2>単目的GA設定 (Cd最小化)</h2>
+                <div class="field">
+                    <label for="popSize">個体数 (Population)</label>
+                    <input type="number" id="popSize" value="14" min="6" max="40" step="2" />
+                </div>
+                <div class="field">
+                    <label for="maxGen">最大世代数 (Generations)</label>
+                    <input type="number" id="maxGen" value="15" min="3" max="100" step="1" />
+                </div>
+                <div class="field">
+                    <label for="mutRate">突然変異率</label>
+                    <input type="number" id="mutRate" value="0.20" min="0.02" max="0.60" step="0.02" />
+                </div>
+                <label class="checkbox" title="ON: 東海道N700系制約 (ノーズ長≦10.37m) / OFF: 制約解除 (E5系型ロングノーズ探索)">
+                    <input type="checkbox" id="keepCeiling" checked />
+                    最前列客席の天井高保持 (L≦10.37m)
+                </label>
+            </section>
+
+            <section class="panel actions">
+                <button id="btnBaseline" class="btn secondary">ベースラインCFD評価</button>
+                <button id="btnStartGA" class="btn primary">GA最適化開始</button>
+                <button id="btnStopGA" class="btn danger" disabled>停止</button>
+                <button id="btnHighRes" class="btn outline">現在形状を高解像度検証</button>
+                <div class="export-row">
+                    <button id="btnExportDXF" class="btn small">DXF出力</button>
+                    <button id="btnExportJSON" class="btn small">JSON出力</button>
+                </div>
+            </section>
+        </aside>
+
+        <!-- メインエリア -->
+        <main class="main-content">
+            <!-- KPIカード -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">DXF基準 抗力係数 Cd₀</div>
+                    <div id="statBaseCd" class="kpi-value amber">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">最適形状 抗力係数 Cd*</div>
+                    <div id="statBestCd" class="kpi-value cyan">—</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">抗力低減率 ΔCd</div>
+                    <div id="statImprove" class="kpi-value green">—</div>
+                </div>
+                <div class="kpi-card wide">
+                    <div class="kpi-label">抗力内訳 (圧力抗力 / 摩擦抗力)</div>
+                    <div id="statCdBreakdown" class="kpi-sub">未評価</div>
+                </div>
+            </div>
+
+            <!-- 進捗バー -->
+            <div class="progress-wrap">
+                <div class="progress-track">
+                    <div id="progressBar" class="progress-fill"></div>
+                </div>
+                <div id="progressText" class="progress-text">待機中</div>
+            </div>
+
+            <!-- CFD流れ場ビューア -->
+            <section class="panel canvas-panel">
+                <div class="panel-head">
+                    <h2>トンネル内 2D CFD流れ場可視化</h2>
+                    <div class="viz-controls">
+                        <select id="vizMode">
+                            <option value="speed">速度比 |u|/U∞</option>
+                            <option value="cp">圧力係数 Cp</option>
+                            <option value="vort">無次元渦度 ω*</option>
+                        </select>
+                        <label class="checkbox inline">
+                            <input type="checkbox" id="showStreamlines" checked />
+                            流線
+                        </label>
+                        <label class="checkbox inline">
+                            <input type="checkbox" id="showBaselineOverlay" checked />
+                            基準形状外形(破線)
+                        </label>
+                        <label class="checkbox inline">
+                            <input type="checkbox" id="showCadDetails" checked />
+                            CAD詳細線(N700)
+                        </label>
+                    </div>
+                </div>
+                <canvas id="flowCanvas" width="1120" height="220"></canvas>
+            </section>
+
+            <!-- 下段: GA収束グラフ & 形状パラメータ比較 -->
+            <div class="bottom-grid">
+                <section class="panel">
+                    <h2>単目的GA 収束履歴 (抗力係数 Cd)</h2>
+                    <canvas id="chartCanvas" width="500" height="230"></canvas>
+                </section>
+
+                <section class="panel">
+                    <h2>ノーズ形状パラメータ比較 (m / 無次元)</h2>
+                    <div class="table-scroll">
+                        <table class="gene-table">
+                            <thead>
+                                <tr>
+                                    <th>パラメータ</th>
+                                    <th>DXF基準</th>
+                                    <th>最適形状</th>
+                                    <th>差分</th>
+                                </tr>
+                            </thead>
+                            <tbody id="geneTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- 実行ログ -->
+            <section class="panel">
+                <h2>ソルバー・最適化ログ</h2>
+                <pre id="logArea" class="log-area"></pre>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
