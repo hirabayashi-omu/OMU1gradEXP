@@ -979,6 +979,70 @@
                                 </div>
                             </div>
 
+                            <!-- 20. 新幹線トンネルCFD × 単目的GA 形状最適化 -->
+                            <div class="sim-hub-card" data-category="power" onclick="switchView('sim-shinkansen-ga')">
+                                <div class="sim-hub-card-thumb">
+                                    <img src="simulators/thumbnails/sim_shinkansen_ga.png" alt="新幹線トンネルCFD × 単目的GA 形状最適化" loading="lazy">
+                                    <span class="sim-hub-thumb-cat">流体/最適化</span>
+                                    <div class="sim-hub-thumb-hover">
+                                        <span class="sim-hub-hover-launch">起動する 🚀</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="sim-hub-card-header">
+                                        <div class="sim-hub-card-icon">🚄</div>
+                                        <div class="sim-hub-card-title-area">
+                                            <h3 class="sim-hub-card-title">⑳ 新幹線空力最適化（単目的GA）</h3>
+                                            <span class="sim-hub-card-subject">流体力学 / 数値流体力学 / 最適化工学</span>
+                                        </div>
+                                    </div>
+                                    <p class="sim-hub-card-desc">
+                                        N700系CAD基準データを用いた2D非圧縮Navier-Stokes（MAC法＋Smagorinsky SGS）トンネル内走行CFDと単目的遺伝的アルゴリズム（GA）を連成し、抗力係数Cdを最小化する先頭ノーズ形状を探索します。
+                                    </p>
+                                    <div class="sim-hub-card-tags">
+                                        <span class="sim-hub-tag">#流体力学・トンネルCFD</span>
+                                        <span class="sim-hub-tag">#遺伝的アルゴリズム(GA)</span>
+                                        <span class="sim-hub-tag">#CAD形状最適化</span>
+                                    </div>
+                                </div>
+                                <div class="sim-hub-card-footer">
+                                    <span class="sim-hub-category-badge">機械×流体/最適化</span>
+                                    <button class="sim-hub-launch-btn">起動する 🚀</button>
+                                </div>
+                            </div>
+
+                            <!-- 21. 新幹線トンネルCFD × 多目的GA (NSGA-II) -->
+                            <div class="sim-hub-card" data-category="power" onclick="switchView('sim-shinkansen-nsga2')">
+                                <div class="sim-hub-card-thumb">
+                                    <img src="simulators/thumbnails/sim_shinkansen_nsga2.png" alt="新幹線トンネルCFD × 多目的GA (NSGA-II)" loading="lazy">
+                                    <span class="sim-hub-thumb-cat">流体/最適化</span>
+                                    <div class="sim-hub-thumb-hover">
+                                        <span class="sim-hub-hover-launch">起動する 🚀</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="sim-hub-card-header">
+                                        <div class="sim-hub-card-icon">🚅</div>
+                                        <div class="sim-hub-card-title-area">
+                                            <h3 class="sim-hub-card-title">㉑ 新幹線空力最適化（多目的NSGA-II）</h3>
+                                            <span class="sim-hub-card-subject">流体力学 / 多目的最適化 / 機械設計</span>
+                                        </div>
+                                    </div>
+                                    <p class="sim-hub-card-desc">
+                                        抗力係数Cdの最小化と先頭車両の確保座席数の最大化を同時に扱う多目的遺伝的アルゴリズム（NSGA-II）。パレート最適フロント上のトレードオフ解を対話的に探索・比較できます。
+                                    </p>
+                                    <div class="sim-hub-card-tags">
+                                        <span class="sim-hub-tag">#NSGA-II多目的最適化</span>
+                                        <span class="sim-hub-tag">#パレート最適解</span>
+                                        <span class="sim-hub-tag">#空力×居住性トレードオフ</span>
+                                    </div>
+                                </div>
+                                <div class="sim-hub-card-footer">
+                                    <span class="sim-hub-category-badge">機械×多目的最適化</span>
+                                    <button class="sim-hub-launch-btn">起動する 🚀</button>
+                                </div>
+                            </div>
+
 
                         </div>
                     </div>
@@ -997,6 +1061,16 @@
                 <!-- ⑲ ドラム型洗濯乾燥機 (化学工学乾燥特性・DEM布力学) -->
                 <section id="sim-rotary-dryer-view" class="view-section" style="padding: 0; overflow: hidden; height: calc(100vh - 60px);">
                     <iframe data-src="./simulators/rotary_dryer_dem_cfd/index.html" src="" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
+                </section>
+
+                <!-- ⑳ 新幹線トンネルCFD × 単目的GA 形状最適化 -->
+                <section id="sim-shinkansen-ga-view" class="view-section" style="padding: 0; overflow: hidden; height: calc(100vh - 60px);">
+                    <iframe data-src="./simulators/shinkansen_ga_cfd/index.html" src="" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
+                </section>
+
+                <!-- ㉑ 新幹線トンネルCFD × 多目的GA (NSGA-II) -->
+                <section id="sim-shinkansen-nsga2-view" class="view-section" style="padding: 0; overflow: hidden; height: calc(100vh - 60px);">
+                    <iframe data-src="./simulators/shinkansen_ga_cfd/multi_objective/index.html" src="" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
                 </section>
 
 
