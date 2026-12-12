@@ -2275,12 +2275,45 @@ tr.class-group-header td {
 }
 .m-soft-keitozu-box .keitozu-svg-viewport {
     width: 100%;
+    max-height: 75vh;
     overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+    overscroll-behavior: contain;
     background: #fffdf8;
     border: 1px solid rgba(139, 109, 76, 0.14);
     border-radius: var(--radius-lg);
     padding: 0.75rem;
-    text-align: center;
+    text-align: left;
+}
+.m-soft-keitozu-box .keitozu-exact-svg-canvas {
+    display: block;
+    margin: 0 auto;
+}
+@media (max-width: 768px) {
+    .m-control-panel {
+        padding: 0.75rem 1rem;
+        border-radius: var(--radius-lg);
+    }
+    .m-control-panel.is-open {
+        padding: 1rem;
+    }
+    .m-soft-keitozu-box {
+        padding: 0.6rem;
+        border-radius: var(--radius-lg);
+    }
+    .m-soft-keitozu-box .keitozu-vector-toolbar {
+        padding: 0.55rem 0.65rem;
+        gap: 0.5rem;
+    }
+    .m-soft-keitozu-box .keitozu-svg-viewport {
+        max-height: 68vh;
+        padding: 0.45rem;
+    }
+    .m-pill-btn.m-pill-sm {
+        padding: 0.38rem 0.78rem;
+        font-size: 0.76rem;
+    }
 }
 .keitozu-vector-node { transition: opacity 0.15s ease; }
 .keitozu-vector-node:hover rect {

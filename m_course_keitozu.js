@@ -148,21 +148,61 @@ window.MCourseKeitozu = (function () {
         renderControls();
     }
 
+    function getBaseSvgWidth(viewport) {
+        if (!viewport) return 960;
+        const vw = viewport.clientWidth || window.innerWidth || 960;
+        // スマホ等狭い画面でも文字が潰れない基準幅(820px)を確保し、横スクロールで見やすくする
+        return vw >= 780 ? Math.min(1160, vw - 24) : 820;
+    }
+
     function zoomSvg(factor) {
-        state.zoom = Math.max(0.65, Math.min(2.2, state.zoom * factor));
-        applyZoom();
+        const viewport = document.getElementById('m-keitozu-svg-viewport');
+        const oldZoom = state.zoom;
+        const newZoom = Math.max(0.4, Math.min(2.6, oldZoom * factor));
+        if (viewport && newZoom !== oldZoom) {
+            const cx = viewport.scrollLeft + viewport.clientWidth / 2;
+            const cy = viewport.scrollTop + viewport.clientHeight / 2;
+            const ratio = newZoom / oldZoom;
+            state.zoom = newZoom;
+            applyZoom();
+            viewport.scrollLeft = Math.max(0, cx * ratio - viewport.clientWidth / 2);
+            viewport.scrollTop = Math.max(0, cy * ratio - viewport.clientHeight / 2);
+        } else {
+            state.zoom = newZoom;
+            applyZoom();
+        }
     }
 
     function resetZoom() {
         state.zoom = 1.0;
         applyZoom();
+        const viewport = document.getElementById('m-keitozu-svg-viewport');
+        if (viewport) {
+            viewport.scrollLeft = 0;
+            viewport.scrollTop = 0;
+        }
+    }
+
+    function fitToScreen() {
+        const viewport = document.getElementById('m-keitozu-svg-viewport');
+        if (!viewport) return;
+        const base = getBaseSvgWidth(viewport);
+        const target = Math.max(300, viewport.clientWidth - 20);
+        state.zoom = Math.max(0.35, Math.min(1.5, target / base));
+        applyZoom();
+        viewport.scrollLeft = 0;
+        viewport.scrollTop = 0;
     }
 
     function applyZoom() {
-        const svg = document.querySelector('#m-keitozu-svg-viewport .keitozu-exact-svg-canvas');
+        const viewport = document.getElementById('m-keitozu-svg-viewport');
+        const svg = viewport ? viewport.querySelector('.keitozu-exact-svg-canvas') : null;
         if (svg) {
-            svg.style.transform = `scale(${state.zoom})`;
-            svg.style.transformOrigin = 'top left';
+            const base = getBaseSvgWidth(viewport);
+            svg.style.width = `${Math.round(base * state.zoom)}px`;
+            svg.style.maxWidth = 'none';
+            svg.style.height = 'auto';
+            svg.style.transform = '';
         }
         const label = document.getElementById('m-keitozu-zoom-label');
         if (label) {
@@ -518,7 +558,8 @@ window.MCourseKeitozu = (function () {
                         <span class="m-toolbar-title">🔎 表示倍率:</span>
                         <button type="button" class="m-pill-btn m-pill-sm" onclick="MCourseKeitozu.zoomSvg(1.15)">＋ 拡大</button>
                         <button type="button" class="m-pill-btn m-pill-sm" onclick="MCourseKeitozu.zoomSvg(0.85)">－ 縮小</button>
-                        <button type="button" class="m-pill-btn m-pill-sm" onclick="MCourseKeitozu.resetZoom()">全体 (100%)</button>
+                        <button type="button" class="m-pill-btn m-pill-sm" onclick="MCourseKeitozu.fitToScreen()">画面幅</button>
+                        <button type="button" class="m-pill-btn m-pill-sm" onclick="MCourseKeitozu.resetZoom()">100%</button>
                         <span id="m-keitozu-zoom-label" class="m-zoom-badge">${Math.round(state.zoom * 100)}%</span>
                     </div>
                     <div class="m-svg-legend">
@@ -526,7 +567,6 @@ window.MCourseKeitozu = (function () {
                         <span class="m-legend-item"><span class="m-legend-dot is-specialty"></span>Mコース専門科目</span>
                         <span class="m-legend-item"><span class="m-legend-dot is-regular"></span>共通・基礎科目</span>
                         <span class="m-legend-item"><span class="m-legend-dot is-unselected"></span>未履修</span>
-                        <span class="m-legend-hint">💡 各科目をクリックするとシラバスを表示</span>
                     </div>
                 </div>
                 <div id="m-keitozu-svg-viewport" class="keitozu-svg-viewport">
@@ -546,42 +586,88 @@ window.MCourseKeitozu = (function () {
         const nodeElements = viewport.querySelectorAll('.keitozu-vector-node');
         const lineElements = viewport.querySelectorAll('.keitozu-vector-line');
 
+        const canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+
         nodeElements.forEach(nodeEl => {
             const sName = nodeEl.getAttribute('data-name');
             const lName = nodeEl.getAttribute('data-lookup');
             const sGrade = parseInt(nodeEl.getAttribute('data-grade'), 10);
             const domainGroup = nodeEl.getAttribute('data-domain-group');
 
-            nodeEl.addEventListener('mouseenter', () => {
-                lineElements.forEach(lineEl => {
-                    const f = lineEl.getAttribute('data-from');
-                    const t = lineEl.getAttribute('data-to');
-                    if (f === sName || t === sName || f === lName || t === lName) {
-                        lineEl.classList.add('is-highlighted');
-                        lineEl.parentNode.appendChild(lineEl);
-                    } else {
-                        lineEl.style.opacity = '0.22';
-                    }
+            if (canHover) {
+                nodeEl.addEventListener('mouseenter', () => {
+                    lineElements.forEach(lineEl => {
+                        const f = lineEl.getAttribute('data-from');
+                        const t = lineEl.getAttribute('data-to');
+                        if (f === sName || t === sName || f === lName || t === lName) {
+                            lineEl.classList.add('is-highlighted');
+                            lineEl.parentNode.appendChild(lineEl);
+                        } else {
+                            lineEl.style.opacity = '0.22';
+                        }
+                    });
+                    nodeElements.forEach(other => {
+                        if (other !== nodeEl) other.style.opacity = '0.52';
+                    });
                 });
-                nodeElements.forEach(other => {
-                    if (other !== nodeEl) other.style.opacity = '0.52';
-                });
-            });
 
-            nodeEl.addEventListener('mouseleave', () => {
-                lineElements.forEach(lineEl => {
-                    lineEl.classList.remove('is-highlighted');
-                    lineEl.style.opacity = '1';
+                nodeEl.addEventListener('mouseleave', () => {
+                    lineElements.forEach(lineEl => {
+                        lineEl.classList.remove('is-highlighted');
+                        lineEl.style.opacity = '1';
+                    });
+                    nodeElements.forEach(other => {
+                        other.style.opacity = '1';
+                    });
                 });
-                nodeElements.forEach(other => {
-                    other.style.opacity = '1';
-                });
-            });
+            }
 
             nodeEl.addEventListener('click', () => {
                 openSyllabusModal(sName, lName, sGrade, domainGroup);
             });
         });
+
+        // スマホ向け 2本指ピンチズーム対応
+        let pinchStartDist = 0;
+        let pinchStartZoom = state.zoom;
+        let pinchMidX = 0;
+        let pinchMidY = 0;
+
+        const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+        viewport.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 2) {
+                pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+                pinchStartZoom = state.zoom;
+                const rect = viewport.getBoundingClientRect();
+                pinchMidX = ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left;
+                pinchMidY = ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top;
+            }
+        }, { passive: true });
+
+        viewport.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 2 && pinchStartDist > 0) {
+                e.preventDefault();
+                const dist = getTouchDist(e.touches[0], e.touches[1]);
+                const oldZoom = state.zoom;
+                const newZoom = Math.max(0.4, Math.min(2.6, pinchStartZoom * (dist / pinchStartDist)));
+                if (Math.abs(newZoom - oldZoom) > 0.01) {
+                    const contentX = viewport.scrollLeft + pinchMidX;
+                    const contentY = viewport.scrollTop + pinchMidY;
+                    const ratio = newZoom / oldZoom;
+                    state.zoom = newZoom;
+                    applyZoom();
+                    viewport.scrollLeft = Math.max(0, contentX * ratio - pinchMidX);
+                    viewport.scrollTop = Math.max(0, contentY * ratio - pinchMidY);
+                }
+            }
+        }, { passive: false });
+
+        viewport.addEventListener('touchend', (e) => {
+            if (e.touches.length < 2) {
+                pinchStartDist = 0;
+            }
+        }, { passive: true });
     }
 
     function buildSyllabusBodyHtml(subjectName, nodeName, grade) {
@@ -617,7 +703,7 @@ window.MCourseKeitozu = (function () {
             ).join('');
             overviewSection = `
                 <div class="m-syllabus-box">
-                    <div class="m-syllabus-box-title">📖 【授業概要】 <span class="m-syllabus-sub">(シラバス原本記載)</span></div>
+                    <div class="m-syllabus-box-title">📖 【授業概要】</div>
                     <div class="m-syllabus-box-body">${pTags}</div>
                 </div>
             `;
@@ -638,14 +724,14 @@ window.MCourseKeitozu = (function () {
             ).join('');
             goalsSection = `
                 <div class="m-syllabus-box is-goals">
-                    <div class="m-syllabus-box-title">🎯 【科目の達成目標】 <span class="m-syllabus-sub">(シラバス原本記載)</span></div>
+                    <div class="m-syllabus-box-title">🎯 【科目の達成目標】</div>
                     <ul style="margin:0; padding-left:0; list-style:none; font-size:0.84rem;">${listItems}</ul>
                 </div>
             `;
         } else {
             goalsSection = `
                 <div class="m-syllabus-box" style="color:#78716c; font-size:0.82rem;">
-                    ℹ️ この科目の達成目標データはシラバス原本に記載がありません。
+                    ℹ️ この科目の達成目標データは準備中です。
                 </div>
             `;
         }
@@ -798,6 +884,7 @@ window.MCourseKeitozu = (function () {
         toggleControls,
         zoomSvg,
         resetZoom,
+        fitToScreen,
         openSyllabusModal,
         switchModalSubject,
         closeSyllabusModal
