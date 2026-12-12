@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>㉕ シリカエアロゲル（断熱・3D熱流体解析）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <link rel="stylesheet" href="style.css?v=20261213">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>🧊 ㉕ シリカエアロゲル（断熱・3D熱流体解析）</h1>
+        <p>バーナー衝突噴流（CFD）とエアロゲル内の3次元固体熱伝導（クヌーセン効果）を連成解析し温度分布を可視化</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnPlayPause" class="btn btn-primary">⏸ 停止</button>
+        <button id="btnReset" class="btn">🔄 リセット</button>
+        <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <div class="left-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🔥 3次元温度分布 ＋ バーナー衝突噴流 CFD</span>
+            <span id="simTimeBadge" class="badge-pill">経過時間 t = 0.0 s</span>
+          </div>
+
+          <div class="view-tabs">
+            <button class="view-tab active" data-mode="surface">🧊 3D 表面温度分布</button>
+            <button class="view-tab" data-mode="slice">🔪 3D 内部断面スライス</button>
+            <button class="view-tab" data-mode="cfd">💨 噴流CFD透視</button>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="view3dCanvas" width="840" height="430"></canvas>
+          </div>
+          <div class="canvas-hint">
+            <span>💡 3Dビューはマウスドラッグで自由に回転できます。シリカエアロゲルと緻密ガラス・アルミを比較してみてください。</span>
+          </div>
+          <div id="flowerStatus" class="flower-status">🌸 花の状態：安全</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📐 X-Z 中心断面温度分布 ＆ 厚さ方向プロファイル T(z)</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="sectionCanvas" width="840" height="260"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-stack">
+        <div class="card">
+          <div class="card-title"><span>🧱 試料材料（比較切替）</span></div>
+          <div class="material-grid">
+            <button class="mat-btn active" data-mat="aerogel">
+              <span class="mat-name">シリカエアロゲル</span>
+              <span class="mat-k">空隙95% / k≈0.015</span>
+            </button>
+            <button class="mat-btn" data-mat="glasswool">
+              <span class="mat-name">グラスウール</span>
+              <span class="mat-k">空隙96% / k≈0.040</span>
+            </button>
+            <button class="mat-btn" data-mat="glass">
+              <span class="mat-name">緻密シリカガラス</span>
+              <span class="mat-k">無空隙 / k≈1.15</span>
+            </button>
+            <button class="mat-btn" data-mat="aluminum">
+              <span class="mat-name">アルミニウム板</span>
+              <span class="mat-k">金属 / k≈180</span>
+            </button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>バーナー火炎温度 $T_{\text{flame}}$</span>
+              <span id="flameVal" class="control-val">1250 ℃</span>
+            </div>
+            <input id="flameSlider" type="range" min="600" max="1500" step="25" value="1250">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>バーナー噴流速度 $U_{\text{jet}}$</span>
+              <span id="jetVal" class="control-val">4.5 m/s</span>
+            </div>
+            <input id="jetSlider" type="range" min="1.0" max="8.0" step="0.5" value="4.5">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>試料厚さ $L_z$</span>
+              <span id="thickVal" class="control-val">20 mm</span>
+            </div>
+            <input id="thickSlider" type="range" min="8" max="40" step="2" value="20">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>ナノ細孔径 $d_{\text{pore}}$（エアロゲル）</span>
+              <span id="poreVal" class="control-val">20 nm</span>
+            </div>
+            <input id="poreSlider" type="range" min="5" max="100" step="5" value="20">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Y断面スライス位置</span>
+              <span id="sliceVal" class="control-val">#10 / 19</span>
+            </div>
+            <input id="sliceSlider" type="range" min="1" max="17" step="1" value="9">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>📊 3D熱流体解析 KPI</span></div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">下面中心温度 $T_{\text{bot}}$</div>
+              <div id="kpiTbot" class="kpi-value">-- ℃</div>
+              <div class="kpi-sub">噴流よどみ点直上</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">上面（花）温度 $T_{\text{top}}$</div>
+              <div id="kpiTtop" class="kpi-value">-- ℃</div>
+              <div class="kpi-sub">生花保護面</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">実効熱伝導率 $k_{\text{eff}}$</div>
+              <div id="kpiKeff" class="kpi-value">--</div>
+              <div class="kpi-sub">固体+気体+ふく射</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">クヌーセン数 $Kn$</div>
+              <div id="kpiKn" class="kpi-value">--</div>
+              <div class="kpi-sub">気体分子の平均自由行程比</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Theory Modal -->
+  <div id="theoryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📖 シリカエアロゲルの超断熱と3次元熱流体理論</h2>
+        <button id="btnCloseTheory" class="btn">✕ 閉じる</button>
+      </div>
+
+      <div class="theory-section">
+        <h3>1. 3次元非定常熱伝導方程式</h3>
+        <p>エアロゲル平板（$x, y, z$）内部の温度分布 $T(x,y,z,t)$ は、実効熱伝導率 $k_{\text{eff}}(T)$ を用いた3次元熱伝導方程式を差分法（FDM）で解いています。</p>
+        <div class="formula-box">
+          $$\rho_{\text{eff}} c_p \frac{\partial T}{\partial t} = \frac{\partial}{\partial x}\!\left(k_{\text{eff}}\frac{\partial T}{\partial x}\right) + \frac{\partial}{\partial y}\!\left(k_{\text{eff}}\frac{\partial T}{\partial y}\right) + \frac{\partial}{\partial z}\!\left(k_{\text{eff}}\frac{\partial T}{\partial z}\right)$$
+        </div>
+      </div>
+
+      <div class="theory-section">
+        <h3>2. クヌーセン効果（Knudsen Effect）による超断熱</h3>
+        <p>シリカエアロゲルは空隙率約 95% の多孔質体であり、細孔径 $d_{\text{pore}} \approx 20\text{ nm}$ が大気圧下の空気分子の平均自由行程 $\lambda \approx 68\text{ nm}$ より小さいため（$Kn = \lambda / d_{\text{pore}} > 1$）、気体分子同士の衝突が抑制され、気相熱伝導率 $k_{\text{gas}}$ が空気単体（$0.026\text{ W/(m}\cdot\text{K)}$）よりも大幅に低下します。</p>
+        <div class="formula-box">
+          $$k_{\text{eff}} = k_{\text{solid}} + \frac{\phi \, k_{\text{air}}}{1 + 2\beta \, Kn} + \frac{16 \sigma T^3}{3 \beta_R \rho}$$
+        </div>
+      </div>
+
+      <div class="theory-section">
+        <h3>3. バーナー衝突噴流（Impinging Jet）の対流熱伝達</h3>
+        <p>下部バーナーから噴出した高温ガスは、よどみ点（$r=0$）で衝突した後に半径方向へ壁面噴流として広がります。よどみ点熱伝達率 $h_0$ は噴流レイノルズ数 $Re_D$ に依存します。</p>
+        <div class="formula-box">
+          $$Nu_D = \frac{h_0 D}{k_{\text{gas}}} \propto Re_D^{0.55}, \qquad q''(r) = h(r)\bigl(T_{\text{gas}}(r) - T(x,y,0)\bigr)$$
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="aerogel.js?v=20261213"></script>
+</body>
+</html>
