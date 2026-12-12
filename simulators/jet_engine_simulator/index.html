@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>㉔ ジェットエンジン（動作原理・工程）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <link rel="stylesheet" href="style.css?v=20261213">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>✈️ ㉔ ジェットエンジン（動作原理・工程）</h1>
+        <p>吸気 → 圧縮 → 燃焼 → 排気（ブレイトンサイクル）の断面構造と各工程の熱流体変化をリアルタイムで観察</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnPlayPause" class="btn btn-primary">⏸ 停止</button>
+        <button id="btnTour" class="btn">🎓 工程ツアー</button>
+        <button id="btnReset" class="btn">🔄 リセット</button>
+        <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="card-title">
+          <span>🔧 ジェットエンジン断面構造と4工程アニメーション</span>
+          <span id="rpmBadge" class="badge-pill">軸回転 92%</span>
+        </div>
+
+        <div class="canvas-wrap">
+          <canvas id="engineCanvas" width="920" height="430"></canvas>
+        </div>
+
+        <div class="canvas-hint">
+          <span>💡 図の「吸気・圧縮・燃焼・排気」セクションまたは下の工程ボタンをクリックすると各工程を詳しく確認できます。</span>
+        </div>
+
+        <div class="stage-tabs">
+          <button class="stage-tab active" data-stage="all">
+            <span class="stage-tab-num">ALL</span>
+            <span class="stage-tab-name">全体運転</span>
+          </button>
+          <button class="stage-tab" data-stage="intake">
+            <span class="stage-tab-num">工程 ①</span>
+            <span class="stage-tab-name">吸気 INTAKE</span>
+          </button>
+          <button class="stage-tab" data-stage="compression">
+            <span class="stage-tab-num">工程 ②</span>
+            <span class="stage-tab-name">圧縮 COMPRESSION</span>
+          </button>
+          <button class="stage-tab" data-stage="combustion">
+            <span class="stage-tab-num">工程 ③</span>
+            <span class="stage-tab-name">燃焼 COMBUSTION</span>
+          </button>
+          <button class="stage-tab" data-stage="exhaust">
+            <span class="stage-tab-num">工程 ④</span>
+            <span class="stage-tab-name">排気 EXHAUST</span>
+          </button>
+        </div>
+
+        <div class="stage-detail">
+          <div class="stage-detail-head">
+            <div id="stageDetailTitle" class="stage-detail-title">全体プロセス</div>
+            <span id="stageSectionTag" class="section-tag all">Cold Section + Hot Section</span>
+          </div>
+          <p id="stageDesc" class="stage-desc"></p>
+          <div id="stageMetrics" class="stage-metrics"></div>
+        </div>
+      </div>
+
+      <aside class="side-stack">
+        <div class="card">
+          <div class="card-title"><span>🎛️ 運転条件パラメータ</span></div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>スロットル開度（燃料流量）</span>
+              <span id="throttleVal" class="control-val">85%</span>
+            </div>
+            <input id="throttleSlider" type="range" min="30" max="100" step="1" value="85">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>圧縮機 圧力比 $\pi_c = P_3/P_2$</span>
+              <span id="prVal" class="control-val">18 : 1</span>
+            </div>
+            <input id="prSlider" type="range" min="5" max="35" step="1" value="18">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>飛行高度 $h$</span>
+              <span id="altVal" class="control-val">0.0 km</span>
+            </div>
+            <input id="altSlider" type="range" min="0" max="12" step="0.5" value="0">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>飛行マッハ数 $M_0$</span>
+              <span id="machVal" class="control-val">M 0.40</span>
+            </div>
+            <input id="machSlider" type="range" min="0" max="0.9" step="0.05" value="0.4">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>📊 性能指標（KPI）</span></div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">推力 $F$</div>
+              <div id="kpiThrust" class="kpi-value">-- kN</div>
+              <div id="kpiSpecThrust" class="kpi-sub">比推力 -- m/s</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">理論熱効率 $\eta_{th}$</div>
+              <div id="kpiEff" class="kpi-value">-- %</div>
+              <div class="kpi-sub">理想ブレイトン</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">圧縮機出口温度 $T_3$</div>
+              <div id="kpiT3" class="kpi-value">-- K</div>
+              <div class="kpi-sub">断熱圧縮後</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">排気噴流速度 $V_9$</div>
+              <div id="kpiV9" class="kpi-value">-- m/s</div>
+              <div class="kpi-sub">ノズル出口</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>📈 工程別 圧力・温度プロファイル</span></div>
+          <canvas id="profileCanvas" width="330" height="190"></canvas>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Theory Modal -->
+  <div id="theoryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📖 ジェットエンジンの基礎理論（ブレイトンサイクル）</h2>
+        <button id="btnCloseTheory" class="btn">✕ 閉じる</button>
+      </div>
+
+      <div class="theory-section">
+        <h3>1. 4つの工程とコールド／ホット・セクション</h3>
+        <p>
+          ガスタービン（ジェットエンジン）は、前方の<strong>コールド・セクション</strong>（① 吸気・② 圧縮）と、後方の<strong>ホット・セクション</strong>（③ 燃焼・④ 排気）に分かれます。タービンで回収した仕事で中心軸を介して圧縮機を駆動し、残りのエネルギーを噴流（ジェット）として噴射します。
+        </p>
+      </div>
+
+      <div class="theory-section">
+        <h3>2. 断熱圧縮（①→②→③）</h3>
+        <p>圧縮比 $\pi_c = P_3 / P_2$ で空気を圧縮すると、圧縮効率 $\eta_c$ を考慮した圧縮機出口温度 $T_3$ は次式で表されます。</p>
+        <div class="formula-box">
+          $$T_3 = T_2 + \frac{T_2}{\eta_c}\left(\pi_c^{\frac{\gamma - 1}{\gamma}} - 1\right)$$
+        </div>
+      </div>
+
+      <div class="theory-section">
+        <h3>3. 等圧燃焼とタービン仕事釣合い（③→④→⑤）</h3>
+        <p>燃焼室でほぼ等圧のまま加熱し、タービン入口温度 $T_4$ まで昇温します。タービンが取り出す仕事は圧縮機を駆動する仕事と釣り合います。</p>
+        <div class="formula-box">
+          $$c_{p,g}(T_4 - T_5) = c_{p,a}(T_3 - T_2)$$
+        </div>
+      </div>
+
+      <div class="theory-section">
+        <h3>4. 排気速度・推力・理想熱効率</h3>
+        <p>排気ノズルで大気圧 $P_0$ まで膨張させたときの排気速度 $V_9$、推力 $F$、および理想ブレイトンサイクル熱効率 $\eta_{th}$ は次式で与えられます。</p>
+        <div class="formula-box">
+          $$V_9 = \sqrt{2 c_{p,g}(T_5 - T_9)}, \qquad F = \dot{m}(V_9 - V_0), \qquad \eta_{th} = 1 - \frac{1}{\pi_c^{\frac{\gamma - 1}{\gamma}}}$$
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="jet_engine.js?v=20261213"></script>
+</body>
+</html>

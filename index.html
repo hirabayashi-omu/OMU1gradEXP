@@ -349,7 +349,7 @@
                         <div class="sim-hub-hero">
                             <div class="sim-hub-title-row">
                                 <h2 class="sim-hub-title">🔬 Mコース体験シミュレータ <span style="font-size: 0.65em; font-weight: 600; color: var(--accent-primary); display: inline-block; margin-left: 0.4rem;">～エネルギーと機械の知識をさまざまなものづくりに活かす～</span></h2>
-                                <span class="badge-tag" style="font-size: 0.8rem; padding: 4px 12px;">全 23 アプリ搭載</span>
+                                <span class="badge-tag" style="font-size: 0.8rem; padding: 4px 12px;">全 24 アプリ搭載</span>
                             </div>
                             <p class="sim-hub-subtitle">
                                 大阪公立大学高専 エネルギー機械コースの各専門科目（機械設計・エネルギー・計測制御・応用専門）と連動した、最先端の工学シミュレータ群です。気になるトピックのカードをクリックしてシミュレータを起動できます。
@@ -357,9 +357,9 @@
 
                             <!-- 分野フィルターバー -->
                             <div class="sim-hub-filter-bar">
-                                <button class="sim-hub-tab-btn active" data-filter="all" onclick="if(window.filterSimHub)window.filterSimHub('all', this)">🌟 すべて (23)</button>
+                                <button class="sim-hub-tab-btn active" data-filter="all" onclick="if(window.filterSimHub)window.filterSimHub('all', this)">🌟 すべて (24)</button>
                                 <button class="sim-hub-tab-btn" data-filter="thermal" onclick="if(window.filterSimHub)window.filterSimHub('thermal', this)">🔥 熱/流体×機械 (4)</button>
-                                <button class="sim-hub-tab-btn" data-filter="power" onclick="if(window.filterSimHub)window.filterSimHub('power', this)">⚡ 機械×動力 (11)</button>
+                                <button class="sim-hub-tab-btn" data-filter="power" onclick="if(window.filterSimHub)window.filterSimHub('power', this)">⚡ 機械×動力 (12)</button>
                                 <button class="sim-hub-tab-btn" data-filter="water" onclick="if(window.filterSimHub)window.filterSimHub('water', this)">💧 化学/バイオ×機械 (8)</button>
                             </div>
                         </div>
@@ -1111,6 +1111,38 @@
                                 </div>
                             </div>
 
+                            <!-- 24. ジェットエンジン（動作原理・工程） -->
+                            <div class="sim-hub-card" data-category="power" onclick="switchView('sim-jet-engine')">
+                                <div class="sim-hub-card-thumb">
+                                    <img src="simulators/thumbnails/sim_jet_engine.png" alt="ジェットエンジン（動作原理・工程：吸気・圧縮・燃焼・排気）" loading="lazy">
+                                    <span class="sim-hub-thumb-cat">機械×動力</span>
+                                    <div class="sim-hub-thumb-hover">
+                                        <span class="sim-hub-hover-launch">起動する 🚀</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="sim-hub-card-header">
+                                        <div class="sim-hub-card-icon">✈️</div>
+                                        <div class="sim-hub-card-title-area">
+                                            <h3 class="sim-hub-card-title">㉔ ジェットエンジン（動作原理・工程）</h3>
+                                            <span class="sim-hub-card-subject">熱力学 / 流体工学 / 流れ学 / エネルギー変換工学 / 伝熱工学 / 機械力学</span>
+                                        </div>
+                                    </div>
+                                    <p class="sim-hub-card-desc">
+                                        吸気・圧縮（コールド・セクション）から燃焼・排気（ホット・セクション）までの4工程を断面アニメーションと工程解説ツアーで可視化。圧力比・スロットル・高度・マッハ数を変えて推力や各工程の温度・圧力変化を体感できます。
+                                    </p>
+                                    <div class="sim-hub-card-tags">
+                                        <span class="sim-hub-tag">#ジェットエンジン</span>
+                                        <span class="sim-hub-tag">#吸気圧縮燃焼排気</span>
+                                        <span class="sim-hub-tag">#ブレイトンサイクル</span>
+                                    </div>
+                                </div>
+                                <div class="sim-hub-card-footer">
+                                    <span class="sim-hub-category-badge">機械×動力</span>
+                                    <button class="sim-hub-launch-btn">起動する 🚀</button>
+                                </div>
+                            </div>
+
 
                         </div>
                     </div>
@@ -1217,6 +1249,9 @@
                 </section>
                 <section id="sim-power-cycle-view" class="view-section" style="padding: 0; overflow: hidden; height: calc(100vh - 60px);">
                     <iframe data-src="./simulators/power_cycle_simulator/index.html?v=20261212light" src="" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
+                </section>
+                <section id="sim-jet-engine-view" class="view-section" style="padding: 0; overflow: hidden; height: calc(100vh - 60px);">
+                    <iframe data-src="./simulators/jet_engine_simulator/index.html?v=20261213" src="" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
                 </section>
 
 
