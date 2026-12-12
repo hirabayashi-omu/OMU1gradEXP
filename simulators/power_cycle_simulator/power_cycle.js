@@ -676,22 +676,45 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const drawLoop = (pts, color, isPrimary, labels = null) => {
+        const drawArrowHead = (x1, y1, x2, y2, color) => {
+            const ang = Math.atan2(y2 - y1, x2 - x1);
+            const len = 7;
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - len * Math.cos(ang - 0.42), y2 - len * Math.sin(ang - 0.42));
+            ctx.lineTo(x2 - len * Math.cos(ang + 0.42), y2 - len * Math.sin(ang + 0.42));
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        };
+
+        const drawLoop = (pts, color, isPrimary, labels = null, withArrows = false) => {
             ctx.save();
             if (isPrimary) {
-                ctx.fillStyle = color + '22';
+                ctx.fillStyle = color + '20';
                 ctx.beginPath();
                 pts.forEach((p, i) => (i === 0 ? ctx.moveTo(mapX(p[0]), mapY(p[1])) : ctx.lineTo(mapX(p[0]), mapY(p[1]))));
                 ctx.closePath();
                 ctx.fill();
             }
             ctx.strokeStyle = color;
-            ctx.lineWidth = isPrimary ? 2.5 : 1.4;
+            ctx.lineWidth = isPrimary ? 2.4 : 1.4;
             if (!isPrimary) ctx.setLineDash([4, 3]);
             ctx.beginPath();
             pts.forEach((p, i) => (i === 0 ? ctx.moveTo(mapX(p[0]), mapY(p[1])) : ctx.lineTo(mapX(p[0]), mapY(p[1]))));
             ctx.closePath();
             ctx.stroke();
+
+            if (withArrows && isPrimary) {
+                ctx.setLineDash([]);
+                for (let i = 0; i < pts.length; i++) {
+                    const p1 = pts[i];
+                    const p2 = pts[(i + 1) % pts.length];
+                    drawArrowHead(mapX(p1[0]), mapY(p1[1]), mapX(p2[0]), mapY(p2[1]), color);
+                }
+            }
 
             if (isPrimary && labels) {
                 ctx.setLineDash([]);
@@ -702,9 +725,9 @@
                     const y = mapY(p[1]);
                     ctx.fillStyle = color;
                     ctx.beginPath();
-                    ctx.arc(x, y, 3.2, 0, Math.PI * 2);
+                    ctx.arc(x, y, 3, 0, Math.PI * 2);
                     ctx.fill();
-                    ctx.font = '700 10px monospace';
+                    ctx.font = '700 11px monospace';
                     ctx.fillStyle = '#1a2118';
                     ctx.textAlign = 'center';
                     ctx.fillText(txt, x + dx, y + dy);
@@ -717,39 +740,51 @@
         const mB = calcCycleMetrics('brayton');
         const mC = calcCycleMetrics('combined');
 
-        // ランキン系（水蒸気）の飽和温度（標準約285〜330℃）
+        // ランキン系（水蒸気）の飽和温度
         const tBoil = 310;
-        const tPumpOut = T0 + 12;
+        const tPumpOut = T0 + 110;
 
-        // ブレイトン（ガスタービン）：1(圧縮前) -> 2(圧縮後) -> 3(燃焼後TIT) -> 4(タービン出口)
-        const braytonTopPts = [
+        // 単独表示用ブレイトン
+        const braytonSinglePts = [
             [0.34, T0 + 15],
-            [0.36, mC.tCompOutC],
+            [0.36, mB.tCompOutC],
             [0.78, state.gtTitC],
-            [0.80, mC.tExhaustC]
+            [0.80, mB.tExhaustC]
         ];
-        // ランキン（蒸気タービン）：5(復水器出口) -> 6(給水ポンプ出口) -> 飽和水 -> 飽和蒸気 -> 7(過熱蒸気) -> 8(タービン出口)
+
+        // コンバインドサイクル上段：ガスタービン（1→2→3→4）※教科書線図と同様に下段と分離して表示
+        const ccGtBase = Math.max(state.stTempC + 140, 720);
+        const ccGt2 = Math.min(state.gtTitC - 220, ccGtBase + (mC.tCompOutC - T0) * 0.45);
+        const ccGt4 = ccGtBase + Math.max(110, (mC.tExhaustC - T0) * 0.25);
+        const braytonTopPts = [
+            [0.24, ccGtBase],
+            [0.24, ccGt2],
+            [0.78, state.gtTitC],
+            [0.78, ccGt4]
+        ];
+
+        // ランキン（蒸気タービン）：5(復水器出口) -> 6(ポンプ出口) -> 飽和水 -> 飽和蒸気 -> 7(過熱蒸気) -> 8(タービン出口)
         const rankineBotPts = [
-            [0.16, T0],
-            [0.165, tPumpOut],
-            [0.24, tBoil],
-            [0.48, tBoil],
-            [0.58, state.stTempC],
-            [0.60, T0]
+            [0.24, T0],
+            [0.24, tPumpOut],
+            [0.31, tBoil],
+            [0.64, tBoil],
+            [0.78, state.stTempC],
+            [0.78, T0]
         ];
 
         const singleLoops = {
             carnot: [[0.22, T0], [0.22, state.gtTitC], [0.76, state.gtTitC], [0.76, T0]],
-            brayton: [[0.34, T0 + 15], [0.36, mB.tCompOutC], [0.78, state.gtTitC], [0.80, mB.tExhaustC]],
+            brayton: braytonSinglePts,
             rankine: rankineBotPts,
             reheat_regen: [
-                [0.16, T0 + 95],
-                [0.23, tBoil + 15],
-                [0.45, tBoil + 15],
-                [0.54, state.stTempC],
-                [0.555, 360],
-                [0.64, state.stTempC],
-                [0.66, T0]
+                [0.20, T0 + 95],
+                [0.28, tBoil + 15],
+                [0.52, tBoil + 15],
+                [0.62, state.stTempC],
+                [0.635, 360],
+                [0.74, state.stTempC],
+                [0.75, T0]
             ]
         };
 
@@ -757,7 +792,7 @@
             CYCLES.forEach(c => {
                 if (c.id !== state.activeCycle) {
                     if (c.id === 'combined') {
-                        drawLoop(braytonTopPts, c.color, false);
+                        drawLoop(braytonTopPts, '#ea580c', false);
                         drawLoop(rankineBotPts, '#0284c7', false);
                     } else {
                         drawLoop(singleLoops[c.id], c.color, false);
@@ -770,37 +805,30 @@
         if (state.activeCycle === 'combined') {
             // 上段：ガスタービン（ブレイトンサイクル 1→2→3→4）
             drawLoop(braytonTopPts, '#ea580c', true, [
-                [0, '1', -10, 12],
-                [1, '2', -10, -6],
-                [2, '3', 8, -6],
-                [3, '4', 10, 12]
-            ]);
+                [0, '1', -11, 14],
+                [1, '2', -11, -5],
+                [2, '3', 10, -5],
+                [3, '4', 11, 12]
+            ], true);
             // 下段：蒸気タービン（ランキンサイクル 5→6→過熱7→8）
             drawLoop(rankineBotPts, '#0284c7', true, [
-                [0, '5', -10, 12],
-                [1, '6', -10, -4],
-                [4, '7', 8, -6],
-                [5, '8', 10, 12]
-            ]);
-            // 排熱回収の熱移動を示す破線矢印 (4→1 の排熱で 6→7 を加熱)
+                [0, '5', -11, 12],
+                [1, '6', -11, -4],
+                [4, '7', 10, -6],
+                [5, '8', 11, 12]
+            ], true);
+
+            // サイクル名ラベル
             ctx.save();
-            ctx.strokeStyle = '#3a833d';
-            ctx.lineWidth = 1.6;
-            ctx.setLineDash([3, 3]);
-            const hx1 = mapX(0.57), hy1 = mapY((mC.tExhaustC + T0 + 15) * 0.5 + 30);
-            const hx2 = mapX(0.45), hy2 = mapY(tBoil + 45);
-            ctx.beginPath();
-            ctx.moveTo(hx1, hy1);
-            ctx.lineTo(hx2, hy2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillStyle = '#3a833d';
             ctx.font = '700 10px "Noto Sans JP", sans-serif';
+            ctx.fillStyle = '#c2410c';
             ctx.textAlign = 'left';
-            ctx.fillText('排熱回収 (HRSG)', mapX(0.56), hy1 - 8);
+            ctx.fillText('① ガスタービン (ブレイトン)', mapX(0.26), mapY(state.gtTitC) + 12);
+            ctx.fillStyle = '#0369a1';
+            ctx.fillText('② 蒸気タービン (ランキン)', mapX(0.26), mapY(tBoil) - 10);
             ctx.restore();
         } else {
-            drawLoop(singleLoops[state.activeCycle], activeMeta.color, true);
+            drawLoop(singleLoops[state.activeCycle], activeMeta.color, true, null, true);
         }
 
         ctx.fillStyle = '#4a5748';
