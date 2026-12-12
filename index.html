@@ -48,6 +48,10 @@
                             <span class="icon">⚙️</span>
                             <span class="label">エネルギー機械コースについて</span>
                         </li>
+                        <li class="sidebar-item" data-view="m-course-classes">
+                            <span class="icon">📚</span>
+                            <span class="label">Mコースの授業</span>
+                        </li>
                         <li class="sidebar-item" data-view="about-experiment">
                             <span class="icon">ℹ️</span>
                             <span class="label">実験について</span>
@@ -1734,6 +1738,52 @@
                             </div>
 
                         </div>
+
+                    </div>
+
+                </section>
+
+
+
+                <!-- M Course Classes & Curriculum Map View -->
+
+                <section id="m-course-classes-view" class="view-section">
+
+                    <div class="modern-dashboard">
+
+                        <div class="modern-header-card">
+
+                            <div class="header-bg-decoration"></div>
+
+                            <div class="header-content">
+
+                                <div class="header-icon-box">📚</div>
+
+                                <div class="header-text-box">
+
+                                    <div class="header-main-title">
+
+                                        Mコースの授業（科目系統図 &amp; シラバス）
+
+                                        <span class="experiment-tag">Curriculum Map</span>
+
+                                    </div>
+
+                                    <div class="header-description">
+
+                                        エネルギー機械コースの1〜5年次にわたる授業のつながり（科目系統図）です。下のボタンから応用専門分野や選択科目を切り替え、各科目をクリックするとシラバス（授業概要・達成目標・評価方法）を確認できます。
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div id="m-course-controls"></div>
+
+                        <div id="m-keitozu-svg-container"></div>
 
                     </div>
 
@@ -6399,6 +6449,14 @@
 
 
 
+    <!-- M-Course Syllabus Modal -->
+    <div id="m-keitozu-modal-backdrop" class="m-modal-backdrop" onclick="if(event.target===this) MCourseKeitozu.closeSyllabusModal()">
+        <div class="m-modal-box">
+            <button type="button" class="m-modal-close" onclick="MCourseKeitozu.closeSyllabusModal()" aria-label="閉じる">&times;</button>
+            <div id="m-keitozu-modal-content"></div>
+        </div>
+    </div>
+
     <!-- Global Sidebar Tooltip Container -->
     <div id="global-sidebar-tooltip"></div>
 
@@ -6407,6 +6465,10 @@
     <!-- Charts.js -->
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script src="m_course_curriculum.js"></script>
+
+    <script src="m_course_keitozu.js"></script>
 
     <script src="app.js?v=138.2.1"></script>
 

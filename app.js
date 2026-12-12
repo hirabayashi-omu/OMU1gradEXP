@@ -2395,6 +2395,8 @@ function switchView(vid) {
 
     if (vid === 'rubric' && typeof updateRubricStars === 'function') updateRubricStars();
 
+    if (vid === 'm-course-classes' && typeof MCourseKeitozu !== 'undefined') MCourseKeitozu.init();
+
     if (vid === 'corrector') prepareCorrectorView();
 
     if (vid === 'aggregator') initAggregatorListeners();
