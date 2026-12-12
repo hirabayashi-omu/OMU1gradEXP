@@ -936,6 +936,22 @@
     ctx.lineWidth = 1.6;
     ctx.strokeRect(slabX, slabTopY, slabW, slabH);
 
+    // Center axis (z-axis) drawn as a dashed centerline through the burner & slab
+    ctx.save();
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(midX, slabTopY - 24);
+    ctx.lineTo(midX, 224);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+    ctx.fillStyle = '#475569';
+    ctx.textAlign = 'center';
+    ctx.fillText('中心軸 (z)', midX, slabTopY - 28);
+    ctx.restore();
+
     // Callouts with leader lines on X-Z section
     const ci = Math.floor(NX / 2);
     const cj = Math.floor(NY / 2);
@@ -960,6 +976,31 @@
     ctx.fillRect(pX, pY, pW, pH);
     ctx.strokeStyle = '#cbd5e1';
     ctx.strokeRect(pX, pY, pW, pH);
+
+    // Dotted connecting lines: slab top -> graph top edge, slab bottom -> graph bottom edge
+    ctx.save();
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(slabX + slabW, slabTopY);
+    ctx.lineTo(pX, pY);
+    ctx.moveTo(slabX + slabW, slabBotY);
+    ctx.lineTo(pX, pY + pH);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // Small anchor dots at endpoints
+    ctx.fillStyle = '#0369a1';
+    ctx.beginPath();
+    ctx.arc(slabX + slabW, slabTopY, 3, 0, Math.PI * 2);
+    ctx.arc(pX, pY, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(slabX + slabW, slabBotY, 3, 0, Math.PI * 2);
+    ctx.arc(pX, pY + pH, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
 
     ctx.beginPath();
     for (let k = 0; k < NZ; k++) {
