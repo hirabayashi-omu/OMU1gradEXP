@@ -176,123 +176,208 @@ class FormulationVisualizer {
     });
   }
 
+  // 鏡面SUS316Lグラデーションヘルパー
+  createStainlessGrad(ctx, x, w, tint = null) {
+    const g = ctx.createLinearGradient(x, 0, x + w, 0);
+    if (tint === 'hot') {
+      g.addColorStop(0, '#9a3412');
+      g.addColorStop(0.14, '#fb923c');
+      g.addColorStop(0.28, '#ffedd5');
+      g.addColorStop(0.45, '#c2410c');
+      g.addColorStop(0.72, '#fed7aa');
+      g.addColorStop(0.88, '#9a3412');
+      g.addColorStop(1, '#7c2d12');
+    } else if (tint === 'cool') {
+      g.addColorStop(0, '#075985');
+      g.addColorStop(0.14, '#38bdf8');
+      g.addColorStop(0.28, '#e0f2fe');
+      g.addColorStop(0.45, '#0284c7');
+      g.addColorStop(0.72, '#bae6fd');
+      g.addColorStop(0.88, '#0369a1');
+      g.addColorStop(1, '#0c4a6e');
+    } else {
+      // 実機写真のような多段鏡面ステンレス反射
+      g.addColorStop(0, '#475569');
+      g.addColorStop(0.11, '#cbd5e1');
+      g.addColorStop(0.22, '#ffffff');
+      g.addColorStop(0.34, '#64748b');
+      g.addColorStop(0.48, '#334155');
+      g.addColorStop(0.64, '#e2e8f0');
+      g.addColorStop(0.78, '#ffffff');
+      g.addColorStop(0.9, '#64748b');
+      g.addColorStop(1, '#334155');
+    }
+    return g;
+  }
+
+  drawSingleKettleUnit(ctx, opts) {
+    const { x, y, w, h, fillRatio, liquidColor, title, tempText, tempColor, heating, waveSign } = opts;
+    const cx = x + w / 2;
+    const bodyTop = y + 26;
+    const bodyH = h - 56;
+    const coneBot = bodyTop + bodyH + 22;
+
+    // 1. 小型モーター & シャフトハウジング
+    const mW = 18;
+    const mH = 14;
+    ctx.fillStyle = '#1e3a5f';
+    ctx.fillRect(cx - mW / 2, y - 4, mW, mH);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(cx - mW / 2, y - 4, mW, mH);
+    // 冷却フィン
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    for (let fx = cx - mW / 2 + 4; fx < cx + mW / 2 - 2; fx += 4) {
+      ctx.beginPath(); ctx.moveTo(fx, y - 3); ctx.lineTo(fx, y + mH - 5); ctx.stroke();
+    }
+    // 軸スリーブ
+    ctx.fillStyle = this.createStainlessGrad(ctx, cx - 6, 12);
+    ctx.fillRect(cx - 6, y + 10, 12, 10);
+
+    // 2. 4本脚 (奥2本 + 手前2本)
+    const legTop = bodyTop + bodyH - 4;
+    const legBot = coneBot + 16;
+    [x + 18, x + w - 24].forEach(lx => {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(lx, legTop, 6, legBot - legTop - 3);
+    });
+    [x + 6, x + w - 14].forEach(lx => {
+      ctx.fillStyle = this.createStainlessGrad(ctx, lx, 8);
+      ctx.fillRect(lx, legTop, 8, legBot - legTop);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(lx - 1, legBot - 3, 10, 3);
+    });
+
+    // 3. コーンボトム (逆円錐底) + 排出バルブ
+    ctx.fillStyle = this.createStainlessGrad(ctx, x, w, heating ? 'hot' : null);
+    ctx.beginPath();
+    ctx.moveTo(x, bodyTop + bodyH);
+    ctx.lineTo(x + w, bodyTop + bodyH);
+    ctx.lineTo(cx + 8, coneBot);
+    ctx.lineTo(cx - 8, coneBot);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // ボトム排出バルブ
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(cx - 4, coneBot, 8, 8);
+
+    // 4. ドーム上蓋
+    ctx.fillStyle = this.createStainlessGrad(ctx, x, w);
+    ctx.beginPath();
+    ctx.ellipse(cx, bodyTop, w / 2, 11, 0, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#475569';
+    ctx.stroke();
+
+    // 5. SUS316L 鏡面胴体
+    ctx.fillStyle = this.createStainlessGrad(ctx, x, w, heating ? 'hot' : null);
+    ctx.fillRect(x, bodyTop, w, bodyH);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x, bodyTop, w, bodyH);
+
+    // フランジ帯
+    ctx.fillStyle = this.createStainlessGrad(ctx, x - 3, w + 6);
+    ctx.fillRect(x - 3, bodyTop - 2, w + 6, 5);
+    ctx.strokeRect(x - 3, bodyTop - 2, w + 6, 5);
+
+    // 6. 縦型サイトグラス (内部液面確認窓)
+    const winW = w - 28;
+    const winH = bodyH - 14;
+    const winX = x + 14;
+    const winY = bodyTop + 7;
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.roundRect(winX, winY, winW, winH, 6);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(winX + 2, winY + 2, winW - 4, winH - 4, 4);
+    ctx.clip();
+
+    const liqH = (winH - 4) * fillRatio;
+    const liqY = winY + winH - 2 - liqH;
+    ctx.fillStyle = liquidColor;
+    ctx.fillRect(winX + 2, liqY, winW - 4, liqH + 4);
+    if (heating) {
+      const waveOff = (waveSign > 0 ? Math.sin(this.time * 6) : Math.cos(this.time * 6)) * 2;
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(winX + 2, liqY, winW - 4, 2.5 + waveOff * 0.4);
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(winX, winY, winW, winH, 6);
+    ctx.stroke();
+
+    // 銘板ラベル (読みやすいライトプレート)
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
+    ctx.beginPath();
+    ctx.roundRect(x + 6, winY + 5, w - 12, 30, 5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    ctx.fillStyle = '#1a2118';
+    ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, cx, winY + 18);
+    ctx.fillStyle = tempColor;
+    ctx.font = 'bold 11px monospace';
+    ctx.fillText(tempText, cx, winY + 31);
+  }
+
   drawPreDissolutionKettles(ctx, engine, p) {
     ctx.save();
-
-    // ─── 水相釜 (Water Phase Kettle) ───
-    const wx = 80;
-    const wy = 120;
-    const ww = 110;
-    const wh = 140;
-
-    // 架台
-    ctx.fillStyle = '#334155';
-    ctx.fillRect(wx - 10, wy + wh, ww + 20, 12);
-    ctx.fillRect(wx + 10, wy + wh + 12, 10, 130);
-    ctx.fillRect(wx + ww - 20, wy + wh + 12, 10, 130);
-
-    // 水相釜本体
-    const wJacketGrad = ctx.createLinearGradient(wx, 0, wx + ww, 0);
     const wHeating = engine.stages.phase1.status === 'RUNNING';
-    if (wHeating) {
-      wJacketGrad.addColorStop(0, '#f97316');
-      wJacketGrad.addColorStop(0.5, '#fed7aa');
-      wJacketGrad.addColorStop(1, '#ea580c');
-    } else {
-      wJacketGrad.addColorStop(0, '#64748b');
-      wJacketGrad.addColorStop(0.5, '#cbd5e1');
-      wJacketGrad.addColorStop(1, '#475569');
-    }
 
-    ctx.fillStyle = wJacketGrad;
-    ctx.beginPath();
-    ctx.roundRect(wx, wy, ww, wh, [6, 6, 25, 25]);
-    ctx.fill();
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    // ─── 水相予備溶解釜 ───
+    const wx = 78;
+    const wy = 104;
+    const ww = 114;
+    const wh = 152;
+    const wFillRatio = Math.max(0.06, 1.0 - (engine.waterTransferred / 100));
 
-    // 内部液面 (水相)
-    const wFillRatio = Math.max(0.05, 1.0 - (engine.waterTransferred / 100));
-    const wLiquidH = (wh - 25) * wFillRatio;
-    const wLiquidY = wy + wh - 15 - wLiquidH;
+    this.drawSingleKettleUnit(ctx, {
+      x: wx, y: wy, w: ww, h: wh,
+      fillRatio: wFillRatio,
+      liquidColor: 'rgba(14, 165, 233, 0.78)',
+      title: '💧 水相予備溶解釜',
+      tempText: `${engine.waterKettleTemp.toFixed(1)} ℃`,
+      tempColor: '#0369a1',
+      heating: wHeating,
+      waveSign: 1
+    });
 
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(wx + 8, wy + 15, ww - 16, wh - 25, [0, 0, 20, 20]);
-    ctx.clip();
+    // ─── 油相予備溶解釜 ───
+    const ox = 78;
+    const oy = 290;
+    const ow = 114;
+    const oh = 150;
+    const oFillRatio = Math.max(0.06, 1.0 - (engine.oilTransferred / 100));
 
-    ctx.fillStyle = 'rgba(14, 165, 233, 0.75)';
-    ctx.fillRect(wx + 8, wLiquidY, ww - 16, wLiquidH + 20);
+    this.drawSingleKettleUnit(ctx, {
+      x: ox, y: oy, w: ow, h: oh,
+      fillRatio: oFillRatio,
+      liquidColor: 'rgba(245, 158, 11, 0.82)',
+      title: '🧴 油相予備溶解釜',
+      tempText: `${engine.oilKettleTemp.toFixed(1)} ℃`,
+      tempColor: '#b45309',
+      heating: wHeating,
+      waveSign: -1
+    });
 
-    if (engine.stages.phase1.status === 'RUNNING') {
-      const waveOff = Math.sin(this.time * 6) * 3;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-      ctx.fillRect(wx + 8, wLiquidY, ww - 16, 3 + waveOff);
-    }
-    ctx.restore();
-
-    ctx.fillStyle = '#1a2118';
-    ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('💧 水相予備溶解釜', wx + ww / 2, wy + 25);
-    ctx.fillStyle = '#0369a1';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText(`${engine.waterKettleTemp.toFixed(1)} ℃`, wx + ww / 2, wy + 42);
-
-    // ─── 油相釜 (Oil Phase Kettle) ───
-    const ox = 80;
-    const oy = 295;
-    const ow = 110;
-    const oh = 135;
-
-    const oJacketGrad = ctx.createLinearGradient(ox, 0, ox + ow, 0);
-    if (wHeating) {
-      oJacketGrad.addColorStop(0, '#f97316');
-      oJacketGrad.addColorStop(0.5, '#fef08a');
-      oJacketGrad.addColorStop(1, '#ea580c');
-    } else {
-      oJacketGrad.addColorStop(0, '#64748b');
-      oJacketGrad.addColorStop(0.5, '#cbd5e1');
-      oJacketGrad.addColorStop(1, '#475569');
-    }
-
-    ctx.fillStyle = oJacketGrad;
-    ctx.beginPath();
-    ctx.roundRect(ox, oy, ow, oh, [6, 6, 25, 25]);
-    ctx.fill();
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    const oFillRatio = Math.max(0.05, 1.0 - (engine.oilTransferred / 100));
-    const oLiquidH = (oh - 25) * oFillRatio;
-    const oLiquidY = oy + oh - 15 - oLiquidH;
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(ox + 8, oy + 15, ow - 16, oh - 25, [0, 0, 20, 20]);
-    ctx.clip();
-
-    ctx.fillStyle = 'rgba(245, 158, 11, 0.8)';
-    ctx.fillRect(ox + 8, oLiquidY, ow - 16, oLiquidH + 20);
-
-    if (engine.stages.phase1.status === 'RUNNING') {
-      const waveOff2 = Math.cos(this.time * 6) * 3;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-      ctx.fillRect(ox + 8, oLiquidY, ow - 16, 3 + waveOff2);
-    }
-    ctx.restore();
-
-    ctx.fillStyle = '#1a2118';
-    ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🧴 油相予備溶解釜', ox + ow / 2, oy + 25);
-    ctx.fillStyle = '#b45309';
-    ctx.font = 'bold 12px monospace';
-    ctx.fillText(`${engine.oilKettleTemp.toFixed(1)} ℃`, ox + ow / 2, oy + 42);
-
-    this.drawTransferPipes(ctx, engine, wx + ww, wy + wh / 2, ox + ow, oy + oh / 2);
+    this.drawTransferPipes(ctx, engine, wx + ww, wy + 78, ox + ow, oy + 78);
 
     ctx.restore();
   }
@@ -347,12 +432,13 @@ class FormulationVisualizer {
 
   drawMainEmulsifierVessel(ctx, engine, p) {
     ctx.save();
-    const vx = 320;
-    const vy = 110;
-    const vw = 250;
-    const vh = 320;
+    // 実機写真に準拠したSUS316L真空乳化攪拌装置レイアウト
+    const vx = 325;
+    const vy = 152;
+    const vw = 240;
+    const vh = 235; // 胴体+コーン基準高さ
 
-    this.drawHydraulicPillars(ctx, vx, vy, vw, vh);
+    this.drawVesselSupportLegsAndBottomValve(ctx, engine, vx, vy, vw, vh);
     this.drawThermalJacket(ctx, engine, vx, vy, vw, vh);
     this.drawSanitaryBowl(ctx, vx, vy, vw, vh);
     this.drawVesselLiquid(ctx, engine, p, vx, vy, vw, vh);
@@ -366,80 +452,113 @@ class FormulationVisualizer {
     ctx.restore();
   }
 
-  drawHydraulicPillars(ctx, vx, vy, vw, vh) {
-    const pillarW = 22;
-    const leftPx = vx - pillarW - 12;
-    const rightPx = vx + vw + 12;
+  // 実機写真風の4本ステンレス脚柱 + ボトム排出バルブ配管
+  drawVesselSupportLegsAndBottomValve(ctx, engine, vx, vy, vw, vh) {
+    const legTop = vy + vh - 58;
+    const legBot = vy + vh + 76;
+    const cx = vx + vw / 2;
 
-    [leftPx, rightPx].forEach(px => {
-      const pGrad = ctx.createLinearGradient(px, 0, px + pillarW, 0);
-      pGrad.addColorStop(0, '#475569');
-      pGrad.addColorStop(0.3, '#f1f5f9');
-      pGrad.addColorStop(0.7, '#cbd5e1');
-      pGrad.addColorStop(1, '#334155');
-
-      ctx.fillStyle = pGrad;
-      ctx.fillRect(px, 75, pillarW, vh + 75);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(px, 75, pillarW, vh + 75);
-
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(px - 4, 75, pillarW + 8, 14);
-      ctx.fillRect(px - 4, vy + vh + 60, pillarW + 8, 14);
+    // 奥側2本 (少し暗め・細め)
+    [vx + 48, vx + vw - 60].forEach(px => {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(px, legTop, 11, legBot - legTop - 8);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(px - 1, legBot - 11, 13, 4);
     });
+
+    // 手前側2本 (鏡面SUS316L・アジャスターフット付き)
+    [vx + 12, vx + vw - 26].forEach(px => {
+      ctx.fillStyle = this.createStainlessGrad(ctx, px, 14);
+      ctx.fillRect(px, legTop, 14, legBot - legTop);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(px, legTop, 14, legBot - legTop);
+      // フットプレート
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(px - 3, legBot - 5, 20, 5);
+    });
+
+    // コーン最下部のサニタリー排出バルブ & L字配管
+    const coneBottomY = vy + vh + 18;
+    ctx.fillStyle = this.createStainlessGrad(ctx, cx - 10, 20);
+    ctx.fillRect(cx - 10, coneBottomY - 4, 20, 20);
+    ctx.strokeStyle = '#475569';
+    ctx.strokeRect(cx - 10, coneBottomY - 4, 20, 20);
+    // ヘルールクランプ
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(cx - 13, coneBottomY + 12, 26, 4);
+    // 排出パイプ & ダイヤフラムバルブハンドル
+    ctx.fillStyle = this.createStainlessGrad(ctx, cx - 6, 12);
+    ctx.fillRect(cx - 6, coneBottomY + 16, 12, 22);
+    ctx.fillRect(cx - 6, coneBottomY + 30, 52, 10);
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.roundRect(cx + 16, coneBottomY + 21, 14, 7, 2);
+    ctx.fill();
   }
 
+  // 外側ジャケット + コーンボトム外装 + 側面サニタリーノズル
   drawThermalJacket(ctx, engine, vx, vy, vw, vh) {
-    const jw = vw + 24;
-    const jh = vh + 12;
-    const jx = vx - 12;
-    const jy = vy + 30;
+    const cx = vx + vw / 2;
+    const cylTop = vy + 18;
+    const cylBot = vy + vh - 42;
+    const coneBot = vy + vh + 18;
 
-    let jGrad = ctx.createLinearGradient(jx, 0, jx + jw, 0);
+    let tint = null;
     if (engine.stages.phase1.status === 'RUNNING' || engine.stages.phase2.status === 'RUNNING' || engine.stages.phase3.status === 'RUNNING') {
-      jGrad.addColorStop(0, '#b91c1c');
-      jGrad.addColorStop(0.5, '#f97316');
-      jGrad.addColorStop(1, '#991b1b');
+      tint = 'hot';
     } else if (engine.stages.phase4.status === 'RUNNING') {
-      jGrad.addColorStop(0, '#0369a1');
-      jGrad.addColorStop(0.5, '#38bdf8');
-      jGrad.addColorStop(1, '#075985');
-    } else {
-      jGrad.addColorStop(0, '#334155');
-      jGrad.addColorStop(0.5, '#64748b');
-      jGrad.addColorStop(1, '#1e293b');
+      tint = 'cool';
     }
 
-    ctx.fillStyle = jGrad;
+    // 外側鏡面SUS316L胴体 + コーンボトム
+    ctx.fillStyle = this.createStainlessGrad(ctx, vx, vw, tint);
     ctx.beginPath();
-    ctx.roundRect(jx, jy, jw, jh, [0, 0, 110, 110]);
+    ctx.moveTo(vx, cylTop);
+    ctx.lineTo(vx + vw, cylTop);
+    ctx.lineTo(vx + vw, cylBot);
+    ctx.lineTo(cx + 18, coneBot);
+    ctx.lineTo(cx - 18, coneBot);
+    ctx.lineTo(vx, cylBot);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.8;
     ctx.stroke();
 
+    // 胴体下部の溶接ビード/補強リング
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(vx + 1, cylBot);
+    ctx.lineTo(vx + vw - 1, cylBot);
+    ctx.stroke();
+
+    // 左右側面のサニタリー配管ノズル・バルブ
     ctx.fillStyle = '#64748b';
-    ctx.fillRect(jx - 16, jy + 40, 16, 12);
-    ctx.fillRect(jx + jw, jy + jh - 50, 16, 12);
+    ctx.fillRect(vx - 16, cylTop + 44, 16, 12);
+    ctx.fillRect(vx - 20, cylTop + 41, 5, 18);
+    ctx.fillRect(vx + vw, cylBot - 36, 18, 11);
+    ctx.fillRect(vx + vw + 16, cylBot - 40, 5, 19);
   }
 
+  // 中央カットアウェイ覗き窓 (内部の液体・攪拌翼を鮮明に表示)
   drawSanitaryBowl(ctx, vx, vy, vw, vh) {
-    const bGrad = ctx.createLinearGradient(vx, 0, vx + vw, 0);
-    bGrad.addColorStop(0, '#64748b');
-    bGrad.addColorStop(0.2, '#f8fafc');
-    bGrad.addColorStop(0.5, '#e2e8f0');
-    bGrad.addColorStop(0.8, '#cbd5e1');
-    bGrad.addColorStop(1, '#475569');
+    const winX = vx + 22;
+    const winY = vy + 36;
+    const winW = vw - 44;
+    const winH = vh - 58;
 
-    ctx.fillStyle = bGrad;
+    // ウィンドウ金属ベゼル
+    ctx.fillStyle = '#475569';
     ctx.beginPath();
-    ctx.roundRect(vx, vy + 35, vw, vh - 25, [0, 0, 100, 100]);
+    ctx.roundRect(winX - 4, winY - 4, winW + 8, winH + 8, [14, 14, 62, 62]);
     ctx.fill();
 
-    ctx.fillStyle = '#cbd5e1';
+    // ウィンドウ内部背景
+    ctx.fillStyle = '#dce5ec';
     ctx.beginPath();
-    ctx.roundRect(vx + 10, vy + 45, vw - 20, vh - 45, [0, 0, 90, 90]);
+    ctx.roundRect(winX, winY, winW, winH, [10, 10, 58, 58]);
     ctx.fill();
   }
 
@@ -447,126 +566,140 @@ class FormulationVisualizer {
     const liquidTotal = (engine.waterTransferred + engine.oilTransferred) / 200.0;
     if (liquidTotal <= 0.01) return;
 
+    const winX = vx + 22;
+    const winY = vy + 36;
+    const winW = vw - 44;
+    const winH = vh - 58;
+
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(vx + 10, vy + 45, vw - 20, vh - 45, [0, 0, 90, 90]);
+    ctx.roundRect(winX, winY, winW, winH, [10, 10, 58, 58]);
     ctx.clip();
 
-    const maxH = vh - 75;
+    const maxH = winH - 18;
     const curH = maxH * liquidTotal;
-    const curY = (vy + vh - 10) - curH;
+    const curY = (winY + winH) - curH;
 
     let liqColor = p.liquidColor;
     if (engine.stages.phase2.status === 'RUNNING') {
-      liqColor = p.emulsionType === 'W/O' ? 'rgba(254, 240, 138, 0.8)' : 'rgba(217, 249, 157, 0.75)';
+      liqColor = p.emulsionType === 'W/O' ? 'rgba(254, 240, 138, 0.85)' : 'rgba(217, 249, 157, 0.8)';
     } else if (engine.stages.phase3.status === 'RUNNING') {
       const p3Ratio = engine.stages.phase3.progress / 100;
       if (p.emulsionType === 'W/O') {
-        liqColor = `rgba(${Math.round(254 - 5 * p3Ratio)}, ${Math.round(243 - 10 * p3Ratio)}, ${Math.round(199 + 30 * p3Ratio)}, ${0.85 + 0.12 * p3Ratio})`;
+        liqColor = `rgba(${Math.round(254 - 5 * p3Ratio)}, ${Math.round(243 - 10 * p3Ratio)}, ${Math.round(199 + 30 * p3Ratio)}, ${0.88 + 0.1 * p3Ratio})`;
       } else {
-        liqColor = `rgba(${Math.round(230 + 25 * p3Ratio)}, ${Math.round(245 + 10 * p3Ratio)}, 255, ${0.8 + 0.18 * p3Ratio})`;
+        liqColor = `rgba(${Math.round(230 + 25 * p3Ratio)}, ${Math.round(245 + 10 * p3Ratio)}, 255, ${0.84 + 0.14 * p3Ratio})`;
       }
     }
 
     ctx.fillStyle = liqColor;
-    ctx.fillRect(vx + 10, curY, vw - 20, curH + 30);
+    ctx.fillRect(winX, curY, winW, curH + 20);
 
     const wave = Math.sin(this.time * 8) * (engine.homoRpm > 0 ? 4 : 1.5);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
     ctx.beginPath();
-    ctx.ellipse(vx + vw / 2, curY + 2, (vw - 24) / 2, 6 + wave, 0, 0, Math.PI * 2);
+    ctx.ellipse(vx + vw / 2, curY + 2, (winW - 6) / 2, 5 + wave * 0.7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const shineGrad = ctx.createLinearGradient(vx + 10, 0, vx + vw - 10, 0);
+    const shineGrad = ctx.createLinearGradient(winX, 0, winX + winW, 0);
     shineGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    shineGrad.addColorStop(0.2, 'rgba(255, 255, 255, 0.35)');
-    shineGrad.addColorStop(0.4, 'rgba(255, 255, 255, 0)');
+    shineGrad.addColorStop(0.22, 'rgba(255, 255, 255, 0.35)');
+    shineGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0)');
     shineGrad.addColorStop(0.8, 'rgba(255, 255, 255, 0.15)');
     shineGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
     ctx.fillStyle = shineGrad;
-    ctx.fillRect(vx + 10, curY, vw - 20, curH + 30);
+    ctx.fillRect(winX, curY, winW, curH + 20);
 
     ctx.restore();
   }
 
   drawTripleShaftAgitators(ctx, engine, p, vx, vy, vw, vh) {
+    const winX = vx + 22;
+    const winY = vy + 36;
+    const winW = vw - 44;
+    const winH = vh - 58;
+
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(vx + 10, vy + 45, vw - 20, vh - 45, [0, 0, 90, 90]);
+    ctx.roundRect(winX, winY, winW, winH, [10, 10, 58, 58]);
     ctx.clip();
 
     const cx = vx + vw / 2;
-    const topY = vy + 45;
-    const botY = vy + vh - 20;
+    const topY = winY;
+    const botY = winY + winH - 6;
 
     // 1. スクレーパー付きアンカー翼
     const anchorSpeed = engine.anchorRpm > 0 && engine.running ? (engine.anchorRpm / 35.0) : 0;
     const anchorAngle = this.time * 2.0 * anchorSpeed;
     const anchorCos = Math.cos(anchorAngle);
 
-    const frameSpan = (vw - 40) / 2 * Math.abs(anchorCos);
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 6;
+    const frameSpan = (winW - 22) / 2 * Math.abs(anchorCos);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 5;
     ctx.lineCap = 'round';
 
     ctx.beginPath();
-    ctx.moveTo(cx - frameSpan, topY + 40);
-    ctx.lineTo(cx - frameSpan, botY - 35);
-    ctx.quadraticCurveTo(cx, botY - 10, cx + frameSpan, botY - 35);
-    ctx.lineTo(cx + frameSpan, topY + 40);
+    ctx.moveTo(cx - frameSpan, topY + 18);
+    ctx.lineTo(cx - frameSpan, botY - 26);
+    ctx.quadraticCurveTo(cx, botY - 6, cx + frameSpan, botY - 26);
+    ctx.lineTo(cx + frameSpan, topY + 18);
     ctx.stroke();
 
     // 白色PTFEテフロンスクレーパー
     if (Math.abs(anchorCos) > 0.4) {
       ctx.fillStyle = '#ffffff';
-      for (let sy = topY + 70; sy < botY - 40; sy += 45) {
-        ctx.fillRect(cx - frameSpan - 6, sy, 7, 18);
-        ctx.fillRect(cx + frameSpan - 1, sy, 7, 18);
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 0.8;
+      for (let sy = topY + 34; sy < botY - 30; sy += 38) {
+        ctx.fillRect(cx - frameSpan - 5, sy, 6, 15);
+        ctx.strokeRect(cx - frameSpan - 5, sy, 6, 15);
+        ctx.fillRect(cx + frameSpan - 1, sy, 6, 15);
+        ctx.strokeRect(cx + frameSpan - 1, sy, 6, 15);
       }
     }
 
     // 2. 中心軸 ＆ 逆回転パドル翼
-    const shaftGrad = ctx.createLinearGradient(cx - 5, 0, cx + 5, 0);
+    const shaftGrad = ctx.createLinearGradient(cx - 4, 0, cx + 4, 0);
     shaftGrad.addColorStop(0, '#475569');
     shaftGrad.addColorStop(0.5, '#f8fafc');
     shaftGrad.addColorStop(1, '#334155');
     ctx.fillStyle = shaftGrad;
-    ctx.fillRect(cx - 5, topY, 10, vh - 75);
+    ctx.fillRect(cx - 4, topY, 8, winH - 22);
 
     const paddleSpeed = engine.paddleRpm > 0 && engine.running ? (engine.paddleRpm / 50.0) : 0;
     const paddleAngle = -this.time * 3.5 * paddleSpeed;
-    const paddleSpan = 42 * Math.cos(paddleAngle);
+    const paddleSpan = 36 * Math.cos(paddleAngle);
 
     ctx.fillStyle = '#cbd5e1';
-    for (let py = topY + 80; py < botY - 70; py += 55) {
+    for (let py = topY + 42; py < botY - 45; py += 46) {
       ctx.beginPath();
-      ctx.roundRect(cx - paddleSpan, py, paddleSpan * 2, 10, 3);
+      ctx.roundRect(cx - paddleSpan, py, paddleSpan * 2, 9, 3);
       ctx.fill();
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 1;
       ctx.stroke();
     }
 
     // 3. 底部超高速ホモミキサー
-    const homoY = botY - 18;
+    const homoY = botY - 14;
     const homoSpeed = engine.homoRpm > 0 && engine.running ? (engine.homoRpm / 5000.0) : 0;
 
     ctx.fillStyle = '#475569';
     ctx.beginPath();
-    ctx.roundRect(cx - 32, homoY - 12, 64, 24, 6);
+    ctx.roundRect(cx - 28, homoY - 10, 56, 20, 5);
     ctx.fill();
     ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.3;
     ctx.stroke();
 
     const rotorAngle = this.time * 25.0 * homoSpeed;
     ctx.fillStyle = '#f8fafc';
     for (let i = 0; i < 4; i++) {
       const a = rotorAngle + (i * Math.PI / 2);
-      const rx = cx + Math.cos(a) * 20;
-      const ry = homoY + Math.sin(a) * 5;
+      const rx = cx + Math.cos(a) * 17;
+      const ry = homoY + Math.sin(a) * 4;
       ctx.beginPath();
-      ctx.arc(rx, ry, 3.5, 0, Math.PI * 2);
+      ctx.arc(rx, ry, 3, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -575,13 +708,13 @@ class FormulationVisualizer {
         sp.y -= sp.speed * homoSpeed;
         sp.x += Math.sin(this.time * 15 + sp.angle) * 3 * homoSpeed;
         sp.life += 0.03;
-        if (sp.life > sp.maxLife || sp.y < topY + 70) {
-          sp.x = cx + (Math.random() - 0.5) * 35;
+        if (sp.life > sp.maxLife || sp.y < topY + 30) {
+          sp.x = cx + (Math.random() - 0.5) * 32;
           sp.y = homoY - 5;
           sp.life = 0;
         }
 
-        ctx.fillStyle = `rgba(255, 255, 255, ${(1.0 - sp.life / sp.maxLife) * 0.75})`;
+        ctx.fillStyle = `rgba(255, 255, 255, ${(1.0 - sp.life / sp.maxLife) * 0.78})`;
         ctx.beginPath();
         ctx.arc(sp.x, sp.y, 2, 0, Math.PI * 2);
         ctx.fill();
@@ -592,16 +725,21 @@ class FormulationVisualizer {
   }
 
   drawDeaerationBubbles(ctx, engine, vx, vy, vw, vh) {
+    const winX = vx + 22;
+    const winY = vy + 36;
+    const winW = vw - 44;
+    const winH = vh - 58;
+
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(vx + 10, vy + 45, vw - 20, vh - 45, [0, 0, 90, 90]);
+    ctx.roundRect(winX, winY, winW, winH, [10, 10, 58, 58]);
     ctx.clip();
 
     this.bubbles.forEach(b => {
       b.y -= b.vy * (1.0 + Math.abs(engine.currentVacuum) * 10);
-      if (b.y < vy + 100) {
-        b.y = vy + vh - 30;
-        b.x = vx + 30 + Math.random() * (vw - 60);
+      if (b.y < winY + 25) {
+        b.y = winY + winH - 20;
+        b.x = winX + 18 + Math.random() * (winW - 36);
       }
 
       ctx.fillStyle = `rgba(255, 255, 255, ${b.alpha * (1.0 - engine.deaerationRate / 100)})`;
@@ -613,59 +751,134 @@ class FormulationVisualizer {
     ctx.restore();
   }
 
+  // ドーム鏡板 + 左斜めマンホール + 中央撹拌軸タワー + 上部モーター + ボルトフランジ
   drawVesselTopDome(ctx, engine, vx, vy, vw, vh) {
-    const domeW = vw + 36;
-    const domeH = 50;
-    const domeX = vx - 18;
-    const domeY = vy - 10;
+    const cx = vx + vw / 2;
+    const flangeY = vy + 18;
 
-    const dGrad = ctx.createLinearGradient(domeX, 0, domeX + domeW, 0);
-    dGrad.addColorStop(0, '#475569');
-    dGrad.addColorStop(0.2, '#f8fafc');
-    dGrad.addColorStop(0.5, '#e2e8f0');
-    dGrad.addColorStop(0.8, '#cbd5e1');
-    dGrad.addColorStop(1, '#334155');
-
-    ctx.fillStyle = dGrad;
+    // 1. 鏡板ドーム (楕円アーチ)
+    ctx.fillStyle = this.createStainlessGrad(ctx, vx, vw);
     ctx.beginPath();
-    ctx.roundRect(domeX, domeY, domeW, domeH, [30, 30, 6, 6]);
+    ctx.ellipse(cx, flangeY, vw / 2, 26, 0, Math.PI, 0);
+    ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
-    // サイトグラス
-    ctx.fillStyle = '#0284c7';
+    // 2. 左上の斜めマンホールハッチ (実機写真の特徴)
+    ctx.save();
+    ctx.translate(vx + 48, flangeY - 12);
+    ctx.rotate(-0.35);
+    ctx.fillStyle = this.createStainlessGrad(ctx, -26, 52);
     ctx.beginPath();
-    ctx.arc(vx + 60, domeY + 22, 12, 0, Math.PI * 2);
+    ctx.roundRect(-26, -10, 52, 14, 4);
     ctx.fill();
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // マンホール蓋 & クランプハンドル
+    ctx.fillStyle = '#64748b';
+    ctx.fillRect(-29, -14, 58, 5);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-10, -18, 20, 4);
+    ctx.restore();
+
+    // 3. 中央の垂直撹拌軸ハウジングタワー (実機写真通り高くそびえる円筒柱)
+    const towerW = 34;
+    const towerX = cx - towerW / 2;
+    const towerTop = vy - 54;
+    const towerBot = flangeY - 14;
+    ctx.fillStyle = this.createStainlessGrad(ctx, towerX, towerW);
+    ctx.fillRect(towerX, towerTop, towerW, towerBot - towerTop);
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(towerX, towerTop, towerW, towerBot - towerTop);
+
+    // 途中のメカニカルシール・フランジリング
+    [towerBot - 4, towerTop + 26, towerTop].forEach(fy => {
+      ctx.fillStyle = this.createStainlessGrad(ctx, towerX - 5, towerW + 10);
+      ctx.fillRect(towerX - 5, fy - 3, towerW + 10, 6);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(towerX - 5, fy - 3, towerW + 10, 6);
+    });
+
+    // 4. 最上部の濃紺〜青緑インダクションモーター (リブ付き)
+    const motorW = 30;
+    const motorH = 28;
+    const motorX = cx - motorW / 2;
+    const motorY = towerTop - motorH - 2;
+    const mGrad = ctx.createLinearGradient(motorX, 0, motorX + motorW, 0);
+    mGrad.addColorStop(0, '#0f2942');
+    mGrad.addColorStop(0.35, '#25638f');
+    mGrad.addColorStop(0.7, '#164266');
+    mGrad.addColorStop(1, '#091929');
+    ctx.fillStyle = mGrad;
+    ctx.beginPath();
+    ctx.roundRect(motorX, motorY, motorW, motorH, [5, 5, 2, 2]);
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.2;
     ctx.stroke();
 
-    // 真空圧力ゲージ
-    const gaugeX = vx + vw - 60;
-    const gaugeY = domeY + 18;
-    ctx.fillStyle = '#cbd5e1';
+    // モーター冷却フィン縦線
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    for (let fx = motorX + 5; fx < motorX + motorW - 3; fx += 4) {
+      ctx.beginPath(); ctx.moveTo(fx, motorY + 4); ctx.lineTo(fx, motorY + motorH - 4); ctx.stroke();
+    }
+
+    // 5. 胴体・鏡板のボルト締結フランジ帯
+    ctx.fillStyle = this.createStainlessGrad(ctx, vx - 6, vw + 12);
     ctx.beginPath();
-    ctx.arc(gaugeX, gaugeY, 15, 0, Math.PI * 2);
+    ctx.roundRect(vx - 6, flangeY - 4, vw + 12, 10, 3);
     ctx.fill();
-    ctx.strokeStyle = '#e2e8f0';
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+    // フランジボルト頭
+    ctx.fillStyle = '#334155';
+    for (let bx = vx + 6; bx < vx + vw - 4; bx += 18) {
+      ctx.beginPath();
+      ctx.arc(bx, flangeY + 1, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 6. 右上の真空圧力ゲージ
+    const gaugeX = vx + vw - 42;
+    const gaugeY = flangeY - 16;
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(gaugeX - 2, gaugeY, 4, 14);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(gaugeX, gaugeY, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
     ctx.lineWidth = 2;
     ctx.stroke();
 
     const needleAngle = Math.PI * 0.75 + (Math.abs(engine.currentVacuum) / 0.1) * Math.PI * 1.5;
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(gaugeX, gaugeY);
-    ctx.lineTo(gaugeX + Math.cos(needleAngle) * 11, gaugeY + Math.sin(needleAngle) * 11);
+    ctx.lineTo(gaugeX + Math.cos(needleAngle) * 9, gaugeY + Math.sin(needleAngle) * 9);
+    ctx.stroke();
+
+    // 7. 装置銘板プレート (下部・見やすくおもちゃ感のないメタリック銘板)
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
+    ctx.beginPath();
+    ctx.roundRect(cx - 102, flangeY + 9, 204, 18, 4);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.45)';
+    ctx.lineWidth = 1;
     ctx.stroke();
 
     ctx.fillStyle = '#1a2118';
-    ctx.font = 'bold 11.5px "Noto Sans JP", sans-serif';
+    ctx.font = 'bold 10.5px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('SUS316L 真空乳化攪拌装置 (100L)', vx + vw / 2, domeY + 28);
+    ctx.fillText('SUS316L 真空乳化攪拌装置 (100L)', cx, flangeY + 22);
   }
 
   // ─── 🔬 リアルタイム・ミセル分子 ＆ 粒子径スコープ (Micro-Scope View) ───

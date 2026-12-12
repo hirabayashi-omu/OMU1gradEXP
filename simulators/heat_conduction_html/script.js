@@ -1296,7 +1296,7 @@ function switchMode(mode) {
 
         panelPipe.style.display = 'block';
         panelCpu.style.display = 'none';
-        mainTitle.textContent = '熱の可視化 (パイプ熱伝導)';
+        mainTitle.textContent = '① 熱伝導・温度分布（パイプ熱伝導）';
 
         pipeGroup.visible = true;
         cpuGroup.visible = false;
@@ -1316,7 +1316,7 @@ function switchMode(mode) {
 
         panelPipe.style.display = 'none';
         panelCpu.style.display = 'block';
-        mainTitle.textContent = '標準CPUクーラー構造 ＆ 放熱解析';
+        mainTitle.textContent = '① 熱伝導・温度分布（CPUクーラー放熱）';
 
         pipeGroup.visible = false;
         cpuGroup.visible = true;
