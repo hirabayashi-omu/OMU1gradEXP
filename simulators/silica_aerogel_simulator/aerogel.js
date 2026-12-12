@@ -100,13 +100,14 @@
     poreNm: 20,          // nm
     sliceYIdx: 9,        // 0..NY-1
     simTime: 0,
+    phase: 0,
     yaw: -0.62,
-    pitch: 0.44,
+    pitch: 0.38,
     dragging: false,
     lastMouse: { x: 0, y: 0 },
     T: new Float32Array(NX * NY * NZ),
     Tnext: new Float32Array(NX * NY * NZ),
-    particles: [],
+    streamlines: [],
     lastTime: performance.now()
   };
 
@@ -118,6 +119,10 @@
     state.T.fill(T_AMB);
     state.Tnext.fill(T_AMB);
     state.simTime = 0;
+    // Pre-warm slightly so initial temperature gradient is visible right away
+    for (let w = 0; w < 6; w++) {
+      stepThermal3D(0.05);
+    }
   }
 
   // Knudsen & Effective Thermal Conductivity at temperature T_C
@@ -178,17 +183,16 @@
     const Lz = state.thicknessMm / 1000;
     const dz = Lz / (NZ - 1);
 
-    // Accelerated physical time for educational observation (1 real sec = ~6 sim sec, scaled for Al)
+    // Accelerated physical time for educational observation
     const { kEff: kRef } = getEffectiveK(300);
     const alphaRef = kRef / (mat.rho * mat.cp);
     const invDx2 = 1 / (dx * dx);
     const invDy2 = 1 / (dy * dy);
     const invDz2 = 1 / (dz * dz);
 
-    // Stability limit dt <= 0.45 / (alpha * (1/dx^2 + 1/dy^2 + 1/dz^2))
     const dtStable = 0.38 / (alphaRef * (invDx2 + invDy2 + invDz2));
-    const targetSimDt = dtReal * 8.0; // 8x real-time
-    const subSteps = Math.min(40, Math.max(1, Math.ceil(targetSimDt / dtStable)));
+    const targetSimDt = dtReal * 18.0; // 18x real-time so thermal wave is clearly observable
+    const subSteps = Math.min(45, Math.max(1, Math.ceil(targetSimDt / dtStable)));
     const dt = Math.min(dtStable, targetSimDt / subSteps);
 
     const hTop = 10.0; // natural convection top + sides
@@ -247,44 +251,24 @@
     }
   }
 
-  // Jet CFD Particles (in physical coordinates: x in [-0.07, 0.07], y in [-0.07, 0.07], z in [-0.048, 0.002])
-  function spawnJetParticle(randomProgress = false) {
-    const angle = Math.random() * Math.PI * 2;
-    const r0 = Math.random() * 0.0065;
-    return {
-      x: r0 * Math.cos(angle),
-      y: r0 * Math.sin(angle),
-      z: randomProgress ? -0.046 + Math.random() * 0.045 : -0.046,
-      angle,
-      life: randomProgress ? Math.random() : 0
-    };
-  }
-
+  // Smooth CFD Streamline Ribbons (replacing dot-like particles)
   function initJetParticles() {
-    state.particles = [];
-    for (let i = 0; i < 110; i++) {
-      state.particles.push(spawnJetParticle(true));
+    state.streamlines = [];
+    const numAngles = 14;
+    for (let a = 0; a < numAngles; a++) {
+      state.streamlines.push({
+        angle: (a / numAngles) * Math.PI * 2 + (a % 2) * 0.12,
+        rFrac: 0.25 + (a % 3) * 0.28,
+        phase: Math.random()
+      });
     }
   }
 
   function stepJetParticles(dt) {
-    const H_gap = 0.046;
-    state.particles.forEach(p => {
-      if (!state.running) return;
-      const r = Math.hypot(p.x, p.y);
-      // Impinging jet velocity field: upward near nozzle, deflecting radially as z -> 0
-      const zNorm = Math.max(0, Math.min(1, (p.z + H_gap) / H_gap)); // 0 at nozzle, 1 at slab bottom
-      const uz = state.uJet * 0.022 * (1 - Math.pow(zNorm, 2.2));
-      const ur = state.uJet * 0.026 * Math.pow(zNorm, 1.5) * (0.4 + 0.6 * Math.min(1, r / 0.02));
-
-      p.z += uz * dt;
-      p.x += ur * Math.cos(p.angle) * dt;
-      p.y += ur * Math.sin(p.angle) * dt;
-      p.life += dt * 1.4;
-
-      if (Math.hypot(p.x, p.y) > 0.075 || p.z > 0.001 || p.life > 1.35) {
-        Object.assign(p, spawnJetParticle(false));
-      }
+    if (!state.running) return;
+    state.phase += dt;
+    state.streamlines.forEach(s => {
+      s.phase = (s.phase + dt * (0.45 + state.uJet * 0.08)) % 1;
     });
   }
 
@@ -339,41 +323,170 @@
 
   function drawFlower3D(ctx, cx, cy, scale, Lz, T_top) {
     const wilt = Math.max(0, Math.min(1, (T_top - 55) / 90)); // 0=fresh, 1=wilted
-    const base = project3D(0, 0, Lz + 0.002, cx, cy, scale);
-    const stemTip = project3D(0.018, 0.006, Lz + 0.005 * (1 - wilt * 0.5), cx, cy, scale);
+    // Cohesive flower resting on top of the aerogel slab
+    const blossomPos = project3D(-0.004, 0.0, Lz + 0.009 - wilt * 0.004, cx, cy, scale);
+    const calyxPos = project3D(0.005, 0.002, Lz + 0.003, cx, cy, scale);
+    const stemEnd = project3D(0.036, 0.008, Lz + 0.002, cx, cy, scale);
+    const leafMid = project3D(0.020, -0.005, Lz + 0.004, cx, cy, scale);
 
     ctx.save();
-    // Green stem
-    ctx.strokeStyle = wilt > 0.6 ? '#78716c' : '#4d7c0f';
-    ctx.lineWidth = 3.2;
+    // Soft shadow on aerogel top
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    ctx.beginPath();
+    ctx.ellipse(blossomPos.sx + 4, blossomPos.sy + 11, 24, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Connected green stem & leaf
+    ctx.strokeStyle = wilt > 0.6 ? '#78716c' : '#3f6212';
+    ctx.lineWidth = 4.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(base.sx, base.sy);
-    ctx.lineTo(stemTip.sx, stemTip.sy);
+    ctx.moveTo(calyxPos.sx, calyxPos.sy);
+    ctx.quadraticCurveTo(
+      (calyxPos.sx + stemEnd.sx) * 0.5,
+      calyxPos.sy + 3,
+      stemEnd.sx,
+      stemEnd.sy
+    );
     ctx.stroke();
 
-    // Red petals around blossom center
-    const blossom = project3D(-0.004, -0.002, Lz + 0.013 - wilt * 0.006, cx, cy, scale);
-    const numPetals = 6;
-    for (let p = 0; p < numPetals; p++) {
-      const ang = (p / numPetals) * Math.PI * 2 + 0.3;
-      const pr = (13 - wilt * 4);
-      const px = blossom.sx + Math.cos(ang) * pr * 0.72;
-      const py = blossom.sy + Math.sin(ang) * pr * 0.55;
-      ctx.fillStyle = wilt > 0.7 ? '#7f1d1d' : (p % 2 === 0 ? '#ef4444' : '#dc2626');
-      ctx.strokeStyle = '#991b1b';
+    // Leaf attached to stem
+    ctx.fillStyle = wilt > 0.6 ? '#78716c' : '#4d7c0f';
+    ctx.beginPath();
+    ctx.moveTo(calyxPos.sx + 6, calyxPos.sy + 1);
+    ctx.quadraticCurveTo(leafMid.sx + 6, leafMid.sy - 9, stemEnd.sx - 6, stemEnd.sy - 2);
+    ctx.quadraticCurveTo(leafMid.sx, leafMid.sy + 5, calyxPos.sx + 6, calyxPos.sy + 1);
+    ctx.fill();
+
+    // Calyx cup connecting stem to petals
+    ctx.fillStyle = wilt > 0.6 ? '#57534e' : '#65a30d';
+    ctx.beginPath();
+    ctx.ellipse(calyxPos.sx, calyxPos.sy, 7, 5, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Layered vibrant red petals (back & front layers)
+    const bx = blossomPos.sx;
+    const by = blossomPos.sy;
+    const petalAngles = [-2.5, -1.7, -0.9, -0.1, 0.7, 1.5, 2.3];
+    petalAngles.forEach((ang, idx) => {
+      const len = (idx % 2 === 0 ? 22 : 19) * (1 - wilt * 0.25);
+      const wid = (idx % 2 === 0 ? 12 : 10) * (1 - wilt * 0.2);
+      const px = bx + Math.cos(ang) * len * 0.52;
+      const py = by + Math.sin(ang) * len * 0.36 - (1 - wilt) * 4;
+
+      const pGrad = ctx.createRadialGradient(bx, by, 2, px, py, len);
+      if (wilt > 0.65) {
+        pGrad.addColorStop(0, '#450a0a');
+        pGrad.addColorStop(1, '#7f1d1d');
+      } else {
+        pGrad.addColorStop(0, '#991b1b');
+        pGrad.addColorStop(0.55, '#ef4444');
+        pGrad.addColorStop(1, '#fb7185');
+      }
+      ctx.fillStyle = pGrad;
+      ctx.strokeStyle = wilt > 0.65 ? '#450a0a' : '#b91c1c';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(px, py, pr * 0.68, pr * 0.48, ang, 0, Math.PI * 2);
+      ctx.ellipse(px, py, len * 0.62, wid * 0.56, ang * 0.6, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-    }
+    });
 
-    // Center stamen
-    ctx.fillStyle = wilt > 0.7 ? '#451a03' : '#facc15';
+    // Pistil / stamens
+    ctx.strokeStyle = wilt > 0.65 ? '#78350f' : '#fef08a';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(blossom.sx, blossom.sy, 4, 0, Math.PI * 2);
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx - 8, by - 7);
+    ctx.moveTo(bx, by);
+    ctx.lineTo(bx - 4, by - 9);
+    ctx.stroke();
+
+    ctx.fillStyle = wilt > 0.65 ? '#451a03' : '#facc15';
+    ctx.beginPath();
+    ctx.arc(bx - 8, by - 7, 2.2, 0, Math.PI * 2);
+    ctx.arc(bx - 4, by - 9, 2.2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+  }
+
+  function drawBurnerAndFlame(ctx, cx, cy, scale) {
+    const nozTop = project3D(0, 0, -0.046, cx, cy, scale);
+    const nozBot = project3D(0, 0, -0.076, cx, cy, scale);
+    const imp = project3D(0, 0, -0.001, cx, cy, scale);
+
+    ctx.save();
+    // Burner brass/steel barrel
+    const barrelGrad = ctx.createLinearGradient(nozTop.sx - 9, 0, nozTop.sx + 9, 0);
+    barrelGrad.addColorStop(0, '#334155');
+    barrelGrad.addColorStop(0.45, '#64748b');
+    barrelGrad.addColorStop(1, '#1e293b');
+    ctx.fillStyle = barrelGrad;
+    ctx.fillRect(nozTop.sx - 8, nozTop.sy, 16, nozBot.sy - nozTop.sy);
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(nozTop.sx - 10, nozTop.sy - 2, 20, 7);
+
+    // Realistic flickering Bunsen jet flame (outer sheath + inner blue cone + impinging radial spread)
+    const flick = Math.sin(state.phase * 18) * 1.6 + Math.cos(state.phase * 27) * 1.1;
+    const jetSpread = 22 + state.uJet * 3.5;
+
+    // 1. Soft outer flame glow & radial impingement sheet
+    const outerGrad = ctx.createLinearGradient(nozTop.sx, nozTop.sy, imp.sx, imp.sy);
+    outerGrad.addColorStop(0, 'rgba(37, 99, 235, 0.78)');
+    outerGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.55)');
+    outerGrad.addColorStop(0.88, 'rgba(251, 146, 60, 0.52)');
+    outerGrad.addColorStop(1, 'rgba(249, 115, 22, 0.15)');
+    ctx.fillStyle = outerGrad;
+    ctx.beginPath();
+    ctx.moveTo(nozTop.sx - 8, nozTop.sy);
+    ctx.quadraticCurveTo(nozTop.sx - 11, (nozTop.sy + imp.sy) * 0.5, imp.sx - jetSpread, imp.sy + 2);
+    ctx.lineTo(imp.sx + jetSpread, imp.sy + 2);
+    ctx.quadraticCurveTo(nozTop.sx + 11, (nozTop.sy + imp.sy) * 0.5, nozTop.sx + 8, nozTop.sy);
+    ctx.closePath();
+    ctx.fill();
+
+    // 2. Crisp inner blue Bunsen cone
+    const innerTipY = nozTop.sy - (nozTop.sy - imp.sy) * (0.62 + (state.uJet / 16)) + flick;
+    const innerGrad = ctx.createLinearGradient(nozTop.sx, nozTop.sy, nozTop.sx, innerTipY);
+    innerGrad.addColorStop(0, 'rgba(29, 78, 216, 0.95)');
+    innerGrad.addColorStop(0.6, 'rgba(59, 130, 246, 0.90)');
+    innerGrad.addColorStop(1, 'rgba(125, 211, 252, 0.75)');
+    ctx.fillStyle = innerGrad;
+    ctx.beginPath();
+    ctx.moveTo(nozTop.sx - 6, nozTop.sy);
+    ctx.quadraticCurveTo(nozTop.sx - 2, (nozTop.sy + innerTipY) * 0.5, nozTop.sx + flick * 0.4, innerTipY);
+    ctx.quadraticCurveTo(nozTop.sx + 2, (nozTop.sy + innerTipY) * 0.5, nozTop.sx + 6, nozTop.sy);
+    ctx.closePath();
+    ctx.fill();
+
+    // 3. Hot orange stagnation glow directly under the aerogel center
+    const stagGrad = ctx.createRadialGradient(imp.sx, imp.sy + 2, 2, imp.sx, imp.sy + 4, jetSpread * 1.25);
+    stagGrad.addColorStop(0, 'rgba(255, 237, 213, 0.85)');
+    stagGrad.addColorStop(0.4, 'rgba(251, 146, 60, 0.55)');
+    stagGrad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = stagGrad;
+    ctx.beginPath();
+    ctx.ellipse(imp.sx, imp.sy + 3, jetSpread * 1.25, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 4. Smooth CFD Streamline Ribbons (only subtle in surface mode, prominent in cfd mode)
+    const showStream = state.viewMode === 'cfd' ? 0.65 : 0.22;
+    state.streamlines.forEach(s => {
+      ctx.beginPath();
+      const steps = 14;
+      for (let k = 0; k <= steps; k++) {
+        const u = k / steps;
+        const r = 0.005 * s.rFrac + Math.pow(u, 2.2) * 0.056;
+        const z = -0.045 + (1 - Math.pow(1 - u, 2.1)) * 0.042;
+        const pt = project3D(r * Math.cos(s.angle), r * Math.sin(s.angle), z, cx, cy, scale);
+        if (k === 0) ctx.moveTo(pt.sx, pt.sy);
+        else ctx.lineTo(pt.sx, pt.sy);
+      }
+      ctx.strokeStyle = `rgba(56, 189, 248, ${showStream})`;
+      ctx.lineWidth = state.viewMode === 'cfd' ? 1.8 : 1.1;
+      ctx.stroke();
+    });
+
     ctx.restore();
   }
 
@@ -387,61 +500,21 @@
     ctx.fillRect(0, 0, W, H);
 
     const cx = W * 0.48;
-    const cy = H * 0.54;
+    const cy = H * 0.52;
     const scale = 2950;
     const Lz = state.thicknessMm / 1000;
     const halfX = LX * 0.5;
     const halfY = LY * 0.5;
 
-    // 1. Burner Nozzle (underneath)
-    const nozTop = project3D(0, 0, -0.046, cx, cy, scale);
-    const nozBot = project3D(0, 0, -0.072, cx, cy, scale);
-    ctx.save();
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 16;
-    ctx.lineCap = 'butt';
-    ctx.beginPath();
-    ctx.moveTo(nozBot.sx, nozBot.sy);
-    ctx.lineTo(nozTop.sx, nozTop.sy);
-    ctx.stroke();
-
-    ctx.fillStyle = '#64748b';
-    ctx.beginPath();
-    ctx.ellipse(nozTop.sx, nozTop.sy, 11, 5, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Burner Flame Core Cone
-    const imp = project3D(0, 0, -0.001, cx, cy, scale);
-    const flameGrad = ctx.createLinearGradient(nozTop.sx, nozTop.sy, imp.sx, imp.sy);
-    flameGrad.addColorStop(0, 'rgba(37, 99, 235, 0.92)');
-    flameGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.75)');
-    flameGrad.addColorStop(1, 'rgba(251, 146, 60, 0.65)');
-    ctx.fillStyle = flameGrad;
-    ctx.beginPath();
-    ctx.moveTo(nozTop.sx - 9, nozTop.sy);
-    ctx.lineTo(imp.sx - 20, imp.sy);
-    ctx.lineTo(imp.sx + 20, imp.sy);
-    ctx.lineTo(nozTop.sx + 9, nozTop.sy);
-    ctx.closePath();
-    ctx.fill();
-
-    // CFD Jet Particles
-    state.particles.forEach(p => {
-      const pt = project3D(p.x, p.y, p.z, cx, cy, scale);
-      const r = Math.hypot(p.x, p.y);
-      ctx.fillStyle = r < 0.015 ? 'rgba(59, 130, 246, 0.85)' : 'rgba(249, 115, 22, 0.7)';
-      ctx.beginPath();
-      ctx.arc(pt.sx, pt.sy, state.viewMode === 'cfd' ? 3.2 : 2.3, 0, Math.PI * 2);
-      ctx.fill();
-    });
-    ctx.restore();
+    // 1. Burner & Realistic Jet Flame
+    drawBurnerAndFlame(ctx, cx, cy, scale);
 
     // 2. 3D Aerogel / Material Block Cells
     const quads = [];
     const sliceJ = state.sliceYIdx;
 
     if (state.viewMode === 'slice') {
-      // Draw Y = sliceJ vertical internal slice + back half outline
+      // Draw Y = sliceJ vertical internal slice + semi-transparent bottom
       for (let k = 0; k < NZ - 1; k++) {
         for (let i = 0; i < NX - 1; i++) {
           const x0 = (i / (NX - 1) - 0.5) * LX;
@@ -459,10 +532,9 @@
             project3D(x1, y0, z1, cx, cy, scale),
             project3D(x0, y0, z1, cx, cy, scale)
           ];
-          quads.push({ pts, depth: pts[0].depth, color: tempToColor(Tavg, 0.94) });
+          quads.push({ pts, depth: pts[0].depth, color: tempToColor(Tavg, 0.96) });
         }
       }
-      // Also draw bottom surface cells
       for (let j = 0; j < NY - 1; j++) {
         for (let i = 0; i < NX - 1; i++) {
           const x0 = (i / (NX - 1) - 0.5) * LX;
@@ -476,12 +548,39 @@
             project3D(x1, y1, 0, cx, cy, scale),
             project3D(x0, y1, 0, cx, cy, scale)
           ];
-          const avgD = (pts[0].depth + pts[2].depth) * 0.5;
-          quads.push({ pts, depth: avgD, color: tempToColor(Tavg, 0.42) });
+          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, 0.55) });
         }
       }
     } else {
-      const alphaSurf = state.viewMode === 'cfd' ? 0.48 : 0.88;
+      // Translucent outer shell + internal 3D thermal layers so the hot bottom & internal gradient shine through!
+      const isCfd = state.viewMode === 'cfd';
+      const shellAlpha = isCfd ? 0.25 : (state.material === 'aerogel' ? 0.34 : 0.65);
+
+      // Internal horizontal thermal layers (k = 0 bottom, k = 2, k = 5) so 3D heat dome is visible inside!
+      const internalKs = [0, 2, 4, 7];
+      internalKs.forEach(kLayer => {
+        const zLayer = (kLayer / (NZ - 1)) * Lz;
+        const layerAlpha = kLayer === 0 ? 0.85 : 0.42;
+        for (let j = 0; j < NY - 1; j++) {
+          for (let i = 0; i < NX - 1; i++) {
+            const x0 = (i / (NX - 1) - 0.5) * LX;
+            const x1 = ((i + 1) / (NX - 1) - 0.5) * LX;
+            const y0 = (j / (NY - 1) - 0.5) * LY;
+            const y1 = ((j + 1) / (NY - 1) - 0.5) * LY;
+            const Tavg = state.T[idx(i, j, kLayer)];
+            // Skip cool cells in middle internal layers so aerogel stays clear blue except where heated
+            if (kLayer > 0 && Tavg < 42 && state.material === 'aerogel') continue;
+            const pts = [
+              project3D(x0, y0, zLayer, cx, cy, scale),
+              project3D(x1, y0, zLayer, cx, cy, scale),
+              project3D(x1, y1, zLayer, cx, cy, scale),
+              project3D(x0, y1, zLayer, cx, cy, scale)
+            ];
+            quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, layerAlpha) });
+          }
+        }
+      });
+
       // Top face (k = NZ-1)
       for (let j = 0; j < NY - 1; j++) {
         for (let i = 0; i < NX - 1; i++) {
@@ -496,10 +595,11 @@
             project3D(x1, y1, Lz, cx, cy, scale),
             project3D(x0, y1, Lz, cx, cy, scale)
           ];
-          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, alphaSurf) });
+          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, shellAlpha) });
         }
       }
-      // Front/Side faces (visible based on yaw)
+
+      // Outer Side faces
       const sideSpecs = [
         { fixed: 'y', val: -halfY, jIdx: 0 },
         { fixed: 'y', val: halfY, jIdx: NY - 1 },
@@ -521,7 +621,7 @@
                 project3D(x1, sp.val, z1, cx, cy, scale),
                 project3D(x0, sp.val, z1, cx, cy, scale)
               ];
-              quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, alphaSurf) });
+              quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, shellAlpha) });
             }
           }
         } else {
@@ -538,7 +638,7 @@
                 project3D(sp.val, y1, z1, cx, cy, scale),
                 project3D(sp.val, y0, z1, cx, cy, scale)
               ];
-              quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, alphaSurf) });
+              quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, shellAlpha) });
             }
           }
         }
