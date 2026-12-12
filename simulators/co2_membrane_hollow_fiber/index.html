@@ -1107,7 +1107,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  background: radial-gradient(circle at center, #111a2f 0%, #080d17 100%);
+  background: radial-gradient(circle at center, #f7faf4 0%, #eef4ea 100%);
   overflow: hidden;
 }
 .visualCanvasWrap canvas {
@@ -4331,7 +4331,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
 
     // Scene
     vis1Scene = new THREE.Scene();
-    vis1Scene.background = new THREE.Color(0x090f1d);
+    vis1Scene.background = new THREE.Color(0xf4f8f1);
 
     // Camera
     vis1Camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 1000);
@@ -4595,7 +4595,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
   // --------------------------------------------------------------------------
   // Create 3D Sprite Label for Ports and Endpoints
   // --------------------------------------------------------------------------
-  function create3DTextBadge(parent, text, x, y, z, color = '#ffffff') {
+  function create3DTextBadge(parent, text, x, y, z, color = '#1a2118') {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     
@@ -4614,7 +4614,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     ctx.font = 'bold 22px -apple-system, sans-serif';
 
     // Rounded badge background with high contrast
-    ctx.fillStyle = 'rgba(9, 16, 28, 0.90)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
     ctx.strokeStyle = color;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -4733,10 +4733,10 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
 
     const particleList = [];
     const colors = {
-      CO2: new THREE.Color(0x5ed6a4), // Green
-      H2: new THREE.Color(0xe8825f),  // Orange
-      H2O: new THREE.Color(0x5aa9e6), // Blue
-      Ar: new THREE.Color(0xa78bfa)   // Purple
+      CO2: new THREE.Color(0x15803d), // Green
+      H2: new THREE.Color(0xc2410c),  // Orange
+      H2O: new THREE.Color(0x0284c7), // Blue
+      Ar: new THREE.Color(0x6d28d9)   // Purple
     };
 
     const geometry = new THREE.BufferGeometry();
@@ -4811,11 +4811,11 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     geometry.setAttribute('color', new THREE.BufferAttribute(colorArr, 3));
 
     const mat = new THREE.PointsMaterial({
-      size: 0.82,
+      size: 0.85,
       vertexColors: true,
       transparent: true,
-      opacity: 0.95,
-      blending: THREE.AdditiveBlending
+      opacity: 0.92,
+      blending: THREE.NormalBlending
     });
 
     const mesh = new THREE.Points(geometry, mat);
@@ -4846,18 +4846,18 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     const isCounter = (getFlowDirection() < 0);
 
     // Feed (Lumen): Always Left-to-Right
-    create3DTextBadge(vis1BadgeGroup, 'Feed供給 (H₂, CO₂) →', -22, 0, 0, '#f2a541');
-    create3DTextBadge(vis1BadgeGroup, '→ Retentate非透過出口 (H₂濃縮)', 22, 0, 0, '#e8825f');
+    create3DTextBadge(vis1BadgeGroup, 'Feed供給 (H₂, CO₂) →', -22, 0, 0, '#b45309');
+    create3DTextBadge(vis1BadgeGroup, '→ Retentate非透過出口 (H₂濃縮)', 22, 0, 0, '#c2410c');
 
     // Sweep (Shell): Depends strictly on flow direction!
     if (isCounter) {
       // Counter-current (向流): Ar enters from RIGHT port, exits from LEFT port with permeated CO2!
-      create3DTextBadge(vis1BadgeGroup, '↓ Ar 供給 (Sweep入口: 向流)', 11, rShellMid + 3.2, 0, '#a78bfa');
-      create3DTextBadge(vis1BadgeGroup, '↓ Sweep出口 (透過CO₂回収: 向流)', -11, -(rShellMid + 3.2), 0, '#5ed6a4');
+      create3DTextBadge(vis1BadgeGroup, '↓ Ar 供給 (Sweep入口: 向流)', 11, rShellMid + 3.2, 0, '#6d28d9');
+      create3DTextBadge(vis1BadgeGroup, '↓ Sweep出口 (透過CO₂回収: 向流)', -11, -(rShellMid + 3.2), 0, '#15803d');
     } else {
       // Co-current (並流): Ar enters from LEFT port, exits from RIGHT port
-      create3DTextBadge(vis1BadgeGroup, '↑ Ar 供給 (Sweep入口: 並流)', -11, -(rShellMid + 3.2), 0, '#a78bfa');
-      create3DTextBadge(vis1BadgeGroup, '↑ Sweep出口 (透過CO₂回収: 並流)', 11, rShellMid + 3.2, 0, '#5ed6a4');
+      create3DTextBadge(vis1BadgeGroup, '↑ Ar 供給 (Sweep入口: 並流)', -11, -(rShellMid + 3.2), 0, '#6d28d9');
+      create3DTextBadge(vis1BadgeGroup, '↑ Sweep出口 (透過CO₂回収: 並流)', 11, rShellMid + 3.2, 0, '#15803d');
     }
   }
 
@@ -5186,9 +5186,9 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     const ctx = canvas.getContext('2d');
 
     function render2DFallback() {
-      ctx.fillStyle = '#090f1d';
+      ctx.fillStyle = '#f4f8f1';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = '#5ed6a4';
+      ctx.fillStyle = '#15803d';
       ctx.font = '16px sans-serif';
       ctx.fillText('3D Module (Canvas 2D Isometric Fallback Mode)', 24, 36);
     }
@@ -5652,54 +5652,51 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     const ySweepBot = h * 1.0;
 
     // 1. Layer Backgrounds
-    // Layer 1: Feed Channel (Dark Navy with flow arrows)
+    // Layer 1: Feed Channel
     const feedGrad = ctx.createLinearGradient(0, 0, 0, yFeedBot);
-    feedGrad.addColorStop(0, '#0c1626');
-    feedGrad.addColorStop(1, '#111f36');
+    feedGrad.addColorStop(0, '#fffbeb');
+    feedGrad.addColorStop(1, '#fef3c7');
     ctx.fillStyle = feedGrad;
     ctx.fillRect(0, 0, w, yFeedBot);
 
     // Layer 2: Carbonate Gel Layer
     // Dry base
-    ctx.fillStyle = '#1e1b2e';
+    ctx.fillStyle = '#f5f3ff';
     ctx.fillRect(0, yFeedBot, w, yGelBot - yFeedBot);
 
     // Hydration Zone (Expanding from top to bottom)
     const hydDepth = (yGelBot - yFeedBot) * Math.min(1.0, a * 1.05);
     if (hydDepth > 2) {
       const hydGrad = ctx.createLinearGradient(0, yFeedBot, 0, yFeedBot + hydDepth);
-      hydGrad.addColorStop(0, 'rgba(46, 125, 110, 0.85)');
-      hydGrad.addColorStop(0.7, 'rgba(40, 110, 130, 0.65)');
-      hydGrad.addColorStop(1, 'rgba(40, 150, 140, 0.15)');
+      hydGrad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+      hydGrad.addColorStop(0.7, 'rgba(2, 132, 199, 0.22)');
+      hydGrad.addColorStop(1, 'rgba(2, 132, 199, 0.05)');
       ctx.fillStyle = hydGrad;
       ctx.fillRect(0, yFeedBot, w, hydDepth);
 
-      // Hydration Front Glowing Line
-      ctx.strokeStyle = '#5ed6a4';
+      // Hydration Front Line
+      ctx.strokeStyle = '#059669';
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = '#5ed6a4';
-      ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.moveTo(0, yFeedBot + hydDepth);
       ctx.lineTo(w, yFeedBot + hydDepth);
       ctx.stroke();
-      ctx.shadowBlur = 0; // reset
     }
 
     // Layer 3: PTFE Porous Support Membrane (Nano-porous pattern)
-    ctx.fillStyle = '#172235';
+    ctx.fillStyle = '#e8eef5';
     ctx.fillRect(0, yGelBot, w, ySupBot - yGelBot);
     drawPorousPTFETexture(ctx, 0, yGelBot, w, ySupBot - yGelBot);
 
     // Layer 4: Sweep Channel
     const sweepGrad = ctx.createLinearGradient(0, ySupBot, 0, ySweepBot);
-    sweepGrad.addColorStop(0, '#0e1828');
-    sweepGrad.addColorStop(1, '#09101d');
+    sweepGrad.addColorStop(0, '#e0f2fe');
+    sweepGrad.addColorStop(1, '#f0f9ff');
     ctx.fillStyle = sweepGrad;
     ctx.fillRect(0, ySupBot, w, ySweepBot - ySupBot);
 
     // 2. Layer Divider Boundaries & Labels
-    ctx.strokeStyle = '#2d4366';
+    ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 1.5;
     [yFeedBot, yGelBot, ySupBot].forEach(y => {
       ctx.beginPath();
@@ -5711,39 +5708,39 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     const isCounter = (getFlowDirection() < 0);
 
     // Layer Name Badges & Stream Labels
-    drawLayerBadge(ctx, 'Feed供給流路 (左側Inlet ➜ 右側Retentate出口: H₂主成分の非透過濃縮)', 18, yFeedBot - 28, '#f2a541');
-    drawLayerBadge(ctx, '炭酸塩ゲル層 (促進輸送・CO₂選択透過シャトル層)', 18, yFeedBot + 24, '#9b8bc4');
-    drawLayerBadge(ctx, 'PTFE多孔質支持膜 (ナノ多孔物理支持層)', 18, yGelBot + 24, '#7f8ea3');
+    drawLayerBadge(ctx, 'Feed供給流路 (左側Inlet ➜ 右側Retentate出口: H₂主成分の非透過濃縮)', 18, yFeedBot - 28, '#b45309');
+    drawLayerBadge(ctx, '炭酸塩ゲル層 (促進輸送・CO₂選択透過シャトル層)', 18, yFeedBot + 24, '#6d28d9');
+    drawLayerBadge(ctx, 'PTFE多孔質支持膜 (ナノ多孔物理支持層)', 18, yGelBot + 24, '#475569');
 
     if (isCounter) {
-      drawLayerBadge(ctx, 'Sweepガス流路 (右側Arインレット ➜ 左側Permeate出口: 【向流】運転)', 18, ySupBot + 24, '#a78bfa');
+      drawLayerBadge(ctx, 'Sweepガス流路 (右側Arインレット ➜ 左側Permeate出口: 【向流】運転)', 18, ySupBot + 24, '#6d28d9');
       
       // Counter-current indicators
       ctx.font = 'bold 11.5px -apple-system, sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#e8825f';
+      ctx.fillStyle = '#c2410c';
       ctx.fillText('Retentate非透過流出 ➜ (H₂主成分)', w - 16, yFeedBot - 12);
-      ctx.fillStyle = '#a78bfa';
+      ctx.fillStyle = '#6d28d9';
       ctx.fillText('⇦ Sweep Ar 供給入口', w - 16, ySweepBot - 12);
 
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#5ed6a4';
+      ctx.fillStyle = '#15803d';
       ctx.fillText('⇦ Permeate透過回収流 (CO₂選択回収: 向流)', 18, ySweepBot - 12);
     } else {
-      drawLayerBadge(ctx, 'Sweepガス流路 (左側Arインレット ➜ 右側Permeate出口: 【並流】運転)', 18, ySupBot + 24, '#a78bfa');
+      drawLayerBadge(ctx, 'Sweepガス流路 (左側Arインレット ➜ 右側Permeate出口: 【並流】運転)', 18, ySupBot + 24, '#6d28d9');
       
       ctx.font = 'bold 11.5px -apple-system, sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillStyle = '#e8825f';
+      ctx.fillStyle = '#c2410c';
       ctx.fillText('Retentate非透過流出 ➜ (H₂主成分)', w - 16, yFeedBot - 12);
-      ctx.fillStyle = '#5ed6a4';
+      ctx.fillStyle = '#15803d';
       ctx.fillText('Permeate透過回収流 ➜ (CO₂選択回収: 並流)', w - 16, ySweepBot - 12);
       ctx.textAlign = 'left';
     }
 
     // Water Infiltration Indicator
     if (a > 0.05) {
-      ctx.fillStyle = '#5ce1ea';
+      ctx.fillStyle = '#0369a1';
       ctx.font = 'bold 11px -apple-system, sans-serif';
       ctx.fillText('🌊 水分侵入・水和活性化領域 (Hydration Front) a ≈ ' + numFmt(a, 2), 24, yFeedBot + Math.max(16, hydDepth - 8));
     }
@@ -5756,38 +5753,35 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
       const py = p.y * h;
 
       if (p.inCarrier) {
-        // Render as HCO3- carrier complex (Glowing Cyan-Green with orbit)
-        ctx.fillStyle = '#5ed6a4';
-        ctx.shadowColor = '#5ed6a4';
-        ctx.shadowBlur = 8;
+        // Render as HCO3- carrier complex
+        ctx.fillStyle = '#15803d';
         ctx.beginPath();
         ctx.arc(px, py, 4.5, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0;
 
         // Carrier molecule halo (CO3^2- shuttle)
-        ctx.strokeStyle = '#f4d35e';
-        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(px, py, 7.5, 0, Math.PI * 2);
         ctx.stroke();
       } else if (p.type === 'CO2') {
-        ctx.fillStyle = '#5ed6a4';
+        ctx.fillStyle = '#15803d';
         ctx.beginPath();
         ctx.arc(px, py, 3.8, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.type === 'H2') {
-        ctx.fillStyle = '#e8825f';
+        ctx.fillStyle = '#c2410c';
         ctx.beginPath();
         ctx.arc(px, py, 2.5, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.type === 'H2O') {
-        ctx.fillStyle = '#5aa9e6';
+        ctx.fillStyle = '#0284c7';
         ctx.beginPath();
         ctx.arc(px, py, 3.0, 0, Math.PI * 2);
         ctx.fill();
       } else if (p.type === 'Ar') {
-        ctx.fillStyle = '#a78bfa';
+        ctx.fillStyle = '#6d28d9';
         ctx.beginPath();
         ctx.arc(px, py, 2.6, 0, Math.PI * 2);
         ctx.fill();
@@ -5795,7 +5789,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     }
 
     // 4. Chemical Equation Overlay inside Gel Layer
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+    ctx.fillStyle = 'rgba(26, 33, 24, 0.88)';
     ctx.font = 'bold 12px ui-monospace, monospace';
     ctx.textAlign = 'right';
     ctx.fillText('CO₂ + H₂O + CO₃²⁻ ⇌ 2 HCO₃⁻ (Carrier Reaction)', w - 24, yFeedBot + 24);
@@ -5806,7 +5800,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     ctx.save();
     ctx.font = 'bold 11.5px -apple-system, sans-serif';
     const tw = ctx.measureText(text).width;
-    ctx.fillStyle = 'rgba(10, 18, 32, 0.82)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -5821,7 +5815,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
 
   function drawPorousPTFETexture(ctx, x, y, w, h) {
     ctx.save();
-    ctx.fillStyle = 'rgba(38, 55, 82, 0.45)';
+    ctx.fillStyle = 'rgba(100, 116, 139, 0.28)';
     // Procedural pore circles
     const step = 28;
     for (let py = y + 10; py < y + h - 10; py += step) {

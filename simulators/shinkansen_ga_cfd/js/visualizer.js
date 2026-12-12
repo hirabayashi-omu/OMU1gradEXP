@@ -105,7 +105,7 @@ export class CFDVisualizer {
         const H = canvas.height;
 
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = '#0b1120';
+        ctx.fillStyle = '#fffdf6';
         ctx.fillRect(0, 0, W, H);
 
         const padL = 44;
@@ -143,7 +143,7 @@ export class CFDVisualizer {
             ctx.lineTo(offsetX + plotW, offsetY + plotH);
             ctx.stroke();
 
-            ctx.fillStyle = '#94a3b8';
+            ctx.fillStyle = '#4a5748';
             ctx.font = '12px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('N700系 CAD基準形状ロード済（1:1 物理比率表示 / 「ベースラインCFD評価」または「GA最適化開始」で実行）', W / 2, offsetY - 10);
@@ -338,7 +338,7 @@ export class CFDVisualizer {
         ctx.restore();
 
         // トンネル天井壁 & 地面レール面 (移動壁)
-        ctx.strokeStyle = '#94a3b8';
+        ctx.strokeStyle = '#475569';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(offsetX, offsetY);
@@ -348,7 +348,7 @@ export class CFDVisualizer {
         ctx.stroke();
 
         // 軸ラベル
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#1a2118';
         ctx.font = '11px monospace';
         ctx.textAlign = 'left';
         ctx.fillText(`トンネル天井壁 (移動壁 u = U∞, H = ${tunnelHeight.toFixed(1)}m)`, offsetX + 4, offsetY - 8);
@@ -370,7 +370,7 @@ export class CFDVisualizer {
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 1;
         ctx.strokeRect(barX, barY, barW, barH);
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#4a5748';
         ctx.font = '10px monospace';
         ctx.textAlign = 'right';
         const unitLabel = mode === 'cp' ? 'Cp' : mode === 'vort' ? 'ω*' : '|u|/U∞';
@@ -389,7 +389,7 @@ export class CFDVisualizer {
         ctx.rect(padL, padT, plotW, plotH);
         ctx.clip();
 
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.58)';
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.85)';
         ctx.lineWidth = 0.9;
 
         ctx.beginPath();

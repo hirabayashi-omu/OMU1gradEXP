@@ -2632,7 +2632,7 @@ class CouplerApp {
   initThree() {
     this.scene = new THREE.Scene();
     const isLight = typeof document !== 'undefined' ? document.body.classList.contains('light-mode') : true;
-    const defaultBg = isLight ? 0xf8fafc : 0x0a0e14;
+    const defaultBg = isLight ? 0xf4f8f1 : 0x0a0e14;
     this.scene.background = new THREE.Color(defaultBg);
     this.scene.fog = new THREE.FogExp2(defaultBg, 0.02);
 
@@ -2814,7 +2814,7 @@ class CouplerApp {
     on('btnBgToggle', 'click', () => {
       document.body.classList.toggle('light-mode');
       const isLight = document.body.classList.contains('light-mode');
-      const bgCol = isLight ? 0xf8fafc : 0x0a0e14;
+      const bgCol = isLight ? 0xf4f8f1 : 0x0a0e14;
       this.scene.background = new THREE.Color(bgCol);
       if (this.scene.fog) this.scene.fog.color = new THREE.Color(bgCol);
     });

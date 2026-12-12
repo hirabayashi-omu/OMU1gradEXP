@@ -38,8 +38,8 @@ class App {
    */
   initThree() {
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0a0e14);
-    this.scene.fog = new THREE.FogExp2(0x0a0e14, 0.12);
+    this.scene.background = new THREE.Color(0xf4f8f1);
+    this.scene.fog = new THREE.FogExp2(0xf4f8f1, 0.12);
 
     const width = this.container.clientWidth || window.innerWidth * 0.5;
     const height = this.container.clientHeight || window.innerHeight * 0.8;

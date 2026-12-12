@@ -116,9 +116,9 @@
     canvas#engineCanvas {
       width: 720px;
       height: 680px;
-      background: #05060d;
+      background: #f7faf4;
       border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      border: 1px solid #d8e4d3;
     }
 
     .side-panel {
@@ -411,8 +411,8 @@
       display: contents;
     }
     .gauge-box {
-      background: radial-gradient(circle at 50% 50%, rgba(20, 26, 54, 0.8) 0%, rgba(10, 12, 26, 0.95) 100%);
-      border: 1px solid rgba(79, 195, 247, 0.2);
+      background: #f9f6ee;
+      border: 1px solid #d8e4d3;
       border-radius: 12px;
       padding: 10px 8px 8px 8px;
       height: 250px;
@@ -422,14 +422,14 @@
       justify-content: space-between;
       align-items: center;
       position: relative;
-      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 2px 8px rgba(40, 45, 39, 0.05);
     }
     .gauge-title {
       font-family: 'Orbitron', sans-serif;
       font-size: 0.70rem;
       font-weight: 700;
       letter-spacing: 1px;
-      color: #7dd3fc;
+      color: #3a833d;
       margin-bottom: 2px;
     }
     .gauge-canvas {
@@ -442,8 +442,8 @@
 
     /* 3D前面展望 常時埋め込みパネル */
     .perspective-box {
-      background: radial-gradient(circle at 50% 50%, rgba(15, 20, 45, 0.85) 0%, rgba(5, 8, 20, 0.98) 100%);
-      border: 1px solid rgba(0, 229, 255, 0.35);
+      background: #f9f6ee;
+      border: 1px solid #d8e4d3;
       border-radius: 12px;
       padding: 10px 12px;
       height: 250px;
@@ -451,7 +451,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      box-shadow: 0 0 16px rgba(0, 229, 255, 0.12), inset 0 0 24px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 2px 8px rgba(40, 45, 39, 0.05);
       position: relative;
     }
     .perspective-canvas-wrap {
@@ -464,8 +464,8 @@
       justify-content: center;
       overflow: hidden;
       border-radius: 8px;
-      border: 1px solid rgba(0, 229, 255, 0.2);
-      background: #000;
+      border: 1px solid #d8e4d3;
+      background: #e0f2fe;
       position: relative;
     }
     .perspective-canvas {
@@ -546,9 +546,9 @@
       height: 680px;
       max-width: 100%;
       max-height: 100%;
-      background: #05060d;
+      background: #f7faf4;
       border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      border: 1px solid #d8e4d3;
     }
     .engine-view-box.in-sub #engineCanvas,
     .trans-view-box.in-sub #transCanvas {
@@ -556,9 +556,9 @@
       height: 100%;
       max-height: 100%;
       object-fit: contain;
-      background: #05060d;
+      background: #f7faf4;
       border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.05);
+      border: 1px solid #d8e4d3;
       display: block;
     }
     .perspective-view-box {
@@ -1057,7 +1057,7 @@
       min-height: 240px !important;
       max-height: none !important;
       border-radius: 8px !important;
-      background: #000 !important;
+      background: #e0f2fe !important;
       display: block !important;
     }
     body.smartphone-mode .perspective-canvas,
@@ -1088,7 +1088,7 @@
       min-height: unset !important;
       max-height: none !important;
       object-fit: contain !important;
-      background: #05060d !important;
+      background: #f7faf4 !important;
       border-radius: 8px !important;
       display: block !important;
     }
@@ -2509,7 +2509,7 @@ function drawEngine(angle) {
   }
   sparkFlash = Math.max(0, sparkFlash - 0.042);
 
-  ctx.fillStyle = '#080915';
+  ctx.fillStyle = '#f7faf4';
   ctx.fillRect(0, 0, W, H);
 
   /* STEP 1: [最背面] 全空間一括統合シームレス気体背景 */
@@ -3205,23 +3205,20 @@ function drawEngine(angle) {
   drawPointerLabel(ctx, 'エンジンオイル (飛沫潤滑)', CX, OIL_SURFACE_Y + 45, CX - 135, CC_CY + 115, '#ffffff', '#e65100');
 
   const strokeTxt = isDown ? '▼ 第1行程：膨張・掃気' : '▲ 第2行程：圧縮・吸気';
-  const strokeCol = isDown ? '#ff6d00' : '#00e5ff';
+  const strokeCol = isDown ? '#c2410c' : '#0369a1';
   ctx.font = 'bold 14px "Noto Sans JP", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = strokeCol;
-  ctx.shadowBlur = 10;
-  ctx.shadowColor = strokeCol;
   ctx.fillText(strokeTxt, CX, 25);
-  ctx.shadowBlur = 0;
 
   const legX = W - 170;
   const legY = H - 36;
   const legW = 140;
   const legH = 10;
 
-  ctx.fillStyle = 'rgba(10, 15, 30, 0.75)';
+  ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
   ctx.fillRect(legX - 10, legY - 20, legW + 20, 38);
-  ctx.strokeStyle = 'rgba(79, 195, 247, 0.3)';
+  ctx.strokeStyle = '#d8e4d3';
   ctx.lineWidth = 1;
   ctx.strokeRect(legX - 10, legY - 20, legW + 20, 38);
 
@@ -3234,7 +3231,7 @@ function drawEngine(angle) {
   ctx.fillRect(legX, legY, legW, legH);
 
   ctx.font = '10px "Noto Sans JP", sans-serif';
-  ctx.fillStyle = '#b0bec5';
+  ctx.fillStyle = '#4a5748';
   ctx.textAlign = 'left';
   ctx.fillText('低温 (混合気)', legX, legY - 5);
   ctx.textAlign = 'right';
@@ -4606,15 +4603,15 @@ function drawTransmission(c, w, h) {
 
   // 背景グラデーション ＆ テクニカル方眼グリッド
   const bgGrad = c.createRadialGradient(w / 2, h / 2, 100, w / 2, h / 2, w * 0.7);
-  bgGrad.addColorStop(0, '#090d20');
-  bgGrad.addColorStop(0.7, '#050713');
-  bgGrad.addColorStop(1, '#020308');
+  bgGrad.addColorStop(0, '#fffdf6');
+  bgGrad.addColorStop(0.7, '#f7faf4');
+  bgGrad.addColorStop(1, '#eef4ea');
   c.fillStyle = bgGrad;
   c.fillRect(0, 0, w, h);
 
   // グリッド線
   c.save();
-  c.strokeStyle = 'rgba(79, 195, 247, 0.04)';
+  c.strokeStyle = 'rgba(90, 159, 77, 0.09)';
   c.lineWidth = 1;
   for (let gx = 0; gx < w; gx += 40) {
     c.beginPath(); c.moveTo(gx, 0); c.lineTo(gx, h); c.stroke();
@@ -4652,8 +4649,8 @@ function drawTransmission(c, w, h) {
 
   // 1. クランクケース外郭 ＆ ベアリング支持ハウジング
   c.save();
-  c.strokeStyle = 'rgba(255, 255, 255, 0.15)';
-  c.fillStyle = 'rgba(255, 255, 255, 0.02)';
+  c.strokeStyle = 'rgba(26, 33, 24, 0.25)';
+  c.fillStyle = 'rgba(26, 33, 24, 0.03)';
   c.lineWidth = 3;
   c.beginPath();
   c.roundRect(shaftLeft - 40, mainY - 260, (shaftRight - shaftLeft) + 120, (countY - mainY) + 380, 24);
@@ -4853,11 +4850,11 @@ function drawTransmission(c, w, h) {
     c.save();
     c.textAlign = 'center';
     c.font = isSelected ? '800 18px "Orbitron", "Noto Sans JP", sans-serif' : '700 15px "Orbitron", "Noto Sans JP", sans-serif';
-    c.fillStyle = isSelected ? '#ffd740' : (mColor === 'orange' ? '#ffb74d' : '#80deea');
+    c.fillStyle = isSelected ? '#b45309' : (mColor === 'orange' ? '#c2410c' : '#0369a1');
     c.fillText(labelText, x, mainY - mr - 16);
 
     c.font = '600 12px "Orbitron", monospace';
-    c.fillStyle = isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.6)';
+    c.fillStyle = isSelected ? '#1a2118' : '#4a5748';
     c.fillText(ratioText, x, countY + cr + 22);
     c.restore();
   }
@@ -5062,7 +5059,7 @@ function drawTransmission(c, w, h) {
   }
 
   // 11. 引出線 ＆ 日本語テクニカル注釈
-  function drawTechnicalCallout(text, px, py, lx, ly, color = '#76ff03') {
+  function drawTechnicalCallout(text, px, py, lx, ly, color = '#15803d') {
     c.save();
     c.strokeStyle = color;
     c.lineWidth = 1.8;
@@ -5078,27 +5075,25 @@ function drawTransmission(c, w, h) {
     c.font = '700 16px "Noto Sans JP", sans-serif';
     c.textAlign = lx > px ? 'left' : 'right';
     c.textBaseline = 'middle';
-    c.fillStyle = '#ffffff';
-    c.shadowColor = 'rgba(0, 0, 0, 0.8)';
-    c.shadowBlur = 6;
+    c.fillStyle = '#1a2118';
     c.fillText(text, lx + (lx > px ? 10 : -10), ly - 12);
     c.restore();
   }
 
-  drawTechnicalCallout('インナーメインシャフト', 300, mainY, 180, mainY - 180, '#76ff03');
-  drawTechnicalCallout('アウターメインシャフト', 680, mainY - 26, 200, mainY - 140, '#76ff03');
-  drawTechnicalCallout('カウンターシャフト（ミッションギア部）', 550, countY + 20, 800, countY + 180, '#76ff03');
+  drawTechnicalCallout('インナーメインシャフト', 300, mainY, 180, mainY - 180, '#15803d');
+  drawTechnicalCallout('アウターメインシャフト', 680, mainY - 26, 200, mainY - 140, '#15803d');
+  drawTechnicalCallout('カウンターシャフト（ミッションギア部）', 550, countY + 20, 800, countY + 180, '#15803d');
 
   // 2-4-6速用クラッチ
   c.save();
-  c.fillStyle = 'rgba(0, 229, 255, 0.15)';
-  c.strokeStyle = '#00e5ff';
+  c.fillStyle = 'rgba(2, 132, 199, 0.12)';
+  c.strokeStyle = '#0284c7';
   c.lineWidth = 2;
   c.beginPath();
   c.roundRect(clutchEvenX - 90, mainY - clutchEvenH/2 - 60, 180, 36, 6);
   c.fill(); c.stroke();
   c.font = '800 15px "Noto Sans JP", sans-serif';
-  c.fillStyle = '#00e5ff';
+  c.fillStyle = '#0369a1';
   c.textAlign = 'center';
   c.fillText('2-4-6速用クラッチ', clutchEvenX, mainY - clutchEvenH/2 - 36);
   c.beginPath(); c.moveTo(clutchEvenX, mainY - clutchEvenH/2 - 24); c.lineTo(clutchEvenX, mainY - clutchEvenH/2); c.stroke();
@@ -5106,14 +5101,14 @@ function drawTransmission(c, w, h) {
 
   // 1-3-5速 / 発進用クラッチ
   c.save();
-  c.fillStyle = 'rgba(255, 109, 0, 0.15)';
-  c.strokeStyle = '#ff6d00';
+  c.fillStyle = 'rgba(217, 119, 6, 0.12)';
+  c.strokeStyle = '#d97706';
   c.lineWidth = 2;
   c.beginPath();
   c.roundRect(clutchOddX - 95, mainY - clutchOddH/2 - 100, 190, 36, 6);
   c.fill(); c.stroke();
   c.font = '800 15px "Noto Sans JP", sans-serif';
-  c.fillStyle = '#ff9100';
+  c.fillStyle = '#c2410c';
   c.textAlign = 'center';
   c.fillText('1-3-5速 / 発進用クラッチ', clutchOddX, mainY - clutchOddH/2 - 76);
   c.beginPath(); c.moveTo(clutchOddX, mainY - clutchOddH/2 - 64); c.lineTo(clutchOddX, mainY - clutchOddH/2); c.stroke();
@@ -5138,9 +5133,8 @@ function drawTransmission(c, w, h) {
   c.fill(); c.stroke();
 
   c.font = '900 16px "Noto Sans JP", sans-serif';
-  c.fillStyle = '#ffffff';
+  c.fillStyle = '#1a2118';
   c.textAlign = 'center';
-  c.shadowColor = '#000'; c.shadowBlur = 6;
   c.fillText('クランクより IN', inArrowX, inArrowY - 50);
   c.restore();
 
@@ -5163,7 +5157,7 @@ function drawTransmission(c, w, h) {
   c.fill(); c.stroke();
 
   c.font = '900 18px "Orbitron", sans-serif';
-  c.fillStyle = '#ffd740';
+  c.fillStyle = '#b45309';
   c.textAlign = 'center';
   c.fillText('OUT', outArrowX, outArrowY + 60);
   c.restore();
@@ -5171,32 +5165,32 @@ function drawTransmission(c, w, h) {
   // 12. リアルタイムHUDテレメトリー (上部左: クラッチ状態, 下部全幅: 4軸横並び回転速度ステータスバー)
   // (A) 上部左: ギア ＆ クラッチ係合バー
   c.save();
-  c.fillStyle = 'rgba(8, 12, 28, 0.88)';
-  c.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+  c.fillStyle = 'rgba(255, 253, 246, 0.94)';
+  c.strokeStyle = '#d8e4d3';
   c.lineWidth = 1.5;
   c.beginPath();
   c.roundRect(40, 40, 360, 150, 10);
   c.fill(); c.stroke();
 
   c.font = '800 18px "Orbitron", sans-serif';
-  c.fillStyle = currentGear === 0 ? '#76ff03' : '#ffd740';
+  c.fillStyle = currentGear === 0 ? '#15803d' : '#b45309';
   c.textAlign = 'left';
   const gName = currentGear === 0 ? 'GEAR: NEUTRAL (N)' : `GEAR: ${currentGear}速 [ RATIO ${GEAR_RATIOS[currentGear]} ]`;
   c.fillText(gName, 56, 75);
 
   c.font = '700 12px "Noto Sans JP", sans-serif';
-  c.fillStyle = '#ff9100';
+  c.fillStyle = '#c2410c';
   c.fillText(`1-3-5速 クラッチ (ODD): ${Math.round(clutchOddLevel * 100)}% 係合`, 56, 110);
-  c.fillStyle = 'rgba(255, 255, 255, 0.1)';
+  c.fillStyle = '#e2ece0';
   c.fillRect(56, 118, 320, 8);
-  c.fillStyle = '#ff6d00';
+  c.fillStyle = '#d97706';
   c.fillRect(56, 118, 320 * clutchOddLevel, 8);
 
-  c.fillStyle = '#00e5ff';
+  c.fillStyle = '#0369a1';
   c.fillText(`2-4-6速 クラッチ (EVEN): ${Math.round(clutchEvenLevel * 100)}% 係合`, 56, 150);
-  c.fillStyle = 'rgba(255, 255, 255, 0.1)';
+  c.fillStyle = '#e2ece0';
   c.fillRect(56, 158, 320, 8);
-  c.fillStyle = '#00e5ff';
+  c.fillStyle = '#0284c7';
   c.fillRect(56, 158, 320 * clutchEvenLevel, 8);
   c.restore();
 
@@ -5208,8 +5202,8 @@ function drawTransmission(c, w, h) {
   const barH = 88;
   const colW = (barW - 36) / 4;
 
-  c.fillStyle = 'rgba(8, 12, 28, 0.92)';
-  c.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+  c.fillStyle = 'rgba(255, 253, 246, 0.94)';
+  c.strokeStyle = '#d8e4d3';
   c.lineWidth = 1.5;
   c.beginPath();
   c.roundRect(barX, barY, barW, barH, 10);
@@ -5227,28 +5221,28 @@ function drawTransmission(c, w, h) {
       val: `${Math.round(currentRPM).toLocaleString()}`,
       unit: 'RPM',
       sub: `クランク直結 | トルク: ${currentTorque.toFixed(1)} N·m`,
-      color: '#00e5ff'
+      color: '#0369a1'
     },
     {
       title: '② PRIMARY DRIVEN (1次減速軸)',
       val: `${primaryRPM.toLocaleString()}`,
       unit: 'RPM',
       sub: `1次減速比: 2.555 (69/27) | ダンパー連動`,
-      color: '#ffd740'
+      color: '#b45309'
     },
     {
       title: '③ MAIN SHAFT (同軸二重変速軸)',
       val: `In:${mainInnerRPM.toLocaleString()} / Out:${mainOuterRPM.toLocaleString()}`,
       unit: 'RPM',
       sub: `${currentGear === 0 ? 'N (フリー空転)' : (currentGear % 2 !== 0 ? 'ODD 1-3-5速軸 駆動中' : 'EVEN 2-4-6速軸 駆動中')}`,
-      color: currentGear % 2 !== 0 && currentGear > 0 ? '#ff9100' : '#80deea'
+      color: currentGear % 2 !== 0 && currentGear > 0 ? '#c2410c' : '#0369a1'
     },
     {
       title: '④ COUNTER SHAFT & 車速 (出力軸)',
       val: `${counterRPM.toLocaleString()} RPM`,
       unit: `(${vehicleSpeed.toFixed(1)} km/h)`,
       sub: `ギア比: ${currentGear === 0 ? 'N' : GEAR_RATIOS[currentGear]} | Final: 3.214 (45/14)`,
-      color: '#76ff03'
+      color: '#15803d'
     }
   ];
 
@@ -5257,8 +5251,8 @@ function drawTransmission(c, w, h) {
     const cy = barY + 8;
 
     // カラム背景カード
-    c.fillStyle = 'rgba(255, 255, 255, 0.03)';
-    c.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    c.fillStyle = '#f9f6ee';
+    c.strokeStyle = '#d8e4d3';
     c.lineWidth = 1;
     c.beginPath();
     c.roundRect(cx, cy, colW, barH - 16, 6);
@@ -5266,7 +5260,7 @@ function drawTransmission(c, w, h) {
 
     // タイトル
     c.font = '700 11px "Noto Sans JP", sans-serif';
-    c.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    c.fillStyle = '#4a5748';
     c.textAlign = 'left';
     c.fillText(col.title, cx + 8, cy + 16);
 
@@ -5278,12 +5272,12 @@ function drawTransmission(c, w, h) {
     // 単位
     const valWidth = c.measureText(col.val).width;
     c.font = '600 11px "Orbitron", sans-serif';
-    c.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    c.fillStyle = '#4a5748';
     c.fillText(` ${col.unit}`, cx + 8 + valWidth, cy + 42);
 
     // サブ説明
     c.font = '500 10px "Noto Sans JP", sans-serif';
-    c.fillStyle = 'rgba(255, 255, 255, 0.45)';
+    c.fillStyle = '#6b7a68';
     c.fillText(col.sub, cx + 8, cy + 60);
   });
   c.restore();
@@ -5303,22 +5297,22 @@ function drawSpeedometer(c, speed, odo) {
 
   // 1. ベゼル＆背景盤面
   const bgGrad = c.createRadialGradient(cx, cy, 30, cx, cy, r + 25);
-  bgGrad.addColorStop(0, '#0f142a');
-  bgGrad.addColorStop(0.85, '#080a18');
-  bgGrad.addColorStop(1, '#05060f');
+  bgGrad.addColorStop(0, '#fffdf6');
+  bgGrad.addColorStop(0.85, '#f4f8f1');
+  bgGrad.addColorStop(1, '#e8f0e4');
   c.fillStyle = bgGrad;
   c.beginPath();
   c.arc(cx, cy, r + 20, 0, Math.PI * 2);
   c.fill();
 
   // 外枠リング
-  c.strokeStyle = 'rgba(0, 229, 255, 0.35)';
+  c.strokeStyle = 'rgba(2, 132, 199, 0.35)';
   c.lineWidth = 4;
   c.beginPath();
   c.arc(cx, cy, r + 18, 0, Math.PI * 2);
   c.stroke();
 
-  c.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  c.strokeStyle = 'rgba(26, 33, 24, 0.12)';
   c.lineWidth = 2;
   c.beginPath();
   c.arc(cx, cy, r + 12, 0, Math.PI * 2);
@@ -5331,21 +5325,19 @@ function drawSpeedometer(c, speed, odo) {
   const maxVal   = 240;
 
   // メインスケールトラック
-  c.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  c.strokeStyle = 'rgba(26, 33, 24, 0.15)';
   c.lineWidth = 3;
   c.beginPath();
   c.arc(cx, cy, r, startAng, endAng);
   c.stroke();
 
-  // 速度アクティブアーク（発光シアン）
+  // 速度アクティブアーク
   const curFrac = Math.max(0, Math.min(1, speed / maxVal));
   const curAng  = startAng + curFrac * totalAng;
 
   c.save();
-  c.strokeStyle = '#00e5ff';
+  c.strokeStyle = '#0284c7';
   c.lineWidth = 6;
-  c.shadowColor = '#00e5ff';
-  c.shadowBlur = 12;
   c.beginPath();
   c.arc(cx, cy, r, startAng, curAng);
   c.stroke();
@@ -5363,7 +5355,7 @@ function drawSpeedometer(c, speed, odo) {
     const x2 = cx + (r - 2 - tickLen) * Math.cos(ang);
     const y2 = cy + (r - 2 - tickLen) * Math.sin(ang);
 
-    c.strokeStyle = isMajor ? '#ffffff' : 'rgba(255, 255, 255, 0.4)';
+    c.strokeStyle = isMajor ? '#1a2118' : 'rgba(26, 33, 24, 0.4)';
     c.lineWidth = isMajor ? 2.5 : 1.2;
     c.beginPath();
     c.moveTo(x1, y1);
@@ -5373,7 +5365,7 @@ function drawSpeedometer(c, speed, odo) {
     if (isMajor) {
       const tx = cx + (r - 34) * Math.cos(ang);
       const ty = cy + (r - 34) * Math.sin(ang);
-      c.fillStyle = '#e0f7fa';
+      c.fillStyle = '#1a2118';
       c.font = 'bold 15px "Orbitron", sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
@@ -5382,29 +5374,24 @@ function drawSpeedometer(c, speed, odo) {
   }
 
   // 中央ユニット表示
-  c.fillStyle = '#9fa8da';
+  c.fillStyle = '#4a5748';
   c.font = '700 12px "Orbitron", sans-serif';
   c.textAlign = 'center';
   c.fillText('km / h', cx, cy - 48);
 
   // デジタル車速表示
-  c.fillStyle = '#ffffff';
+  c.fillStyle = '#1a2118';
   c.font = '800 36px "Orbitron", sans-serif';
-  c.shadowColor = 'rgba(0, 229, 255, 0.6)';
-  c.shadowBlur = 10;
   c.fillText(speed.toFixed(1), cx, cy + 65);
-  c.shadowBlur = 0;
 
   // オドメーター表示
-  c.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  c.fillStyle = '#4a5748';
   c.font = '500 12px "Orbitron", monospace';
   c.fillText(`ODO: ${odo.toFixed(1).padStart(6, '0')} km`, cx, cy + 95);
 
-  // 指針の描画 (ネオンシアン)
+  // 指針の描画
   c.save();
-  c.shadowColor = '#00e5ff';
-  c.shadowBlur = 14;
-  c.strokeStyle = '#00e5ff';
+  c.strokeStyle = '#0284c7';
   c.lineWidth = 4;
   c.beginPath();
   c.moveTo(cx - 15 * Math.cos(curAng), cy - 15 * Math.sin(curAng));
@@ -5412,11 +5399,11 @@ function drawSpeedometer(c, speed, odo) {
   c.stroke();
 
   // センターキャップ
-  c.fillStyle = '#1a237e';
+  c.fillStyle = '#fffdf6';
   c.beginPath();
   c.arc(cx, cy, 14, 0, Math.PI * 2);
   c.fill();
-  c.strokeStyle = '#00e5ff';
+  c.strokeStyle = '#0284c7';
   c.lineWidth = 3;
   c.stroke();
   c.restore();
@@ -5433,21 +5420,21 @@ function drawTachometer(c, rpm, gear) {
 
   // 1. ベゼル＆背景
   const bgGrad = c.createRadialGradient(cx, cy, 30, cx, cy, r + 25);
-  bgGrad.addColorStop(0, '#0f142a');
-  bgGrad.addColorStop(0.85, '#080a18');
-  bgGrad.addColorStop(1, '#05060f');
+  bgGrad.addColorStop(0, '#fffdf6');
+  bgGrad.addColorStop(0.85, '#f4f8f1');
+  bgGrad.addColorStop(1, '#e8f0e4');
   c.fillStyle = bgGrad;
   c.beginPath();
   c.arc(cx, cy, r + 20, 0, Math.PI * 2);
   c.fill();
 
-  c.strokeStyle = 'rgba(255, 109, 0, 0.35)';
+  c.strokeStyle = 'rgba(217, 119, 6, 0.35)';
   c.lineWidth = 4;
   c.beginPath();
   c.arc(cx, cy, r + 18, 0, Math.PI * 2);
   c.stroke();
 
-  c.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  c.strokeStyle = 'rgba(26, 33, 24, 0.12)';
   c.lineWidth = 2;
   c.beginPath();
   c.arc(cx, cy, r + 12, 0, Math.PI * 2);
@@ -5463,21 +5450,18 @@ function drawTachometer(c, rpm, gear) {
   const redStartFrac = redRPM / maxRPM;
   const redStartAng  = startAng + redStartFrac * totalAng;
 
-  c.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  c.strokeStyle = 'rgba(26, 33, 24, 0.15)';
   c.lineWidth = 3;
   c.beginPath();
   c.arc(cx, cy, r, startAng, redStartAng);
   c.stroke();
 
   // レッドゾーンアーク (9.5k〜12k)
-  c.strokeStyle = '#ff3d00';
+  c.strokeStyle = '#dc2626';
   c.lineWidth = 6;
-  c.shadowColor = '#ff3d00';
-  c.shadowBlur = 8;
   c.beginPath();
   c.arc(cx, cy, r, redStartAng, endAng);
   c.stroke();
-  c.shadowBlur = 0;
 
   // 回転数アクティブアーク
   const curFrac = Math.max(0, Math.min(1, rpm / maxRPM));
@@ -5485,10 +5469,8 @@ function drawTachometer(c, rpm, gear) {
 
   c.save();
   const isRed = rpm >= redRPM;
-  c.strokeStyle = isRed ? '#ff1744' : '#ff9100';
+  c.strokeStyle = isRed ? '#dc2626' : '#d97706';
   c.lineWidth = 6;
-  c.shadowColor = isRed ? '#ff1744' : '#ff9100';
-  c.shadowBlur = 12;
   c.beginPath();
   c.arc(cx, cy, r, startAng, curAng);
   c.stroke();
@@ -5506,7 +5488,7 @@ function drawTachometer(c, rpm, gear) {
     const x2 = cx + (r - 18) * Math.cos(ang);
     const y2 = cy + (r - 18) * Math.sin(ang);
 
-    c.strokeStyle = isRedTick ? '#ff3d00' : '#ffffff';
+    c.strokeStyle = isRedTick ? '#dc2626' : '#1a2118';
     c.lineWidth = 2.5;
     c.beginPath();
     c.moveTo(x1, y1);
@@ -5521,7 +5503,7 @@ function drawTachometer(c, rpm, gear) {
       const hx2 = cx + (r - 10) * Math.cos(halfAng);
       const hy2 = cy + (r - 10) * Math.sin(halfAng);
 
-      c.strokeStyle = k >= 9 ? 'rgba(255, 61, 0, 0.6)' : 'rgba(255, 255, 255, 0.4)';
+      c.strokeStyle = k >= 9 ? 'rgba(220, 38, 38, 0.6)' : 'rgba(26, 33, 24, 0.35)';
       c.lineWidth = 1.2;
       c.beginPath();
       c.moveTo(hx1, hy1);
@@ -5532,25 +5514,23 @@ function drawTachometer(c, rpm, gear) {
     // 数字描画
     const tx = cx + (r - 34) * Math.cos(ang);
     const ty = cy + (r - 34) * Math.sin(ang);
-    c.fillStyle = isRedTick ? '#ff8a80' : '#ffffff';
+    c.fillStyle = isRedTick ? '#dc2626' : '#1a2118';
     c.font = 'bold 16px "Orbitron", sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     c.fillText(k.toString(), tx, ty);
   }
 
-  // 中央ギアポジションインジケーター — RPM数値上の空きゾーン (針・目盛りに被らない位置)
+  // 中央ギアポジションインジケーター
   const isNeutral = gear === 0;
   const gearText  = isNeutral ? 'N' : gear.toString();
-  const gearColor = isNeutral ? '#76ff03' : '#00e5ff';
+  const gearColor = isNeutral ? '#15803d' : '#0369a1';
 
   // ギアボックス枠 (盤面下部: cy+28〜cy+56)
   c.save();
-  c.fillStyle = 'rgba(0, 0, 0, 0.72)';
+  c.fillStyle = '#eef4ea';
   c.strokeStyle = gearColor;
   c.lineWidth = 2.5;
-  c.shadowColor = gearColor;
-  c.shadowBlur = 14;
   c.beginPath();
   c.roundRect(cx - 28, cy + 22, 56, 38, 9);
   c.fill();
@@ -5563,38 +5543,33 @@ function drawTachometer(c, rpm, gear) {
   c.fillText(gearText, cx, cy + 41);
   c.restore();
 
-  c.fillStyle = '#9fa8da';
+  c.fillStyle = '#4a5748';
   c.font = '700 10px "Orbitron", sans-serif';
   c.textAlign = 'center';
   c.fillText('GEAR', cx, cy + 18);
 
   // 下部デジタル回転数表示
-  c.fillStyle = isRevLimiting ? '#ff1744' : '#ffffff';
+  c.fillStyle = isRevLimiting ? '#dc2626' : '#1a2118';
   c.font = '800 24px "Orbitron", sans-serif';
   c.textAlign = 'center';
   c.fillText(`${Math.round(rpm).toLocaleString()} RPM`, cx, cy + 75);
 
   if (isRevLimiting) {
-    c.fillStyle = '#ff1744';
+    c.fillStyle = '#dc2626';
     c.font = '900 12px "Orbitron", sans-serif';
-    c.shadowColor = '#ff1744';
-    c.shadowBlur = 10;
     c.fillText('⚡ REV LIMIT CUT', cx, cy + 98);
-    c.shadowBlur = 0;
   } else {
-    c.fillStyle = '#ffd180';
+    c.fillStyle = '#b45309';
     c.font = '600 11px "Orbitron", sans-serif';
     c.fillText('x1000 r/min', cx, cy + 98);
   }
 
-  // 指針の描画 (ネオンオレンジ/レッド ＆ Revリミッター時のリアルなバウンス振動)
+  // 指針の描画
   const needleJitter = isRevLimiting ? (Math.random() - 0.5) * 0.05 : 0;
   const finalNeedleAng = curAng + needleJitter;
 
   c.save();
-  c.shadowColor = (isRed || isRevLimiting) ? '#ff1744' : '#ff6d00';
-  c.shadowBlur = 16;
-  c.strokeStyle = (isRed || isRevLimiting) ? '#ff1744' : '#ff9100';
+  c.strokeStyle = (isRed || isRevLimiting) ? '#dc2626' : '#d97706';
   c.lineWidth = 4;
   c.beginPath();
   c.moveTo(cx - 15 * Math.cos(finalNeedleAng), cy - 15 * Math.sin(finalNeedleAng));
@@ -5602,11 +5577,11 @@ function drawTachometer(c, rpm, gear) {
   c.stroke();
 
   // センターキャップ
-  c.fillStyle = '#261406';
+  c.fillStyle = '#fffdf6';
   c.beginPath();
   c.arc(cx, cy, 14, 0, Math.PI * 2);
   c.fill();
-  c.strokeStyle = (isRed || isRevLimiting) ? '#ff1744' : '#ff9100';
+  c.strokeStyle = (isRed || isRevLimiting) ? '#dc2626' : '#d97706';
   c.lineWidth = 3;
   c.stroke();
   c.restore();
@@ -5623,21 +5598,21 @@ function drawTorqueMeter(c, torque, power) {
 
   // 1. ベゼル＆背景
   const bgGrad = c.createRadialGradient(cx, cy, 30, cx, cy, r + 25);
-  bgGrad.addColorStop(0, '#0f142a');
-  bgGrad.addColorStop(0.85, '#080a18');
-  bgGrad.addColorStop(1, '#05060f');
+  bgGrad.addColorStop(0, '#fffdf6');
+  bgGrad.addColorStop(0.85, '#f4f8f1');
+  bgGrad.addColorStop(1, '#e8f0e4');
   c.fillStyle = bgGrad;
   c.beginPath();
   c.arc(cx, cy, r + 20, 0, Math.PI * 2);
   c.fill();
 
-  c.strokeStyle = 'rgba(118, 255, 3, 0.35)';
+  c.strokeStyle = 'rgba(90, 159, 77, 0.38)';
   c.lineWidth = 4;
   c.beginPath();
   c.arc(cx, cy, r + 18, 0, Math.PI * 2);
   c.stroke();
 
-  c.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  c.strokeStyle = 'rgba(26, 33, 24, 0.12)';
   c.lineWidth = 2;
   c.beginPath();
   c.arc(cx, cy, r + 12, 0, Math.PI * 2);
@@ -5649,7 +5624,7 @@ function drawTorqueMeter(c, torque, power) {
   const maxTorq  = 50;
 
   // 通常スケールアーク
-  c.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  c.strokeStyle = 'rgba(26, 33, 24, 0.15)';
   c.lineWidth = 3;
   c.beginPath();
   c.arc(cx, cy, r, startAng, endAng);
@@ -5658,7 +5633,7 @@ function drawTorqueMeter(c, torque, power) {
   // ピークトルクゾーン (35〜45 N·m) ハイライト
   const p1Ang = startAng + (35 / maxTorq) * totalAng;
   const p2Ang = startAng + (45 / maxTorq) * totalAng;
-  c.strokeStyle = 'rgba(118, 255, 3, 0.5)';
+  c.strokeStyle = 'rgba(90, 159, 77, 0.35)';
   c.lineWidth = 6;
   c.beginPath();
   c.arc(cx, cy, r, p1Ang, p2Ang);
@@ -5669,10 +5644,8 @@ function drawTorqueMeter(c, torque, power) {
   const curAng  = startAng + curFrac * totalAng;
 
   c.save();
-  c.strokeStyle = '#76ff03';
+  c.strokeStyle = '#5a9f4d';
   c.lineWidth = 6;
-  c.shadowColor = '#76ff03';
-  c.shadowBlur = 12;
   c.beginPath();
   c.arc(cx, cy, r, startAng, curAng);
   c.stroke();
@@ -5689,7 +5662,7 @@ function drawTorqueMeter(c, torque, power) {
     const x2 = cx + (r - (isMajor ? 16 : 8)) * Math.cos(ang);
     const y2 = cy + (r - (isMajor ? 16 : 8)) * Math.sin(ang);
 
-    c.strokeStyle = isMajor ? '#ffffff' : 'rgba(255, 255, 255, 0.4)';
+    c.strokeStyle = isMajor ? '#1a2118' : 'rgba(26, 33, 24, 0.4)';
     c.lineWidth = isMajor ? 2.5 : 1.2;
     c.beginPath();
     c.moveTo(x1, y1);
@@ -5699,7 +5672,7 @@ function drawTorqueMeter(c, torque, power) {
     if (isMajor) {
       const tx = cx + (r - 34) * Math.cos(ang);
       const ty = cy + (r - 34) * Math.sin(ang);
-      c.fillStyle = '#ccff90';
+      c.fillStyle = '#1a2118';
       c.font = 'bold 15px "Orbitron", sans-serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
@@ -5708,29 +5681,24 @@ function drawTorqueMeter(c, torque, power) {
   }
 
   // 中央ユニット表示
-  c.fillStyle = '#9fa8da';
+  c.fillStyle = '#4a5748';
   c.font = '700 12px "Orbitron", sans-serif';
   c.textAlign = 'center';
   c.fillText('N · m (TORQUE)', cx, cy - 48);
 
   // デジタル数値表示
-  c.fillStyle = '#76ff03';
+  c.fillStyle = '#15803d';
   c.font = '800 32px "Orbitron", sans-serif';
-  c.shadowColor = 'rgba(118, 255, 3, 0.6)';
-  c.shadowBlur = 10;
   c.fillText(torque.toFixed(1), cx, cy + 62);
-  c.shadowBlur = 0;
 
   // 出力表示 (PS)
-  c.fillStyle = '#ffffff';
+  c.fillStyle = '#1a2118';
   c.font = '700 15px "Orbitron", sans-serif';
   c.fillText(`POWER: ${power.toFixed(1)} PS`, cx, cy + 92);
 
-  // 指針の描画 (ネオングリーン)
+  // 指針の描画
   c.save();
-  c.shadowColor = '#76ff03';
-  c.shadowBlur = 14;
-  c.strokeStyle = '#76ff03';
+  c.strokeStyle = '#5a9f4d';
   c.lineWidth = 4;
   c.beginPath();
   c.moveTo(cx - 15 * Math.cos(curAng), cy - 15 * Math.sin(curAng));
@@ -5738,11 +5706,11 @@ function drawTorqueMeter(c, torque, power) {
   c.stroke();
 
   // センターキャップ
-  c.fillStyle = '#0f2908';
+  c.fillStyle = '#fffdf6';
   c.beginPath();
   c.arc(cx, cy, 14, 0, Math.PI * 2);
   c.fill();
-  c.strokeStyle = '#76ff03';
+  c.strokeStyle = '#5a9f4d';
   c.lineWidth = 3;
   c.stroke();
   c.restore();

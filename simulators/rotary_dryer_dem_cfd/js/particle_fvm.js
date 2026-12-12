@@ -313,7 +313,7 @@ class FabricFVMSimulation {
     ctx.clearRect(0, 0, W, H);
     
     // Background
-    ctx.fillStyle = '#0b1120';
+    ctx.fillStyle = '#fffdf6';
     ctx.fillRect(0, 0, W, H);
     
     // Layout geometry: clean, uncrowded spacing with dedicated colorbars and axis legends
@@ -341,25 +341,25 @@ class FabricFVMSimulation {
   renderTemperatureMap(ctx, ox, oy, w, h, dpr) {
     // 1. Header (Title & Current Values on separate lines to prevent text overlap)
     ctx.font = `bold ${11 * dpr}px Inter, sans-serif`;
-    ctx.fillStyle = '#f87171';
+    ctx.fillStyle = '#dc2626';
     ctx.fillText('布厚み方向 温度分布 T(z) [°C]', ox, oy - 20 * dpr);
     
     ctx.font = `${9.5 * dpr}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText(`表面 Ts: `, ox, oy - 6 * dpr);
     const tsWidth = ctx.measureText(`表面 Ts: `).width;
-    ctx.fillStyle = '#ef4444';
+    ctx.fillStyle = '#dc2626';
     ctx.fillText(`${this.stats.surfaceTemp.toFixed(1)}°C`, ox + tsWidth, oy - 6 * dpr);
     const val1Width = ctx.measureText(`${this.stats.surfaceTemp.toFixed(1)}°C`).width;
     
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#6b7a68';
     ctx.fillText('  |  ', ox + tsWidth + val1Width, oy - 6 * dpr);
     const sepWidth = ctx.measureText('  |  ').width;
     
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('芯層 Tc: ', ox + tsWidth + val1Width + sepWidth, oy - 6 * dpr);
     const tcWidth = ctx.measureText('芯層 Tc: ').width;
-    ctx.fillStyle = '#fb923c';
+    ctx.fillStyle = '#ea580c';
     ctx.fillText(`${this.stats.centerTemp.toFixed(1)}°C`, ox + tsWidth + val1Width + sepWidth + tcWidth, oy - 6 * dpr);
     
     // 2. Geometry: reserve space on left for z-axis labels, on right for color bar
@@ -398,28 +398,28 @@ class FabricFVMSimulation {
     }
     
     // Grid Outer Border
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.22)';
     ctx.lineWidth = 1 * dpr;
     ctx.strokeRect(gridX, gridY, gridW, gridH);
     
     // 4. Vertical Z-Axis Labels (布厚み方向 z: 上=受熱表面 z=0, 下=芯層 z=4.5mm)
     ctx.font = `${8.5 * dpr}px Inter, sans-serif`;
-    ctx.fillStyle = '#f87171';
+    ctx.fillStyle = '#dc2626';
     ctx.textAlign = 'right';
     ctx.fillText('▲ 熱風受熱面', gridX - 5 * dpr, gridY + 9 * dpr);
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('z=0.0mm', gridX - 5 * dpr, gridY + 20 * dpr);
     
     ctx.fillText('z=2.2mm', gridX - 5 * dpr, gridY + gridH * 0.5 + 3 * dpr);
     
-    ctx.fillStyle = '#fb923c';
+    ctx.fillStyle = '#ea580c';
     ctx.fillText('▼ 布内芯層', gridX - 5 * dpr, gridY + gridH - 12 * dpr);
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('z=4.5mm', gridX - 5 * dpr, gridY + gridH - 2 * dpr);
     
     // Horizontal X-Axis Label (布幅方向)
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#4a5748';
     ctx.font = `${8.5 * dpr}px Inter, sans-serif`;
     ctx.fillText('◀ 布幅展開方向 x (40mm) ▶', gridX + gridW * 0.5, gridY + gridH + 13 * dpr);
     
@@ -436,19 +436,19 @@ class FabricFVMSimulation {
     
     ctx.fillStyle = gradT;
     ctx.fillRect(cbX, cbY, colorBarW, cbH);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.22)';
     ctx.strokeRect(cbX, cbY, colorBarW, cbH);
     
     // Color bar tick labels
     ctx.textAlign = 'left';
     ctx.font = `${8 * dpr}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = '#f87171';
+    ctx.fillStyle = '#dc2626';
     ctx.fillText('65°C(Ta)', cbX + colorBarW + 4 * dpr, cbY + 8 * dpr);
-    ctx.fillStyle = '#fb923c';
+    ctx.fillStyle = '#ea580c';
     ctx.fillText('50°C', cbX + colorBarW + 4 * dpr, cbY + cbH * 0.35 + 3 * dpr);
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = '#059669';
     ctx.fillText('38°C(Twb)', cbX + colorBarW + 4 * dpr, cbY + cbH * 0.65 + 3 * dpr);
-    ctx.fillStyle = '#60a5fa';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText('22°C', cbX + colorBarW + 4 * dpr, cbY + cbH - 2 * dpr);
   }
   
@@ -456,25 +456,25 @@ class FabricFVMSimulation {
     // 1. Header (Title & Current Values on separate lines to prevent text overlap)
     ctx.textAlign = 'left';
     ctx.font = `bold ${11 * dpr}px Inter, sans-serif`;
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText('布厚み方向 含水率・相状態 X(z) [kg/kg-DA]', ox, oy - 20 * dpr);
     
     ctx.font = `${9.5 * dpr}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText(`平均 X: `, ox, oy - 6 * dpr);
     const xLblWidth = ctx.measureText(`平均 X: `).width;
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText(`${(this.stats.meanMoisture * 100).toFixed(1)}%`, ox + xLblWidth, oy - 6 * dpr);
     const xValWidth = ctx.measureText(`${(this.stats.meanMoisture * 100).toFixed(1)}%`).width;
     
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#6b7a68';
     ctx.fillText('  |  ', ox + xLblWidth + xValWidth, oy - 6 * dpr);
     const sepWidth = ctx.measureText('  |  ').width;
     
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('自由水: ', ox + xLblWidth + xValWidth + sepWidth, oy - 6 * dpr);
     const fLblWidth = ctx.measureText('自由水: ').width;
-    ctx.fillStyle = '#60a5fa';
+    ctx.fillStyle = '#2563eb';
     ctx.fillText(`${(this.stats.freeWaterTotal * 100).toFixed(1)}%`, ox + xLblWidth + xValWidth + sepWidth + fLblWidth, oy - 6 * dpr);
     
     // 2. Geometry: reserve space on left for z-axis labels, on right for color bar
@@ -526,28 +526,28 @@ class FabricFVMSimulation {
     }
     
     // Grid Outer Border
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.22)';
     ctx.lineWidth = 1 * dpr;
     ctx.strokeRect(gridX, gridY, gridW, gridH);
     
     // 4. Vertical Z-Axis Labels (布厚み方向 z: 上=蒸発表面, 下=毛細管水分補給)
     ctx.font = `${8.5 * dpr}px Inter, sans-serif`;
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.textAlign = 'right';
     ctx.fillText('▲ 蒸発表面', gridX - 5 * dpr, gridY + 9 * dpr);
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('z=0.0mm', gridX - 5 * dpr, gridY + 20 * dpr);
     
     ctx.fillText('z=2.2mm', gridX - 5 * dpr, gridY + gridH * 0.5 + 3 * dpr);
     
-    ctx.fillStyle = '#60a5fa';
+    ctx.fillStyle = '#2563eb';
     ctx.fillText('▼ 水分補給芯', gridX - 5 * dpr, gridY + gridH - 12 * dpr);
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('z=4.5mm', gridX - 5 * dpr, gridY + gridH - 2 * dpr);
     
     // Horizontal X-Axis Label (布幅方向)
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#4a5748';
     ctx.font = `${8.5 * dpr}px Inter, sans-serif`;
     ctx.fillText('◀ 布幅展開方向 x (40mm) ▶', gridX + gridW * 0.5, gridY + gridH + 13 * dpr);
     
@@ -564,27 +564,27 @@ class FabricFVMSimulation {
     
     ctx.fillStyle = gradM;
     ctx.fillRect(cbX, cbY, colorBarW, cbH);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.22)';
     ctx.strokeRect(cbX, cbY, colorBarW, cbH);
     
     // Color bar tick labels
     ctx.textAlign = 'left';
     ctx.font = `${8 * dpr}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText('0.75(X0)', cbX + colorBarW + 4 * dpr, cbY + 8 * dpr);
-    ctx.fillStyle = '#60a5fa';
+    ctx.fillStyle = '#2563eb';
     ctx.fillText('0.25(Xc)', cbX + colorBarW + 4 * dpr, cbY + cbH * 0.40 + 3 * dpr);
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('0.10', cbX + colorBarW + 4 * dpr, cbY + cbH * 0.75 + 3 * dpr);
-    ctx.fillStyle = '#d6d3d1';
+    ctx.fillStyle = '#6b7a68';
     ctx.fillText('0.035(Xe)', cbX + colorBarW + 4 * dpr, cbY + cbH - 2 * dpr);
     
     // Droplet symbol legend
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.fillStyle = '#0284c7';
     ctx.beginPath();
     ctx.arc(cbX + colorBarW * 0.5, cbY + cbH + 12 * dpr, 2.2 * dpr, 0, 2 * Math.PI);
     ctx.fill();
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.font = `${8 * dpr}px Inter, sans-serif`;
     ctx.fillText('自由水滴', cbX + colorBarW + 4 * dpr, cbY + cbH + 15 * dpr);
   }
@@ -596,33 +596,33 @@ class FabricFVMSimulation {
     
     ctx.textAlign = 'left';
     ctx.font = `bold ${9.5 * dpr}px Inter, sans-serif`;
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('【3階層乾燥抵抗内訳】', pad, yBar - 7 * dpr);
     
     ctx.font = `${9 * dpr}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#d97706';
     ctx.fillText(`① 団子マクロ: ${this.stats.R_clump_pct}% (ほぐし度:${Math.round(this.stats.untangleRatio * 100)}%)`, pad + 120 * dpr, yBar - 7 * dpr);
     
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText(`② 布内メソ: ${this.stats.R_fabric_pct}%`, pad + 380 * dpr, yBar - 7 * dpr);
     
-    ctx.fillStyle = '#a855f7';
+    ctx.fillStyle = '#7c3aed';
     ctx.fillText(`③ 繊維ミクロ: ${this.stats.R_fiber_pct}%`, pad + 505 * dpr, yBar - 7 * dpr);
     
     const w1 = barW * (this.stats.R_clump_pct / 100);
     const w2 = barW * (this.stats.R_fabric_pct / 100);
     const w3 = barW - w1 - w2;
     
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#d97706';
     ctx.fillRect(pad, yBar, w1, barH);
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.fillRect(pad + w1, yBar, w2, barH);
-    ctx.fillStyle = '#a855f7';
+    ctx.fillStyle = '#7c3aed';
     ctx.fillRect(pad + w1 + w2, yBar, w3, barH);
     
     // Bottom Status Row (Dry Rate, Heat Flux, Governing Phase)
     ctx.font = `${9.5 * dpr}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = '#34d399';
+    ctx.fillStyle = '#059669';
     ctx.fillText(`乾燥速度 R = ${this.stats.dryingRate.toFixed(2)} kg/(m²·h)  ｜  熱流束 q = ${this.stats.heatFlux.toFixed(1)} W/m²  ｜  支配相: ${this.stats.period}`, pad, H - 9 * dpr);
   }
 }

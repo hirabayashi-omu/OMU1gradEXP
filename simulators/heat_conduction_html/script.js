@@ -5,7 +5,7 @@
 
 const canvasContainer = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0f172a);
+scene.background = new THREE.Color(0xf4f8f1);
 
 let baseFrustumSize = 0.4;
 const aspect = window.innerWidth / window.innerHeight;
@@ -92,12 +92,12 @@ ctxFl.fillRect(0, 0, 32, 32);
 const flameTexture = new THREE.CanvasTexture(canvasFl);
 
 const flameMat = new THREE.PointsMaterial({
-    color: 0xff6600,
+    color: 0xea580c,
     size: 15,
     map: flameTexture,
     transparent: true,
-    opacity: 0.5,
-    blending: THREE.AdditiveBlending,
+    opacity: 0.65,
+    blending: THREE.NormalBlending,
     depthWrite: false
 });
 const flameParticles = new THREE.Points(flameGeo, flameMat);
@@ -105,7 +105,7 @@ flameParticles.visible = false;
 pipeGroup.add(flameParticles);
 
 // Background Grid (Pipe Mode)
-const gridHelper = new THREE.GridHelper(0.5, 25, 0x555555, 0x222222);
+const gridHelper = new THREE.GridHelper(0.5, 25, 0x94a3b8, 0xd8e4d3);
 gridHelper.rotation.x = Math.PI / 2;
 gridHelper.position.set(0.21, 0, -0.05);
 pipeGroup.add(gridHelper);
@@ -232,13 +232,14 @@ function setupPipesAndChart() {
         const canvas = document.createElement('canvas');
         canvas.width = 512; canvas.height = 128;
         const ctx = canvas.getContext('2d');
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.6)';
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
         ctx.beginPath();
         ctx.roundRect(20, 20, 472, 88, 30);
         ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.shadowColor = 'black';
-        ctx.shadowBlur = 6;
+        ctx.strokeStyle = '#5a9f4d';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.fillStyle = '#1a2118';
         ctx.font = 'bold 44px Inter, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -262,11 +263,12 @@ function setupPipesAndChart() {
             const ctxIso = canvasIso.getContext('2d');
             ctxIso.fillStyle = 'rgba(0,0,0,0)';
             ctxIso.fillRect(0, 0, 128, 64);
-            ctxIso.fillStyle = 'white';
-            ctxIso.shadowColor = "black";
-            ctxIso.shadowBlur = 4;
             ctxIso.font = 'bold 24px Inter, sans-serif';
             ctxIso.textAlign = 'center';
+            ctxIso.strokeStyle = 'rgba(255, 253, 246, 0.95)';
+            ctxIso.lineWidth = 5;
+            ctxIso.strokeText(`${T_iso}℃`, 64, 40);
+            ctxIso.fillStyle = '#1a2118';
             ctxIso.fillText(`${T_iso}℃`, 64, 40);
             const texIso = new THREE.CanvasTexture(canvasIso);
             const spriteMatIso = new THREE.SpriteMaterial({ map: texIso });
@@ -280,7 +282,7 @@ function setupPipesAndChart() {
                 0, yOffset + r_out * 1.5, r_out,
                 0, yOffset - r_out * 1.5, r_out
             ], 3));
-            const lineMat = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.003, gapSize: 0.003 });
+            const lineMat = new THREE.LineDashedMaterial({ color: 0x334155, dashSize: 0.003, gapSize: 0.003 });
             const line = new THREE.Line(lineGeom, lineMat);
             line.computeLineDistances();
             pipeGroup.add(line);
@@ -966,10 +968,10 @@ function buildStockCPUCooler3D() {
         const c = document.createElement('canvas');
         c.width = 256; c.height = 64;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
         ctx.beginPath(); ctx.roundRect(10, 10, 236, 44, 10); ctx.fill();
-        ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#5a9f4d'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#1a2118';
         ctx.font = 'bold 22px "Noto Sans JP", sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(def.text, 128, 32);

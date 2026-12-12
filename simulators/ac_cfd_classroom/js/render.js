@@ -452,7 +452,7 @@ class CFDRenderer {
 
         ctx.save();
         // Reference height line
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.strokeStyle = 'rgba(26, 33, 24, 0.35)';
         ctx.setLineDash([4, 4]);
         ctx.lineWidth = 1.2;
         ctx.beginPath();
@@ -461,7 +461,7 @@ class CFDRenderer {
         ctx.stroke();
 
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.fillStyle = 'rgba(26, 33, 24, 0.85)';
         ctx.font = 'bold 10px Inter, sans-serif';
         ctx.fillText('学生着席高さ (y = 0.8m)', 12, seatedCanvasY - 4);
 
@@ -476,13 +476,13 @@ class CFDRenderer {
 
             // Desk Tabletop
             ctx.fillStyle = 'rgba(210, 150, 90, 0.9)';
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.strokeStyle = 'rgba(74, 87, 72, 0.85)';
             ctx.lineWidth = 1.5;
             ctx.fillRect(deskCanvasX, deskCanvasY, deskW, 7);
             ctx.strokeRect(deskCanvasX, deskCanvasY, deskW, 7);
 
             // Desk Legs
-            ctx.strokeStyle = 'rgba(220, 220, 220, 0.85)';
+            ctx.strokeStyle = 'rgba(74, 87, 72, 0.85)';
             ctx.lineWidth = 2.0;
             ctx.beginPath();
             ctx.moveTo(deskCanvasX + 3, deskCanvasY + 7);
@@ -533,7 +533,7 @@ class CFDRenderer {
             ctx.fill();
 
             // Row Label Badge
-            ctx.fillStyle = '#00f2fe';
+            ctx.fillStyle = '#0369a1';
             ctx.font = 'bold 9px Inter, sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText(`学生${idx + 1}列`, studentX, deskCanvasY - 4);
@@ -700,12 +700,12 @@ class CFDRenderer {
                     ctx.lineTo(p.history[k].x, p.history[k].y);
                 }
                 const alpha = Math.min(1.0, p.life / p.maxLife);
-                ctx.strokeStyle = `rgba(255, 255, 255, ${alpha * 0.85})`;
+                ctx.strokeStyle = `rgba(15, 23, 42, ${alpha * 0.72})`;
                 ctx.lineWidth = 2.0;
                 ctx.stroke();
             }
 
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = '#0f172a';
             ctx.beginPath();
             ctx.arc(px, py, 2.4, 0, Math.PI * 2);
             ctx.fill();
@@ -1045,7 +1045,7 @@ class CFDRenderer {
         ctx.restore();
 
         // 7. Status Label Badge & Glow LED
-        ctx.fillStyle = isEnabled ? '#00f2fe' : '#64748b';
+        ctx.fillStyle = isEnabled ? '#0369a1' : '#4a5748';
         ctx.font = 'bold 9px Inter, sans-serif';
         ctx.textAlign = 'center';
         const statusTxt = isEnabled ? `オート扇: ON (${solver.circulatorSpeed}m/s)` : 'オート扇: OFF';

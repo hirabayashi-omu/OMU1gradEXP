@@ -86,27 +86,27 @@ class FormulationVisualizer {
 
   drawCleanroomBackground(ctx, w, h) {
     const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, '#080c14');
-    bgGrad.addColorStop(0.35, '#0f172a');
-    bgGrad.addColorStop(0.85, '#131e33');
-    bgGrad.addColorStop(1, '#0b1120');
+    bgGrad.addColorStop(0, '#f4f8f1');
+    bgGrad.addColorStop(0.35, '#f7faf4');
+    bgGrad.addColorStop(0.85, '#eef4ea');
+    bgGrad.addColorStop(1, '#e8f0e4');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
     // クリーンルームエポキシ床面
     const floorY = h - 90;
     const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
-    floorGrad.addColorStop(0, '#1e293b');
-    floorGrad.addColorStop(0.08, '#334155');
-    floorGrad.addColorStop(1, '#0f172a');
+    floorGrad.addColorStop(0, '#e2ece0');
+    floorGrad.addColorStop(0.08, '#d8e4d3');
+    floorGrad.addColorStop(1, '#cbd9c6');
     ctx.fillStyle = floorGrad;
     ctx.fillRect(15, floorY, w - 30, 90);
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.30)';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(15, floorY, w - 30, 90);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.08)';
     ctx.beginPath();
     ctx.moveTo(15, floorY + 30);
     ctx.lineTo(w - 15, floorY + 30);
@@ -124,22 +124,22 @@ class FormulationVisualizer {
 
     stages.forEach((st, idx) => {
       ctx.save();
-      let bg = 'rgba(15, 23, 42, 0.85)';
-      let border = 'rgba(148, 163, 184, 0.25)';
+      let bg = '#fffdf6';
+      let border = '#d8e4d3';
       let glow = false;
 
       if (st.st === 'RUNNING') {
-        bg = '#0284c7';
-        border = '#38bdf8';
+        bg = '#5a9f4d';
+        border = '#3a833d';
         glow = true;
       } else if (st.st === 'COMPLETED') {
-        bg = 'rgba(5, 150, 105, 0.85)';
-        border = '#34d399';
+        bg = '#15803d';
+        border = '#166534';
       }
 
       if (glow) {
-        ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 10;
+        ctx.shadowColor = 'rgba(90, 159, 77, 0.4)';
+        ctx.shadowBlur = 8;
       }
 
       ctx.fillStyle = bg;
@@ -152,16 +152,17 @@ class FormulationVisualizer {
       ctx.stroke();
 
       ctx.shadowBlur = 0;
-      ctx.fillStyle = '#ffffff';
+      const isActive = st.st === 'RUNNING' || st.st === 'COMPLETED';
+      ctx.fillStyle = isActive ? '#ffffff' : '#1a2118';
       ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
       ctx.fillText(st.title, st.x + 10, 29);
 
-      ctx.fillStyle = st.st === 'RUNNING' ? '#f0f9ff' : '#94a3b8';
+      ctx.fillStyle = isActive ? '#e8f5e4' : '#4a5748';
       ctx.font = '10px "Noto Sans JP", sans-serif';
       ctx.fillText(st.sub, st.x + 10, 44);
 
       if (idx < stages.length - 1) {
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#5a9f4d';
         ctx.beginPath();
         const ax = st.x + st.w + 3;
         ctx.moveTo(ax, 33);
@@ -231,11 +232,11 @@ class FormulationVisualizer {
     }
     ctx.restore();
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('💧 水相予備溶解釜', wx + ww / 2, wy + 25);
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0369a1';
     ctx.font = 'bold 12px monospace';
     ctx.fillText(`${engine.waterKettleTemp.toFixed(1)} ℃`, wx + ww / 2, wy + 42);
 
@@ -283,11 +284,11 @@ class FormulationVisualizer {
     }
     ctx.restore();
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('🧴 油相予備溶解釜', ox + ow / 2, oy + 25);
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#b45309';
     ctx.font = 'bold 12px monospace';
     ctx.fillText(`${engine.oilKettleTemp.toFixed(1)} ℃`, ox + ow / 2, oy + 42);
 
@@ -436,7 +437,7 @@ class FormulationVisualizer {
     ctx.roundRect(vx, vy + 35, vw, vh - 25, [0, 0, 100, 100]);
     ctx.fill();
 
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#cbd5e1';
     ctx.beginPath();
     ctx.roundRect(vx + 10, vy + 45, vw - 20, vh - 45, [0, 0, 90, 90]);
     ctx.fill();
@@ -645,7 +646,7 @@ class FormulationVisualizer {
     // 真空圧力ゲージ
     const gaugeX = vx + vw - 60;
     const gaugeY = domeY + 18;
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#cbd5e1';
     ctx.beginPath();
     ctx.arc(gaugeX, gaugeY, 15, 0, Math.PI * 2);
     ctx.fill();
@@ -661,7 +662,7 @@ class FormulationVisualizer {
     ctx.lineTo(gaugeX + Math.cos(needleAngle) * 11, gaugeY + Math.sin(needleAngle) * 11);
     ctx.stroke();
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 11.5px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('SUS316L 真空乳化攪拌装置 (100L)', vx + vw / 2, domeY + 28);
@@ -676,14 +677,14 @@ class FormulationVisualizer {
 
     // スコープ外枠
     const bGrad = ctx.createRadialGradient(scX, scY, scR - 15, scX, scY, scR + 12);
-    bGrad.addColorStop(0, '#1e293b');
-    bGrad.addColorStop(0.8, '#334155');
-    bGrad.addColorStop(1, '#0f172a');
+    bGrad.addColorStop(0, '#eef4ea');
+    bGrad.addColorStop(0.8, '#cbd5e1');
+    bGrad.addColorStop(1, '#94a3b8');
     ctx.fillStyle = bGrad;
     ctx.beginPath();
     ctx.arc(scX, scY, scR + 12, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = '#5a9f4d';
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
@@ -698,14 +699,14 @@ class FormulationVisualizer {
 
     // 背景色 (O/W型: 水相ブルー / W/O型: 油相アンバー)
     if (isWO) {
-      ctx.fillStyle = '#1e1b13'; // 油中
+      ctx.fillStyle = '#fef3c7'; // 油中
     } else {
-      ctx.fillStyle = '#061325'; // 水中
+      ctx.fillStyle = '#e0f2fe'; // 水中
     }
     ctx.fillRect(scX - scR, scY - scR, scR * 2, scR * 2);
 
     // グリッド線
-    ctx.strokeStyle = isWO ? 'rgba(245, 158, 11, 0.12)' : 'rgba(56, 189, 248, 0.15)';
+    ctx.strokeStyle = isWO ? 'rgba(180, 83, 9, 0.14)' : 'rgba(2, 132, 199, 0.14)';
     ctx.lineWidth = 1;
     for (let gx = -scR; gx < scR; gx += 25) {
       ctx.beginPath();
@@ -729,18 +730,18 @@ class FormulationVisualizer {
     ctx.restore();
 
     // スコープ上部タイトル ＆ モード表示
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#3a833d';
     ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(engine.molecularViewMode === 'micelle' ? '🔬 界面活性剤ミセル分子配向ビュー' : '🌐 レーザー回折 粒子分散ビュー', scX, scY - scR - 18);
 
     // 下部情報バッジ (HLB ＆ エマルション型)
     const badgeY = scY + scR + 18;
-    ctx.fillStyle = isWO ? '#f59e0b' : '#38bdf8';
+    ctx.fillStyle = isWO ? '#b45309' : '#0369a1';
     ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
     ctx.fillText(`${engine.activeEmulsionType}型 (${isWO ? '油中水滴型' : '水中油滴型'}) | HLB: ${engine.effectiveHLB.toFixed(1)}`, scX, badgeY);
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 11px monospace';
     ctx.fillText(`平均粒子径 d = ${engine.dropletSize.toFixed(2)} μm (適合度 ${engine.hlbMatchScore}%)`, scX, badgeY + 16);
 
@@ -798,7 +799,7 @@ class FormulationVisualizer {
         ctx.stroke();
       }
 
-      ctx.fillStyle = '#f8fafc';
+      ctx.fillStyle = '#1a2118';
       ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
       ctx.fillText('アミノ酸球状ミセル', cx, cy + 50);
 
@@ -808,7 +809,7 @@ class FormulationVisualizer {
       // 親水基(ヘッド)が内側の水に向き、親油基(テール)が外側の油に広がる！
       
       // 外相ラベル
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#b45309';
       ctx.font = '9px "Noto Sans JP", sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('【外相: 油相 (Oil)】', cx - 80, cy - 70);
@@ -860,11 +861,11 @@ class FormulationVisualizer {
       }
 
       // 分子説明ラベル
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0369a1';
       ctx.font = '8.5px "Noto Sans JP", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('● 親水基 (内包水滴へ結合)', cx, cy + 70);
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#b45309';
       ctx.fillText('〜 親油基 (外相油へ伸長)', cx, cy + 82);
 
     } else {
@@ -873,7 +874,7 @@ class FormulationVisualizer {
       // 親油基(テール)が内側の油滴に潜り、親水基(ヘッド)が外側の水に向く！
 
       // 外相ラベル
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0369a1';
       ctx.font = '9px "Noto Sans JP", sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('【外相: 水相 (Water)】', cx - 80, cy - 70);
@@ -888,7 +889,7 @@ class FormulationVisualizer {
       ctx.arc(cx, cy, baseDropR - 4, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#1a2118';
       ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('内相: 油滴 (Oil)', cx, cy + 4);
@@ -925,11 +926,11 @@ class FormulationVisualizer {
       }
 
       // 分子説明ラベル
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0369a1';
       ctx.font = '8.5px "Noto Sans JP", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('● 親水基 (外側水相へ整列)', cx, cy + 70);
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#b45309';
       ctx.fillText('〜 親油基 (内側油滴へ挿入)', cx, cy + 82);
     }
   }
@@ -968,15 +969,15 @@ class FormulationVisualizer {
     const bw = 280;
     const bh = 100;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.35)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(bx, by, bw, bh, 10);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#3a833d';
     ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('📦 クリーン充填・キャッピングライン', bx + 12, by + 18);
@@ -1004,11 +1005,11 @@ class FormulationVisualizer {
     ];
 
     bottles.forEach(bt => {
-      ctx.fillStyle = bt.filled ? p.liquidColor : 'rgba(255, 255, 255, 0.3)';
+      ctx.fillStyle = bt.filled ? p.liquidColor : 'rgba(226, 232, 240, 0.7)';
       ctx.beginPath();
       ctx.roundRect(bt.x - 10, convY - 26, 20, 26, 4);
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#475569';
       ctx.lineWidth = 1;
       ctx.stroke();
 
@@ -1016,7 +1017,7 @@ class FormulationVisualizer {
       ctx.fillRect(bt.x - 6, convY - 32, 12, 6);
     });
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'right';
     ctx.fillText(`${Math.floor(filledCount)} / ${engine.stages.phase5.targetUnits || 25} 本`, bx + bw - 15, by + 35);
@@ -1028,28 +1029,28 @@ class FormulationVisualizer {
     ctx.save();
     const hudY = this.height - 75;
     const items = [
-      { label: '主釜温度', val: `${engine.mainVesselTemp.toFixed(1)} ℃`, color: '#f97316' },
-      { label: '真空度', val: `${engine.currentVacuum.toFixed(3)} MPa`, color: '#38bdf8' },
-      { label: 'ホモミキサー', val: `${Math.round(engine.homoRpm)} rpm`, color: '#ec4899' },
-      { label: '実効 HLB 値', val: `HLB ${engine.effectiveHLB.toFixed(1)}`, color: engine.effectiveHLB < 7 ? '#f59e0b' : '#38bdf8' },
-      { label: '平均粒子径', val: `${engine.dropletSize.toFixed(2)} μm`, color: '#10b981' },
-      { label: '粘度 (チキソ)', val: `${Math.round(engine.currentViscosity).toLocaleString()} mPa・s`, color: '#fbbf24' },
-      { label: '真空脱泡率', val: `${engine.deaerationRate.toFixed(1)} %`, color: '#06b6d4' }
+      { label: '主釜温度', val: `${engine.mainVesselTemp.toFixed(1)} ℃`, color: '#c2410c' },
+      { label: '真空度', val: `${engine.currentVacuum.toFixed(3)} MPa`, color: '#0369a1' },
+      { label: 'ホモミキサー', val: `${Math.round(engine.homoRpm)} rpm`, color: '#be185d' },
+      { label: '実効 HLB 値', val: `HLB ${engine.effectiveHLB.toFixed(1)}`, color: engine.effectiveHLB < 7 ? '#b45309' : '#0369a1' },
+      { label: '平均粒子径', val: `${engine.dropletSize.toFixed(2)} μm`, color: '#15803d' },
+      { label: '粘度 (チキソ)', val: `${Math.round(engine.currentViscosity).toLocaleString()} mPa・s`, color: '#b45309' },
+      { label: '真空脱泡率', val: `${engine.deaerationRate.toFixed(1)} %`, color: '#0e7490' }
     ];
 
     const itemW = (this.width - 60) / items.length;
     items.forEach((it, idx) => {
       const ix = 30 + idx * itemW;
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
       ctx.beginPath();
       ctx.roundRect(ix, hudY, itemW - 8, 55, 6);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.strokeStyle = '#d8e4d3';
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '10px "Noto Sans JP", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(it.label, ix + (itemW - 8) / 2, hudY + 18);

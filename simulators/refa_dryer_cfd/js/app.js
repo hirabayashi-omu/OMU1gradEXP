@@ -11,8 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const height = container.clientHeight;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0e1117);
-  scene.fog = new THREE.FogExp2(0x0e1117, 0.04);
+  scene.background = new THREE.Color(0xf4f8f1);
+  scene.fog = new THREE.FogExp2(0xf4f8f1, 0.025);
 
   const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 50);
   camera.position.set(2.5, 2.2, 5.0);
@@ -54,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
   scene.add(rimLight);
 
   // 床面（洗練されたグリッドフロア）
-  const gridHelper = new THREE.GridHelper(10, 20, 0x334155, 0x1e293b);
+  const gridHelper = new THREE.GridHelper(10, 20, 0x94a3b8, 0xd8e4d3);
   gridHelper.position.y = -1.8;
   scene.add(gridHelper);
 

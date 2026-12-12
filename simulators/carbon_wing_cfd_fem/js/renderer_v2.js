@@ -95,7 +95,7 @@ const Renderer = (() => {
 
       // ヒンジ線（スリット）
       ctx.beginPath();
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.75)';
+      ctx.strokeStyle = 'rgba(2, 132, 199, 0.8)';
       ctx.lineWidth = 1.8;
       ctx.setLineDash([3, 3]);
       ctx.moveTo(hX, hY - 16);
@@ -106,9 +106,9 @@ const Renderer = (() => {
       // ヒンジピン ⊙
       ctx.beginPath();
       ctx.arc(hX, hY, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#00d4ff';
+      ctx.fillStyle = '#0284c7';
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#1a2118';
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
@@ -116,11 +116,11 @@ const Renderer = (() => {
       ctx.font = 'bold 10px Inter, sans-serif';
       const fText = `フラップ ${airfoilData.flap.deg.toFixed(0)}°`;
       const tw = ctx.measureText(fText).width;
-      ctx.fillStyle = 'rgba(0, 24, 48, 0.90)';
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
       ctx.fillRect(hX + 6, hY + 18, tw + 10, 16);
-      ctx.strokeStyle = '#00d4ff';
+      ctx.strokeStyle = '#0284c7';
       ctx.strokeRect(hX + 6, hY + 18, tw + 10, 16);
-      ctx.fillStyle = '#00d4ff';
+      ctx.fillStyle = '#0284c7';
       ctx.textAlign = 'left';
       ctx.fillText(fText, hX + 11, hY + 30);
     }
@@ -412,9 +412,9 @@ const Renderer = (() => {
           // 速度に応じた色
           let color;
           if (isStalled && p.trail[n - 1].x > this.getOx() + this.chord * this.getScaleX() * 0.3) {
-            color = `hsla(${Math.round(30 - spd * 30)},90%,60%,${t * p.alpha * 0.7})`;
+            color = `hsla(${Math.round(30 - spd * 30)},85%,45%,${t * p.alpha * 0.8})`;
           } else {
-            color = `hsla(${Math.round(200 - spd * 80)},85%,${Math.round(50 + spd * 30)}%,${t * p.alpha * 0.8})`;
+            color = `hsla(${Math.round(200 - spd * 70)},85%,${Math.round(36 + spd * 14)}%,${t * p.alpha * 0.85})`;
           }
 
           ctx.beginPath();
@@ -568,11 +568,11 @@ const Renderer = (() => {
     }
     ctx.fillStyle = grad;
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.strokeStyle = 'rgba(26,33,24,0.28)';
     ctx.lineWidth = 1;
     ctx.strokeRect(x, y, w, h);
 
-    ctx.fillStyle = '#ccc';
+    ctx.fillStyle = '#1a2118';
     ctx.font = '11px Inter, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(maxVal.toFixed(1), x + w + 4, y + 8);
@@ -587,14 +587,14 @@ const Renderer = (() => {
    */
   function drawStandby(ctx, w, h) {
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(10,20,40,0.95)';
+    ctx.fillStyle = '#f4f8f1';
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = 'rgba(100,180,255,0.15)';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 18px Inter, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('「解析実行」ボタンを押してシミュレーションを開始', w / 2, h / 2);
     ctx.font = '13px Inter, sans-serif';
-    ctx.fillStyle = 'rgba(100,180,255,0.5)';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('CFD + FEM 連成解析が実行されます', w / 2, h / 2 + 28);
   }
 
@@ -881,7 +881,7 @@ const Renderer = (() => {
       // 節点円
       ctx.beginPath();
       ctx.arc(x, y, 3, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.fillStyle = 'rgba(26,33,24,0.35)';
       ctx.fill();
 
       // 変位後の点
@@ -893,7 +893,7 @@ const Renderer = (() => {
 
     // 変形後の形状（細線で）
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(200,255,220,0.25)';
+    ctx.strokeStyle = 'rgba(5,150,105,0.55)';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
     for (let i = 0; i < nNode; i++) {
@@ -907,11 +907,11 @@ const Renderer = (() => {
     ctx.setLineDash([]);
 
     // 翼根固定マーク
-    ctx.fillStyle = 'rgba(255,255,100,0.9)';
+    ctx.fillStyle = '#d97706';
     ctx.fillRect(ox - 4, oy - 20, 4, 40);
 
     // 凡例
-    ctx.fillStyle = 'rgba(200,255,220,0.6)';
+    ctx.fillStyle = '#4a5748';
     ctx.font = '11px Inter, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('● 変位前節点  → 変位ベクトル  ● 変位後節点', ox + 8, oy + 28);
@@ -939,7 +939,7 @@ const Renderer = (() => {
 
     // ── 1. コード線 (翼弦線) ──
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.4)';
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
     ctx.moveTo(leX, leY);
@@ -949,7 +949,7 @@ const Renderer = (() => {
 
     // ── 2. キャンバー線 (中心線) ──
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(0, 212, 255, 0.7)';
+    ctx.strokeStyle = '#0284c7';
     ctx.lineWidth = 1.2;
     ctx.setLineDash([3, 3]);
     const N = upper.length;
@@ -970,22 +970,22 @@ const Renderer = (() => {
     ].forEach(pt => {
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#ff4466';
+      ctx.fillStyle = '#dc2626';
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#1a2118';
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
       // 小型バッジ
       ctx.font = '10px Inter, sans-serif';
-      ctx.fillStyle = 'rgba(10,24,45,0.85)';
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
       const txt = pt.label;
       const tw = ctx.measureText(txt).width;
       const bx = pt.align === 'right' ? pt.x - tw - 14 : pt.x + 8;
       ctx.fillRect(bx, pt.y - 8, tw + 8, 16);
-      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.45)';
       ctx.strokeRect(bx, pt.y - 8, tw + 8, 16);
-      ctx.fillStyle = '#ff8899';
+      ctx.fillStyle = '#dc2626';
       ctx.textAlign = 'left';
       ctx.fillText(txt, bx + 4, pt.y + 4);
     });
@@ -997,7 +997,7 @@ const Renderer = (() => {
 
     // 最大翼厚の引出線
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(255, 210, 68, 0.6)';
+    ctx.strokeStyle = '#b45309';
     ctx.lineWidth = 1;
     ctx.moveTo(maxThickX, maxThickTop - 2);
     ctx.lineTo(maxThickX, calloutY);
@@ -1005,36 +1005,36 @@ const Renderer = (() => {
 
     // 最大翼厚バッジ
     ctx.font = '10px Inter, sans-serif';
-    ctx.fillStyle = 'rgba(10,24,45,0.9)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
     ctx.fillRect(maxThickX - 45, calloutY - 14, 90, 16);
-    ctx.strokeStyle = '#ffd244';
+    ctx.strokeStyle = '#d97706';
     ctx.strokeRect(maxThickX - 45, calloutY - 14, 90, 16);
-    ctx.fillStyle = '#ffd244';
+    ctx.fillStyle = '#b45309';
     ctx.textAlign = 'center';
     ctx.fillText(`最大翼厚 ${(t * 100).toFixed(0)}%c`, maxThickX, calloutY - 2);
 
     // ── 5. コード長寸法線 (下部余白) ──
     const dimY = oy + chord * scaleY * 0.24 + 10;
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.45)';
     ctx.lineWidth = 1;
     ctx.moveTo(leX, oy + 6); ctx.lineTo(leX, dimY + 4);
     ctx.moveTo(teX, oy + 6); ctx.lineTo(teX, dimY + 4);
     ctx.moveTo(leX, dimY);   ctx.lineTo(teX, dimY);
     ctx.stroke();
 
-    drawArrow(ctx, leX + 20, dimY, leX, dimY, 'rgba(255,255,255,0.6)', 1, 4);
-    drawArrow(ctx, teX - 20, dimY, teX, dimY, 'rgba(255,255,255,0.6)', 1, 4);
+    drawArrow(ctx, leX + 20, dimY, leX, dimY, 'rgba(26, 33, 24, 0.65)', 1, 4);
+    drawArrow(ctx, teX - 20, dimY, teX, dimY, 'rgba(26, 33, 24, 0.65)', 1, 4);
 
-    ctx.fillStyle = 'rgba(10,24,45,0.85)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
     const dimTxt = `コード長 c = ${chord.toFixed(2)} m`;
     ctx.font = '11px Inter, sans-serif';
     const dimTw = ctx.measureText(dimTxt).width;
     ctx.fillRect((leX + teX) * 0.5 - dimTw/2 - 6, dimY - 9, dimTw + 12, 16);
-    ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.45)';
     ctx.strokeRect((leX + teX) * 0.5 - dimTw/2 - 6, dimY - 9, dimTw + 12, 16);
 
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#1a2118';
     ctx.textAlign = 'center';
     ctx.fillText(dimTxt, (leX + teX) * 0.5, dimY + 3);
 
@@ -1070,26 +1070,18 @@ const Renderer = (() => {
     const gamma = (typeof resultGamma !== 'undefined') ? resultGamma : 0;
     const lx = px + lenL * Math.sin(gamma);
     const ly = py - lenL * Math.cos(gamma);
-    ctx.shadowColor = 'rgba(0, 255, 150, 0.8)';
-    ctx.shadowBlur = 6;
-    drawArrow(ctx, px, py, lx, ly, '#28e68a', 2.5, 9);
+    drawArrow(ctx, px, py, lx, ly, '#059669', 2.5, 9);
 
     // ── 2. 抗力ベクトル D (飛行方向に平行後向き・レッド) ──
     const dx = px + lenD * Math.cos(gamma);
     const dy = py + lenD * Math.sin(gamma);
-    ctx.shadowColor = 'rgba(255, 68, 102, 0.8)';
-    ctx.shadowBlur = 6;
-    drawArrow(ctx, px, py, dx, dy, '#ff4466', 2.5, 9);
+    drawArrow(ctx, px, py, dx, dy, '#dc2626', 2.5, 9);
 
     // ── 3. 重力ベクトル W (地球鉛直真下・オレンジ) ──
     // 水平面に対して常に真下 90°
     const wx = px;
     const wy = py + lenW;
-    ctx.shadowColor = 'rgba(255, 170, 0, 0.8)';
-    ctx.shadowBlur = 6;
-    drawArrow(ctx, px, py, wx, wy, '#ffaa00', 2.5, 9);
-
-    ctx.shadowBlur = 0;
+    drawArrow(ctx, px, py, wx, wy, '#d97706', 2.5, 9);
 
     // ── 揚力と抗力の直角記号 (90° Orthogonality Mark) ──
     const rSize = 12;
@@ -1098,7 +1090,7 @@ const Renderer = (() => {
     const rDx = Math.cos(gamma) * rSize;
     const rDy = Math.sin(gamma) * rSize;
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.45)';
     ctx.lineWidth = 1.2;
     ctx.moveTo(px + rLx, py + rLy);
     ctx.lineTo(px + rLx + rDx, py + rLy + rDy);
@@ -1110,14 +1102,14 @@ const Renderer = (() => {
     ctx.arc(px, py, 5, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.strokeStyle = '#060d1a';
+    ctx.strokeStyle = '#1a2118';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(px, py, 5, 0, Math.PI * 0.5);
     ctx.lineTo(px, py);
-    ctx.fillStyle = '#ffaa00';
+    ctx.fillStyle = '#d97706';
     ctx.fill();
     ctx.beginPath();
     ctx.arc(px, py, 5, Math.PI, Math.PI * 1.5);
@@ -1129,7 +1121,7 @@ const Renderer = (() => {
 
     const drawPill = (text, tx, ty, color) => {
       const tw = ctx.measureText(text).width;
-      ctx.fillStyle = 'rgba(8, 18, 36, 0.90)';
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
       ctx.beginPath();
       ctx.roundRect(tx - 6, ty - 11, tw + 12, 18, 4);
       ctx.fill();
@@ -1143,15 +1135,15 @@ const Renderer = (() => {
 
     // 揚力ピル
     const liftStr = (liftN >= 1000) ? `${(liftN / 1000).toFixed(1)} kN` : `${liftN.toFixed(0)} N`;
-    drawPill(`揚力 L: ${liftStr}`, lx + 6, ly - 6, '#28e68a');
+    drawPill(`揚力 L: ${liftStr}`, lx + 6, ly - 6, '#059669');
 
     // 抗力ピル
     const dragStr = (dragN >= 1000) ? `${(dragN / 1000).toFixed(2)} kN` : `${(dragN || 0).toFixed(0)} N`;
-    drawPill(`抗力 D: ${dragStr}`, dx + 6, dy - 2, '#ff4466');
+    drawPill(`抗力 D: ${dragStr}`, dx + 6, dy - 2, '#dc2626');
 
     // 重力ピル
     const weightStr = (weightN >= 1000) ? `${(weightN / 1000).toFixed(2)} kN` : `${weightN.toFixed(0)} N`;
-    drawPill(`重力 W (地球鉛直真下): ${weightStr}`, wx + 6, wy + 12, '#ffaa00');
+    drawPill(`重力 W (地球鉛直真下): ${weightStr}`, wx + 6, wy + 12, '#b45309');
 
     ctx.restore();
   }
@@ -1185,9 +1177,9 @@ const Renderer = (() => {
     ctx.bezierCurveTo(ox + cLen * 1.20, fuseY + cLen * 0.16, ox + cLen * 0.30, fuseY + cLen * 0.22, noseX + cLen * 0.40, fuseY + cLen * 0.16);
     ctx.closePath();
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+    ctx.fillStyle = 'rgba(26, 33, 24, 0.04)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.22)';
     ctx.lineWidth = 1.2;
     ctx.setLineDash([4, 4]);
     ctx.stroke();
@@ -1195,15 +1187,15 @@ const Renderer = (() => {
 
     // 窓 (Windows)
     ctx.beginPath();
-    ctx.fillStyle = 'rgba(0, 212, 255, 0.07)';
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.12)';
     ctx.roundRect(ox - cLen * 0.05, fuseY - cLen * 0.32, cLen * 0.25, cLen * 0.14, 4);
     ctx.roundRect(ox + cLen * 0.24, fuseY - cLen * 0.30, cLen * 0.20, cLen * 0.12, 3);
     ctx.roundRect(ox + cLen * 0.48, fuseY - cLen * 0.27, cLen * 0.18, cLen * 0.10, 3);
     ctx.fill();
 
-    // ── 2. 水平方向 基準線 (白の水平破線) ──
+    // ── 2. 水平方向 基準線 (水平破線) ──
     ctx.beginPath();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.35)';
     ctx.lineWidth = 1.0;
     ctx.setLineDash([6, 4]);
     ctx.moveTo(ox - cLen * 1.10, oy);
@@ -1211,20 +1203,20 @@ const Renderer = (() => {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
+    ctx.fillStyle = '#4a5748';
     ctx.font = '10.5px Inter, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('水平方向 ──', ox - cLen * 0.75, oy - 6);
 
     // ── 3. 機軸方向 (主翼弦線 / 機首線) ──
     ctx.beginPath();
-    ctx.strokeStyle = '#22c55e'; // グリーン
+    ctx.strokeStyle = '#059669'; // グリーン
     ctx.lineWidth = 1.2;
     ctx.moveTo(ox - cLen * 0.80, oy);
     ctx.lineTo(ox + cLen * 1.40, oy);
     ctx.stroke();
 
-    ctx.fillStyle = '#22c55e';
+    ctx.fillStyle = '#059669';
     ctx.font = 'bold 11px Inter, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(`機軸方向 (仰角 θ=${(theta * 180 / Math.PI).toFixed(1)}°)`, ox - cLen * 0.75, oy - 18);
@@ -1236,8 +1228,8 @@ const Renderer = (() => {
     const flightEndX   = flightStartX - flightLen * Math.cos(gamma);
     const flightEndY   = flightStartY - flightLen * Math.sin(gamma); // 上昇時は上に伸びる
 
-    drawArrow(ctx, flightStartX, flightStartY, flightEndX, flightEndY, '#38bdf8', 2.0, 7);
-    ctx.fillStyle = '#38bdf8';
+    drawArrow(ctx, flightStartX, flightStartY, flightEndX, flightEndY, '#0284c7', 2.0, 7);
+    ctx.fillStyle = '#0284c7';
     ctx.font = 'bold 11px Inter, sans-serif';
     ctx.textAlign = 'right';
     const stateLabel = gamma > 0.01 ? '飛行方向 (上昇)' : gamma < -0.01 ? '飛行方向 (降下)' : '飛行方向 (水平)';
@@ -1247,7 +1239,7 @@ const Renderer = (() => {
     if (Math.abs(gamma) > 0.01) {
       const gRadius = cLen * 0.28;
       ctx.beginPath();
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 1.4;
       if (gamma > 0) {
         ctx.arc(flightStartX, flightStartY, gRadius, Math.PI, Math.PI - gamma, true);
@@ -1256,7 +1248,7 @@ const Renderer = (() => {
       }
       ctx.stroke();
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.font = '10.5px Inter, sans-serif';
       ctx.textAlign = 'right';
       const gAngle = Math.PI - gamma * 0.5;
@@ -1269,7 +1261,7 @@ const Renderer = (() => {
     // ── 6. 迎角 α アーク (飛行方向と機軸方向のなす角) ──
     const arcRadius = cLen * 0.42;
     ctx.beginPath();
-    ctx.strokeStyle = '#ffaa00';
+    ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 1.6;
     if (alpha >= 0) {
       ctx.arc(flightStartX, flightStartY, arcRadius, Math.PI - gamma, Math.PI, false);
@@ -1278,7 +1270,7 @@ const Renderer = (() => {
     }
     ctx.stroke();
 
-    ctx.fillStyle = '#ffaa00';
+    ctx.fillStyle = '#b45309';
     ctx.font = 'bold 11px Inter, sans-serif';
     ctx.textAlign = 'right';
     const arcAngle = Math.PI - gamma * 0.5;
@@ -1290,8 +1282,8 @@ const Renderer = (() => {
     const thrustLen = cLen * 0.35;
     const tx = ox - thrustLen;
     const ty = oy;
-    drawArrow(ctx, ox, oy, tx, ty, '#00d4ff', 2.2, 8);
-    ctx.fillStyle = '#00d4ff';
+    drawArrow(ctx, ox, oy, tx, ty, '#0284c7', 2.2, 8);
+    ctx.fillStyle = '#0284c7';
     ctx.font = 'bold 11px Inter, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('推力 (T)', tx - 6, ty - 4);

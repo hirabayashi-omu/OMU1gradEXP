@@ -133,9 +133,9 @@ export class FluidRenderer {
    */
   _renderStudioBackground(ctx, w, h, solver = null) {
     const grad = ctx.createRadialGradient(w * 0.5, h * 0.45, 80, w * 0.5, h * 0.5, w * 0.8);
-    grad.addColorStop(0, '#151e2e');
-    grad.addColorStop(0.6, '#0c111a');
-    grad.addColorStop(1, '#070a10');
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.6, '#f4f8f1');
+    grad.addColorStop(1, '#e8f0e4');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
 
@@ -144,12 +144,12 @@ export class FluidRenderer {
     // 作業台・ステージ
     const tableY = (solverY) => solverY;
     const gradTable = ctx.createLinearGradient(0, 480, 0, h);
-    gradTable.addColorStop(0, 'rgba(30, 41, 59, 0.6)');
-    gradTable.addColorStop(1, 'rgba(15, 23, 42, 0.95)');
+    gradTable.addColorStop(0, '#eef4ea');
+    gradTable.addColorStop(1, '#dce7d7');
     ctx.fillStyle = gradTable;
     ctx.fillRect(0, 480, w, h - 480);
 
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.25)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, 480);
@@ -183,44 +183,44 @@ export class FluidRenderer {
     if (c.id === 'petri_dish') {
       // 超薄平皿 (高品質耐熱ボロシリケートガラスシャーレ)
       // 外側ベース (極浅・高透明ガラスリム)
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.55)';
       ctx.lineWidth = 2;
       this._drawRoundRect(ctx, leftX - 14, topY - 4, c.width + 28, c.height + 12, 6);
       ctx.fill();
       ctx.stroke();
 
       // 内側キャビティ (広大で平らな底面)
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
       this._drawRoundRect(ctx, leftX, topY + 2, c.width, c.height - 2, 4);
       ctx.fill();
 
     } else if (c.id === 'jar') {
       // 高級ガラスクリームジャー (底が厚い二重構造)
       // 外側ベース
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.5)';
       ctx.lineWidth = 2;
       this._drawRoundRect(ctx, leftX - 12, topY, c.width + 24, c.height + 15, 14);
       ctx.fill();
       ctx.stroke();
 
       // 内側キャビティ
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.4)';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
       this._drawRoundRect(ctx, leftX, topY + 10, c.width, c.height - 10, 10);
       ctx.fill();
 
     } else if (c.id === 'bottle') {
       // 美容液ドロッパーボトル (縦長スマートボトル)
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.5)';
       ctx.lineWidth = 2;
       this._drawRoundRect(ctx, leftX - 8, topY, c.width + 16, c.height + 10, 18);
       ctx.fill();
       ctx.stroke();
 
       // 内側キャビティ
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
       this._drawRoundRect(ctx, leftX, topY + 15, c.width, c.height - 15, 12);
       ctx.fill();
 
@@ -247,15 +247,15 @@ export class FluidRenderer {
 
     } else if (c.id === 'compact') {
       // ファンデーションコンパクト平皿
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.5)';
       ctx.lineWidth = 2;
       this._drawRoundRect(ctx, leftX - 16, topY, c.width + 32, c.height + 15, 12);
       ctx.fill();
       ctx.stroke();
 
       // 内側キャビティ
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.4)';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
       this._drawRoundRect(ctx, leftX, topY + 5, c.width, c.height - 5, 8);
       ctx.fill();
     }
@@ -299,7 +299,7 @@ export class FluidRenderer {
 
     // 目盛り線 & ラベル (シャーレ・ボトル・ジャー・口紅モールド) - 容器の外側に配置し流体と重ならないようにする
     if (c.id === 'petri_dish' || c.id === 'bottle' || c.id === 'jar' || c.id === 'lipstick') {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '9px monospace';
       ctx.textAlign = 'right';
 
@@ -308,7 +308,7 @@ export class FluidRenderer {
         const ty = bottomY - (c.height * 0.85) * (i / numTicks);
         const vMl = (c.targetVolume * (i / numTicks)).toFixed(0);
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.strokeStyle = 'rgba(74, 87, 72, 0.45)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(leftX - 6, ty);
@@ -322,13 +322,13 @@ export class FluidRenderer {
     }
 
     // 容器名キャプション (寸法ベース一般呼称 / 実容量)
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`${c.name} [容量: ${c.targetVolume} mL]`, nx, bottomY + 28);
 
     // 揺らし可能ヒント表示
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.75)';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = '10px sans-serif';
     ctx.fillText(`🫨 クリック / ドラッグで容器を揺らす`, nx, bottomY + 44);
 
@@ -405,24 +405,24 @@ export class FluidRenderer {
     ctx.stroke();
 
     if (solver.fillingMode === 'bottom_up' && solver.fillPercentage > 5 && solver.fillPercentage < 98) {
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#2d6e30';
       ctx.font = 'bold 9px sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('▲ ボトムアップ追従', labelX + 2, labelY + 11);
     } else if (solver.fillingMode === 'fixed') {
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '9px sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('⬇️ 固定ノズル', labelX + 2, labelY + 11);
     } else {
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#2d6e30';
       ctx.font = '9px sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText('▲ 昇降ノズル', labelX + 2, labelY + 11);
     }
 
     ctx.font = '9px monospace';
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#1a2118';
     ctx.textAlign = 'left';
     ctx.fillText(`口径 d = ${solver.nozzleDiameterMm.toFixed(1)}mm`, labelX + 2, labelY + 22);
 
@@ -467,7 +467,7 @@ export class FluidRenderer {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.font = '9px sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(`H = ${dropHeightMm.toFixed(0)} mm (V₀ = ${Math.sqrt(2 * 9.81 * dropHeightMm * 1e-3).toFixed(2)} m/s)`, nx + 76, (dropReleaseY + bottomY - filmPx) * 0.5 + 3);
@@ -536,7 +536,7 @@ export class FluidRenderer {
     ctx.stroke();
 
     // 3. シャーレ規格キャプション
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.font = '10px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`平皿シャーレ Φ80mm (液膜厚さ h₀ = ${filmThickMm.toFixed(1)} mm)`, nx, bottomY + 22);
@@ -561,8 +561,8 @@ export class FluidRenderer {
     let hudW = 158;
     let hudH = 62;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.35)';
     ctx.lineWidth = 1;
     this._drawRoundRect(ctx, hudX, hudY, hudW, hudH, 5);
     ctx.fill();
@@ -572,31 +572,31 @@ export class FluidRenderer {
 
     // 1行目: タイトル
     ctx.font = 'bold 10px sans-serif';
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.textAlign = 'left';
     ctx.fillText('👑 ミルククラウン試験', textX, hudY + 14);
 
     // 2行目: 無次元数 We / Re / Oh
     ctx.font = '9px monospace';
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText(`We:${dim.We.toFixed(0)}  Re:${dim.Re.toFixed(0)}  Oh:${dim.Oh.toFixed(2)}`, textX, hudY + 29);
 
     // 3行目: クラウン最高高さ & 広がり半径
     ctx.font = '9px sans-serif';
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     ctx.fillText(`王冠高: ${solver.crownMaxHeightMm.toFixed(1)}mm  幅: ${(solver.crownMaxRadiusMm * 2).toFixed(1)}mm`, textX, hudY + 44);
 
     // 4行目: 状態ステータス
     if (solver.crownState === 'falling') {
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#b45309';
       ctx.font = '8.5px sans-serif';
       ctx.fillText(`⚡ 液滴落下中 (V₀=${dim.V0.toFixed(2)}m/s)`, textX, hudY + 56);
     } else if (solver.crownState === 'impact') {
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.font = 'bold 8.5px sans-serif';
       ctx.fillText('👑 クラウン王冠形成中!', textX, hudY + 56);
     } else {
-      ctx.fillStyle = '#10b981';
+      ctx.fillStyle = '#059669';
       ctx.font = '8.5px sans-serif';
       ctx.fillText(`✅ ${dim.regime === 'splash' ? 'スプラッシュ飛散' : (dim.regime === 'crater' ? 'クレーター沈降' : 'クラウン形成')}`, textX, hudY + 56);
     }
@@ -1143,36 +1143,36 @@ export class FluidRenderer {
     }
 
     // 2. 左上 HUD: 放置試験計測パネル
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.4)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.35)';
     ctx.lineWidth = 1;
     this._drawRoundRect(ctx, 16, 16, 280, 136, 8);
     ctx.fill();
     ctx.stroke();
 
     ctx.font = 'bold 12px sans-serif';
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.textAlign = 'left';
     ctx.fillText('📐 傾斜板・垂直板放置試験ステータス', 28, 36);
 
     const targetStr = solver.targetSagTimeSec > 0 ? ` (目標: ${solver.targetSagTimeSec.toFixed(0)}s)` : ' (無制限)';
     ctx.font = '11px sans-serif';
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#1a2118';
     ctx.fillText(`放置時間: ${solver.sagTimerSec.toFixed(1)} s${targetStr}`, 28, 56);
     ctx.fillText(`傾斜角度: ${geom.angleDeg.toFixed(0)}° (基板: ${solver.substrateType.toUpperCase()})`, 28, 76);
     ctx.fillText(`たれ移動距離: ${solver.sagDistanceMm.toFixed(1)} mm`, 28, 96);
     ctx.fillText(`先端流速: ${solver.sagVelocityMmS.toFixed(2)} mm/s`, 28, 116);
 
     if (solver.isSagTimeReached) {
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.font = 'bold 11px sans-serif';
       ctx.fillText('🏁 [完了] 目標放置時間到達 (評価確定)', 28, 136);
     } else if (solver.isSagArrested) {
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = '#059669';
       ctx.font = 'bold 11px sans-serif';
       ctx.fillText('✅ [静止] 降伏応力による自立停止 (No-Sag)', 28, 136);
     } else {
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#b45309';
       ctx.font = 'bold 11px sans-serif';
       ctx.fillText('⏳ [流下中] 垂れ流動進行中...', 28, 136);
     }
@@ -1917,7 +1917,7 @@ export class FluidRenderer {
     }
 
     // 4. 塗工開始ライン (0 mm) & 終了ライン
-    ctx.strokeStyle = '#00f0ff';
+    ctx.strokeStyle = '#0284c7';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([2, 2]);
     ctx.beginPath();
@@ -1929,7 +1929,7 @@ export class FluidRenderer {
     ctx.setLineDash([]);
 
     ctx.font = '9px sans-serif';
-    ctx.fillStyle = '#00f0ff';
+    ctx.fillStyle = '#0284c7';
     ctx.textAlign = 'center';
     ctx.fillText('0mm (塗工開始)', startX, bottomY - 38);
     ctx.fillText('終了', solver.bladeEndX, bottomY - 38);
@@ -2294,13 +2294,13 @@ export class FluidRenderer {
       const arrowX = bx + 22;
       const arrowY = bladeTipY - 52;
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.font = 'bold 9.5px sans-serif';
       ctx.textAlign = 'left';
       ctx.fillText(`▶ V = ${solver.bladeSpeedMmS.toFixed(0)} mm/s`, arrowX, arrowY);
 
       // 動的パルス矢印
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(arrowX, arrowY + 8);

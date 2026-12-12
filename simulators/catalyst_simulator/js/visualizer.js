@@ -99,10 +99,10 @@ class CatalystVisualizer {
 
     ctx.clearRect(0, 0, w, h);
 
-    // 背景ダークグラデーション
+    // 背景ライトグラデーション
     const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
-    bgGrad.addColorStop(0, '#060a12');
-    bgGrad.addColorStop(1, '#0c1322');
+    bgGrad.addColorStop(0, '#f4f8f1');
+    bgGrad.addColorStop(1, '#eef4ea');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
@@ -124,7 +124,7 @@ class CatalystVisualizer {
     ctx.save();
 
     // タイトルバナー
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 13px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('〈 三元触媒方式 排ガス浄化システム全体構成 〉', 20, 18);
@@ -161,19 +161,19 @@ class CatalystVisualizer {
     ctx.stroke();
 
     // 空気流入矢印
-    ctx.fillStyle = '#60a5fa';
+    ctx.fillStyle = '#0284c7';
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('空気 ⇒', airX + 4, airY + 4);
 
     // エアフローマスター
     const mafX = airX + 65;
-    ctx.fillStyle = '#1e293b';
-    ctx.strokeStyle = '#94a3b8';
+    ctx.fillStyle = '#fffdf6';
+    ctx.strokeStyle = '#5a9f4d';
     ctx.lineWidth = 2;
     ctx.fillRect(mafX - 10, airY - 24, 20, 48);
     ctx.strokeRect(mafX - 10, airY - 24, 20, 48);
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.font = '9px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('エアフロー', mafX, airY + 38);
@@ -185,14 +185,14 @@ class CatalystVisualizer {
     ctx.save();
     ctx.translate(throtX, airY);
     ctx.rotate(throtAngle);
-    ctx.strokeStyle = '#f59e0b';
+    ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.moveTo(0, -16);
     ctx.lineTo(0, 16);
     ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#b45309';
     ctx.font = '9px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('スロットル', throtX, airY + 38);
@@ -200,8 +200,8 @@ class CatalystVisualizer {
     // インジェクター (吸気ポート上部に設置、吸気バルブへ向けて噴射)
     const injX = cylX - 35;
     const injY = airY - 14;
-    ctx.fillStyle = '#334155';
-    ctx.strokeStyle = '#e2e8f0';
+    ctx.fillStyle = '#475569';
+    ctx.strokeStyle = '#1a2118';
     ctx.lineWidth = 2;
     ctx.save();
     ctx.translate(injX, injY);
@@ -211,17 +211,17 @@ class CatalystVisualizer {
     ctx.restore();
 
     // 燃料供給ライン
-    ctx.strokeStyle = '#eab308';
+    ctx.strokeStyle = '#ca8a04';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(injX - 45, injY - 15);
     ctx.lineTo(injX - 4, injY - 15);
     ctx.stroke();
-    ctx.fillStyle = '#eab308';
+    ctx.fillStyle = '#a16207';
     ctx.font = 'bold 9px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('燃料 ⇨', injX - 25, injY - 21);
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('インジェクタ', injX + 2, injY + 28);
 
     // 燃料噴射スプレー（パルス噴射アニメーション: 吸気バルブに向かって霧化）
@@ -373,19 +373,19 @@ class CatalystVisualizer {
     const egrBoxX = cylX + 25;
     const egrBoxW = 120;
     const egrBoxH = 20;
-    ctx.fillStyle = '#1e293b';
-    ctx.strokeStyle = '#f59e0b';
+    ctx.fillStyle = '#fffdf6';
+    ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 1.8;
     ctx.fillRect(egrBoxX, egrLineY - egrBoxH / 2, egrBoxW, egrBoxH);
     ctx.strokeRect(egrBoxX, egrLineY - egrBoxH / 2, egrBoxW, egrBoxH);
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#b45309';
     ctx.font = 'bold 9px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`EGRシステム (${this.engine.egrRate.toFixed(0)}%)`, egrBoxX + egrBoxW / 2, egrLineY + 3.5);
 
     // ─── D. ジルコニアO2センサ (水平フロントパイプ上部に美しく設置) ───
-    ctx.fillStyle = '#0f172a';
-    ctx.strokeStyle = '#38bdf8';
+    ctx.fillStyle = '#fffdf6';
+    ctx.strokeStyle = '#0284c7';
     ctx.lineWidth = 2;
     ctx.fillRect(o2X - 10, exhCenterY - pipeHalfH - 35, 20, 35);
     ctx.strokeRect(o2X - 10, exhCenterY - pipeHalfH - 35, 20, 35);
@@ -393,18 +393,18 @@ class CatalystVisualizer {
     // センサ先端（排気管内）
     const o2Volt = this.engine.o2SensorVoltage;
     const isRich = o2Volt > 0.50;
-    ctx.fillStyle = isRich ? '#ef4444' : '#3b82f6';
+    ctx.fillStyle = isRich ? '#dc2626' : '#2563eb';
     ctx.beginPath();
     ctx.arc(o2X, exhCenterY, 5.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.font = 'bold 9px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('O₂センサ', o2X, exhCenterY - pipeHalfH - 40);
     ctx.font = 'bold 10px "JetBrains Mono", monospace';
-    ctx.fillStyle = isRich ? '#f87171' : '#60a5fa';
+    ctx.fillStyle = isRich ? '#dc2626' : '#2563eb';
     ctx.fillText(`${o2Volt.toFixed(2)}V`, o2X, exhCenterY - pipeHalfH - 20);
 
     // ─── E. 三元触媒コンバーター（Three-Way Catalyst） ───
@@ -435,7 +435,7 @@ class CatalystVisualizer {
     ctx.fillRect(catX + 22, exhCenterY - catHalfH, catW - 44, catHalfH * 2);
 
     // 触媒ラベル＆化学反応式
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 11px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('三元触媒コンバータ', catX + catW / 2, exhCenterY - catHalfH - 8);
@@ -464,23 +464,23 @@ class CatalystVisualizer {
     const ecuW = 110;
     const ecuH = 50;
 
-    ctx.fillStyle = '#090d16';
-    ctx.strokeStyle = '#38bdf8';
+    ctx.fillStyle = '#fffdf6';
+    ctx.strokeStyle = '#5a9f4d';
     ctx.lineWidth = 2;
     ctx.fillRect(ecuX, ecuY, ecuW, ecuH);
     ctx.strokeRect(ecuX, ecuY, ecuW, ecuH);
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#3a833d';
     ctx.font = 'bold 12px "JetBrains Mono", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('EFI (ECU)', ecuX + ecuW / 2, ecuY + 18);
     ctx.font = 'bold 9px sans-serif';
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('空燃比フィードバック', ecuX + ecuW / 2, ecuY + 31);
     ctx.fillText(`Trim: ${this.engine.fuelTrim >= 0 ? '+' : ''}${this.engine.fuelTrim.toFixed(1)}%`, ecuX + ecuW / 2, ecuY + 43);
 
     // ECU配線ライン (エアフロ -> ECU, O2センサ -> ECU, ECU -> インジェクター)
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+    ctx.strokeStyle = 'rgba(2, 132, 199, 0.55)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 4]);
 
@@ -559,8 +559,8 @@ class CatalystVisualizer {
     ctx.translate(x, y);
 
     // カード背景
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+    ctx.fillStyle = '#fffdf6';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.32)';
     ctx.lineWidth = 1.5;
     ctx.fillRect(0, 0, w, h);
     ctx.strokeRect(0, 0, w, h);
@@ -573,23 +573,23 @@ class CatalystVisualizer {
 
     // タブ1: A/Fウインドウ特性
     const isTab1 = this.graphMode === 'af_window';
-    ctx.fillStyle = isTab1 ? '#0284c7' : 'rgba(30, 41, 59, 0.8)';
-    ctx.strokeStyle = isTab1 ? '#38bdf8' : '#475569';
+    ctx.fillStyle = isTab1 ? '#5a9f4d' : '#eef4ea';
+    ctx.strokeStyle = isTab1 ? '#3a833d' : 'rgba(90, 159, 77, 0.35)';
     ctx.lineWidth = 1.5;
     ctx.fillRect(10, tabY, tab1W, tabH);
     ctx.strokeRect(10, tabY, tab1W, tabH);
-    ctx.fillStyle = isTab1 ? '#ffffff' : '#94a3b8';
+    ctx.fillStyle = isTab1 ? '#ffffff' : '#4a5748';
     ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('📊 A/F浄化ウインドウ', 10 + tab1W / 2, tabY + 15);
 
     // タブ2: 触媒温度活性特性 (資料図3)
     const isTab2 = this.graphMode === 'temp_lightoff';
-    ctx.fillStyle = isTab2 ? '#dc2626' : 'rgba(30, 41, 59, 0.8)';
-    ctx.strokeStyle = isTab2 ? '#f87171' : '#475569';
+    ctx.fillStyle = isTab2 ? '#dc2626' : '#eef4ea';
+    ctx.strokeStyle = isTab2 ? '#b91c1c' : 'rgba(90, 159, 77, 0.35)';
     ctx.fillRect(15 + tab1W, tabY, tab2W, tabH);
     ctx.strokeRect(15 + tab1W, tabY, tab2W, tabH);
-    ctx.fillStyle = isTab2 ? '#ffffff' : '#94a3b8';
+    ctx.fillStyle = isTab2 ? '#ffffff' : '#4a5748';
     ctx.fillText('🌡️ 触媒温度 vs 浄化率', 15 + tab1W + tab2W / 2, tabY + 15);
 
     // クリック判定領域を保持
@@ -627,14 +627,14 @@ class CatalystVisualizer {
     const winX2 = getX(14.85);
     const winW = winX2 - winX1;
 
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
+    ctx.fillStyle = 'rgba(2, 132, 199, 0.12)';
     ctx.fillRect(winX1, padT, winW, gh);
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = '#0284c7';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(winX1, padT, winW, gh);
 
     // ハッチング線
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.strokeStyle = 'rgba(2, 132, 199, 0.35)';
     ctx.lineWidth = 1;
     for (let hx = winX1; hx < winX2 + gh; hx += 8) {
       ctx.beginPath();
@@ -644,13 +644,13 @@ class CatalystVisualizer {
     }
 
     // ウインドウタグ
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.font = 'bold 9.5px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('ウインドウ', (winX1 + winX2) / 2, padT - 4);
 
     // ─── 軸線＆目盛 ───
-    ctx.strokeStyle = '#334155';
+    ctx.strokeStyle = '#6b7a68';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(padL, padT);
@@ -660,7 +660,7 @@ class CatalystVisualizer {
     ctx.stroke();
 
     // X軸目盛
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.font = '10px "JetBrains Mono", monospace';
     [13, 14, 15, 16, 17].forEach(af => {
       const ax = getX(af);
@@ -673,10 +673,10 @@ class CatalystVisualizer {
 
     // 14.7 (理論空燃比) 強調
     const stoichX = getX(stoichAF);
-    ctx.fillStyle = '#10b981';
+    ctx.fillStyle = '#059669';
     ctx.font = 'bold 10px "JetBrains Mono", monospace';
     ctx.fillText('14.7 (理論空燃比)', stoichX, padT + gh + 25);
-    ctx.strokeStyle = '#10b981';
+    ctx.strokeStyle = '#059669';
     ctx.setLineDash([2, 2]);
     ctx.beginPath();
     ctx.moveTo(stoichX, padT);
@@ -685,12 +685,12 @@ class CatalystVisualizer {
     ctx.setLineDash([]);
 
     // 左Y軸ラベル（触媒浄化率 %）
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.textAlign = 'right';
     [0, 50, 100].forEach(p => {
       const py = getY_Purif(p);
       ctx.fillText(`${p}%`, padL - 6, py + 3);
-      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.strokeStyle = 'rgba(26,33,24,0.08)';
       ctx.beginPath();
       ctx.moveTo(padL, py);
       ctx.lineTo(padL + gw, py);
@@ -781,10 +781,10 @@ class CatalystVisualizer {
     // 凡例
     ctx.font = 'bold 9px sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#f59e0b'; ctx.fillText('-- CO', padL + 10, padT + 14);
-    ctx.fillStyle = '#f43f5e'; ctx.fillText('·- HC', padL + 55, padT + 14);
-    ctx.fillStyle = '#a855f7'; ctx.fillText('— NOx', padL + 100, padT + 14);
-    ctx.fillStyle = '#38bdf8'; ctx.fillText('·· O₂電圧', padL + 145, padT + 14);
+    ctx.fillStyle = '#d97706'; ctx.fillText('-- CO', padL + 10, padT + 14);
+    ctx.fillStyle = '#e11d48'; ctx.fillText('·- HC', padL + 55, padT + 14);
+    ctx.fillStyle = '#7c3aed'; ctx.fillText('— NOx', padL + 100, padT + 14);
+    ctx.fillStyle = '#0284c7'; ctx.fillText('·· O₂電圧', padL + 145, padT + 14);
 
     // 現在動作点プロット
     const curAF = this.engine.actualAF;
@@ -828,16 +828,16 @@ class CatalystVisualizer {
     const getY = rate => padT + (1.0 - rate / 100.0) * gh;
 
     // グラフ枠内 クリーム色背景 (ユーザー資料再現)
-    ctx.fillStyle = 'rgba(254, 243, 199, 0.12)';
+    ctx.fillStyle = 'rgba(254, 243, 199, 0.45)';
     ctx.fillRect(padL, padT, gw, gh);
 
     // 軸線
-    ctx.strokeStyle = '#94a3b8';
+    ctx.strokeStyle = '#6b7a68';
     ctx.lineWidth = 1.8;
     ctx.strokeRect(padL, padT, gw, gh);
 
     // グリッド線 (50%, 100%, 300℃)
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.10)';
     ctx.lineWidth = 1;
     [0, 50, 100].forEach(p => {
       const py = getY(p);
@@ -849,7 +849,7 @@ class CatalystVisualizer {
 
     // 300℃ ライトオフ点線
     const t300X = getX(300);
-    ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+    ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
     ctx.moveTo(t300X, padT);
@@ -858,7 +858,7 @@ class CatalystVisualizer {
     ctx.setLineDash([]);
 
     // X軸目盛: 0℃, 300℃, 600℃
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#4a5748';
     ctx.font = 'bold 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.fillText('0℃', getX(0), padT + gh + 16);
@@ -866,13 +866,13 @@ class CatalystVisualizer {
     ctx.fillText('600℃', getX(600), padT + gh + 16);
 
     // X軸タイトル
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
     ctx.fillText('触媒装置の温度', padL + gw / 2, padT + gh + 30);
 
     // Y軸目盛: 0, 50, 100
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = '#4a5748';
     ctx.font = 'bold 11px "JetBrains Mono", monospace';
     ctx.fillText('0', padL - 8, getY(0) + 4);
     ctx.fillText('50', padL - 8, getY(50) + 4);
@@ -882,7 +882,7 @@ class CatalystVisualizer {
     ctx.save();
     ctx.translate(14, padT + gh / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('触媒装置の浄化率 (%)', 0, 0);
@@ -910,7 +910,7 @@ class CatalystVisualizer {
     const curTY = getY(curTempRate);
 
     // 現在温度の縦線
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = '#0284c7';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([2, 2]);
     ctx.beginPath();
@@ -920,7 +920,7 @@ class CatalystVisualizer {
     ctx.setLineDash([]);
 
     // マーカーポイント
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -929,7 +929,7 @@ class CatalystVisualizer {
     ctx.stroke();
 
     // マーカータグ
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.font = 'bold 10px "JetBrains Mono", sans-serif';
     ctx.textAlign = curTX > padL + gw * 0.7 ? 'right' : 'left';
     ctx.fillText(`現在: ${curTemp.toFixed(0)}℃ (活性度: ${curTempRate.toFixed(1)}%)`, curTX + (curTX > padL + gw * 0.7 ? -10 : 10), curTY - 8);
@@ -943,14 +943,14 @@ class CatalystVisualizer {
     ctx.translate(x, y);
 
     // カード背景
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+    ctx.fillStyle = '#fffdf6';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.32)';
     ctx.lineWidth = 1.5;
     ctx.fillRect(0, 0, w, h);
     ctx.strokeRect(0, 0, w, h);
 
     // タイトル
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('排ガス組成の経時変化', 12, 18);
@@ -963,7 +963,7 @@ class CatalystVisualizer {
     const gh = h - padT - padB;
 
     // グリッド線
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.08)';
     ctx.lineWidth = 1;
     for (let gy = padT; gy <= padT + gh; gy += gh / 4) {
       ctx.beginPath();
@@ -1174,14 +1174,14 @@ class CatalystVisualizer {
       // クリック領域を絶対座標で記録 (ctx.translateのオフセットを加算)
       this.oscLegendRects.push({ key, x: x + lx, y: y + ly - LG_H + 2, w: LG_W, h: LG_H });
 
-      // 背景: OFF時に暗い角丸ボタン風
+      // 背景: OFF時に薄い角丸ボタン風
       if (!enabled) {
-        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        ctx.fillStyle = 'rgba(26,33,24,0.05)';
         ctx.beginPath();
         ctx.roundRect(lx - 1, ly - LG_H + 2, LG_W, LG_H, 3);
         ctx.fill();
       } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillStyle = 'rgba(90,159,77,0.12)';
         ctx.beginPath();
         ctx.roundRect(lx - 1, ly - LG_H + 2, LG_W, LG_H, 3);
         ctx.fill();

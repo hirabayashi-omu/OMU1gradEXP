@@ -37,7 +37,7 @@ export class ChartRenderer {
 
     // タイトル
     ctx.font = 'bold 11px "Inter", "Segoe UI", sans-serif';
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.textAlign = 'left';
     ctx.fillText(title, 4, 16);
 
@@ -63,7 +63,7 @@ export class ChartRenderer {
       // 数値目盛り (3ステップごとに表示して見やすさを確保)
       if (k % 3 === 0 || k === bands - 1) {
         ctx.font = '9px monospace';
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#1a2118';
         ctx.textAlign = 'left';
         const val = minVal + normTop * (maxVal - minVal);
         const text = val < 10 ? val.toFixed(1) : (val < 100 ? val.toFixed(0) : val.toExponential(1));
@@ -73,10 +73,11 @@ export class ChartRenderer {
 
     // 最下部のゼロ点ラベル
     const minStr = minVal < 10 ? minVal.toFixed(1) : minVal.toFixed(0);
+    ctx.fillStyle = '#1a2118';
     ctx.fillText(minStr, barX + barW + 4, barY + barH);
 
     // カラーバー外枠
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.35)';
     ctx.lineWidth = 1;
     ctx.strokeRect(barX, barY, barW, barH);
   }
@@ -98,19 +99,20 @@ export class ChartRenderer {
       ctx.clearRect(0, 0, w, h);
 
       ctx.font = 'bold 10px sans-serif';
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#2d6e30';
       ctx.fillText('ツノ立ち解析', 4, 16);
 
       // シアン: 堆積層
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.fillRect(6, 26, 14, 14);
       ctx.font = '9px sans-serif';
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#1a2118';
       ctx.fillText('静止層', 24, 37);
 
       // 黄: 落下流動中
-      ctx.fillStyle = '#fbbf24';
+      ctx.fillStyle = '#d97706';
       ctx.fillRect(6, 46, 14, 14);
+      ctx.fillStyle = '#1a2118';
       ctx.fillText('流動中', 24, 57);
     } else {
       // realistic (マテリアルテクスチャ) / monochrome は見切れた説明テキストを出さずクリーンに保持

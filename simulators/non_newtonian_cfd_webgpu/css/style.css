@@ -436,7 +436,7 @@ input[type="range"] {
 .viewport-area {
   display: flex;
   flex-direction: column;
-  background: #000;
+  background: #f4f8f1;
   position: relative;
   overflow: hidden;
 }
@@ -527,9 +527,10 @@ input[type="range"] {
   flex: 1;
   width: 100%;
   height: 100%;
-  background: #0a0e17;
+  background: #f7faf4;
+  border: 1px solid rgba(90, 159, 77, 0.22);
   border-radius: 6px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 4px 16px rgba(40, 45, 39, 0.08);
 }
 
 /* 描画内フローティング制御バー (グラスモーフィズム HUD) */

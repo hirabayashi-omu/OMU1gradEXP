@@ -85,7 +85,7 @@
       const h = this.height;
 
       // 背景
-      ctx.fillStyle = '#070b14';
+      ctx.fillStyle = '#f4f8f1';
       ctx.fillRect(0, 0, w, h);
 
       this.drawGrid(ctx, w, h);
@@ -102,7 +102,7 @@
     }
 
     drawGrid(ctx, w, h) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.strokeStyle = 'rgba(90, 159, 77, 0.12)';
       ctx.lineWidth = 1;
       const gridSize = 40;
 
@@ -131,7 +131,7 @@
 
       // 1. パイプライン
       // 流入パイプ (左上 -> タンク上部)
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 16;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -141,7 +141,7 @@
       ctx.stroke();
 
       // 原料流入液ストリーム
-      const feedColor = cstr.distDuration > 0 ? '#38bdf8' : '#06b6d4';
+      const feedColor = cstr.distDuration > 0 ? '#0284c7' : '#06b6d4';
       ctx.strokeStyle = feedColor;
       ctx.lineWidth = 8;
       ctx.beginPath();
@@ -151,7 +151,7 @@
       ctx.stroke();
 
       // 流出パイプ (タンク右下 -> 右端)
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 16;
       ctx.beginPath();
       ctx.moveTo(tankLeft + tankW - 30, tankTop + tankH - 40);
@@ -191,7 +191,7 @@
       }
 
       // 3. タンク内壁 (透明リアクター)
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
       ctx.roundRect(tankLeft, tankTop, tankW, tankH, 12);
       ctx.fill();
@@ -251,7 +251,7 @@
       // 目標温度バー
       const targetRatio = Math.max(0, Math.min(1, (setpoint - 20) / 80));
       const targetY = thermoY + thermoH * (1 - targetRatio);
-      ctx.strokeStyle = '#ef4444';
+      ctx.strokeStyle = '#dc2626';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -259,17 +259,17 @@
       ctx.lineTo(thermoX + 25, targetY);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = '#dc2626';
       ctx.font = 'bold 11px JetBrains Mono, monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`目標: ${setpoint.toFixed(1)}℃`, thermoX + 30, targetY + 4);
 
       // 温度計ボディ
-      ctx.fillStyle = '#1e293b';
+      ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
       ctx.roundRect(thermoX, thermoY, 14, thermoH, 7);
       ctx.fill();
-      ctx.strokeStyle = '#475569';
+      ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
@@ -284,14 +284,14 @@
       // HUDテキスト
       ctx.textAlign = 'center';
       ctx.font = 'bold 16px JetBrains Mono, monospace';
-      ctx.fillStyle = `rgb(${liquidR}, ${liquidG}, ${liquidB})`;
+      ctx.fillStyle = `rgb(${Math.floor(liquidR * 0.72)}, ${Math.floor(liquidG * 0.72)}, ${Math.floor(liquidB * 0.72)})`;
       ctx.fillText(`T = ${cstr.T.toFixed(1)} °C`, cx, tankTop - 48);
 
       ctx.font = '11px JetBrains Mono, monospace';
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.fillText(`ヒーター操作量 u: ${(pid.saturatedOutput).toFixed(1)} % (${cstr.heaterPower.toFixed(1)} kW)`, cx, tankTop + tankH + 28);
       if (cstr.distDuration > 0) {
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#0284c7';
         ctx.fillText(`⚠️ 原料温度急冷外乱発生中 (${cstr.distTemp.toFixed(1)}℃)`, cx, tankTop + tankH + 46);
       }
     }
@@ -309,7 +309,7 @@
 
       // 1. パイプライン
       // 上部流入パイプ
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 14;
       ctx.beginPath();
       ctx.moveTo(cx, tankTop - 50);
@@ -318,18 +318,18 @@
 
       // 流入バルブ (開度アニメーション)
       const valveOpen = tank.valveInOpen;
-      ctx.fillStyle = valveOpen > 0.1 ? '#38bdf8' : '#64748b';
+      ctx.fillStyle = valveOpen > 0.1 ? '#0284c7' : '#64748b';
       ctx.beginPath();
       ctx.arc(cx, tankTop - 25, 12, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#0284c7';
+      ctx.strokeStyle = '#0369a1';
       ctx.lineWidth = 2;
       ctx.stroke();
 
       // 流入ジェット噴射
       if (valveOpen > 0.02) {
         const jetGrad = ctx.createLinearGradient(cx, tankTop, cx, tankTop + 70);
-        jetGrad.addColorStop(0, 'rgba(56, 189, 248, 0.9)');
+        jetGrad.addColorStop(0, 'rgba(2, 132, 199, 0.9)');
         jetGrad.addColorStop(1, 'rgba(14, 165, 233, 0.2)');
         ctx.fillStyle = jetGrad;
         ctx.beginPath();
@@ -339,7 +339,7 @@
       }
 
       // 下部流出パイプ
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 14;
       ctx.beginPath();
       ctx.moveTo(tankLeft + tankW - 15, tankTop + tankH - 20);
@@ -347,7 +347,7 @@
       ctx.stroke();
 
       // 2. タンク本体 (クリアガラス)
-      ctx.fillStyle = '#0f172a';
+      ctx.fillStyle = '#e2e8f0';
       ctx.beginPath();
       ctx.roundRect(tankLeft, tankTop, tankW, tankH, 8);
       ctx.fill();
@@ -368,7 +368,7 @@
       ctx.fill();
 
       // 水面の波打ち
-      ctx.strokeStyle = '#bae6fd';
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       ctx.moveTo(tankLeft + 3, liquidTop);
@@ -376,7 +376,7 @@
       ctx.stroke();
 
       // 4. 目盛り＆目標液位ライン
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.strokeStyle = 'rgba(26, 33, 24, 0.25)';
       ctx.lineWidth = 1;
       for (let m = 0.5; m <= 3.0; m += 0.5) {
         const my = tankTop + tankH - (m / tank.maxH) * tankH;
@@ -384,7 +384,7 @@
         ctx.moveTo(tankLeft + 4, my);
         ctx.lineTo(tankLeft + 16, my);
         ctx.stroke();
-        ctx.fillStyle = '#64748b';
+        ctx.fillStyle = '#1a2118';
         ctx.font = '10px JetBrains Mono, monospace';
         ctx.textAlign = 'left';
         ctx.fillText(`${m.toFixed(1)}m`, tankLeft + 20, my + 3);
@@ -393,7 +393,7 @@
       // 目標液位ライン
       const targetRatio = Math.max(0, Math.min(1, setpoint / tank.maxH));
       const targetY = tankTop + tankH - targetRatio * tankH;
-      ctx.strokeStyle = '#ef4444';
+      ctx.strokeStyle = '#dc2626';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -401,13 +401,13 @@
       ctx.lineTo(tankLeft + tankW + 20, targetY);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = '#dc2626';
       ctx.font = 'bold 11px JetBrains Mono, monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`目標液位: ${setpoint.toFixed(2)} m`, tankLeft + tankW + 25, targetY + 4);
 
       // 5. タンク枠
-      ctx.strokeStyle = '#94a3b8';
+      ctx.strokeStyle = '#475569';
       ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.roundRect(tankLeft, tankTop, tankW, tankH, 8);
@@ -416,14 +416,14 @@
       // HUD
       ctx.textAlign = 'center';
       ctx.font = 'bold 16px JetBrains Mono, monospace';
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.fillText(`液位 h = ${tank.h.toFixed(2)} m`, cx, tankTop - 65);
 
       ctx.font = '11px JetBrains Mono, monospace';
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.fillText(`バルブ開度 u: ${(pid.saturatedOutput).toFixed(1)} % | 流入 Qin: ${(tank.Qin * 1000).toFixed(1)} L/s | 流出 Qout: ${(tank.Qout * 1000).toFixed(1)} L/s`, cx, tankTop + tankH + 28);
       if (tank.distDuration > 0) {
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = '#d97706';
         ctx.fillText(`⚠️ 下流バルブ急開外乱発生中 (+${(tank.distOutflow*1000).toFixed(1)} L/s)`, cx, tankTop + tankH + 46);
       }
     }
@@ -439,7 +439,7 @@
 
       // 1. レール
       const railHalfW = cart.railLimit * this.scale;
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = '#475569';
       ctx.lineWidth = 6;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -448,14 +448,14 @@
       ctx.stroke();
 
       // 目盛り
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.strokeStyle = 'rgba(26, 33, 24, 0.22)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       for (let m = -2; m <= 2; m++) {
         const rx = originX + m * this.scale;
         ctx.moveTo(rx, originY + 12);
         ctx.lineTo(rx, originY + 28);
-        ctx.fillStyle = '#64748b';
+        ctx.fillStyle = '#4a5748';
         ctx.font = '10px JetBrains Mono, monospace';
         ctx.textAlign = 'center';
         ctx.fillText(`${m > 0 ? '+' : ''}${m}m`, rx, originY + 42);
@@ -463,7 +463,7 @@
       ctx.stroke();
 
       // ストッパー
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = '#dc2626';
       ctx.fillRect(originX - railHalfW - 8, originY + 4, 8, 28);
       ctx.fillRect(originX + railHalfW, originY + 4, 8, 28);
 
@@ -473,7 +473,7 @@
       const cx = cartPxX - cartW / 2;
       const cy = cartPxY - cartH / 2;
 
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+      ctx.fillStyle = 'rgba(40, 45, 39, 0.16)';
       ctx.beginPath();
       ctx.roundRect(cx, cy + 8, cartW, cartH, 8);
       ctx.fill();
@@ -486,7 +486,7 @@
       ctx.beginPath();
       ctx.roundRect(cx, cy, cartW, cartH, 8);
       ctx.fill();
-      ctx.strokeStyle = '#bae6fd';
+      ctx.strokeStyle = '#0369a1';
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
@@ -519,7 +519,7 @@
       ctx.setLineDash([]);
 
       // ロッド本体
-      ctx.strokeStyle = '#cbd5e1';
+      ctx.strokeStyle = '#475569';
       ctx.lineWidth = 5;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -537,7 +537,7 @@
       ctx.beginPath();
       ctx.arc(tipX, tipY, bobRadius, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#fef08a';
+      ctx.strokeStyle = '#a16207';
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -572,7 +572,7 @@
 
       // 5. 角度情報HUD
       const deg = ((cart.theta * 180) / Math.PI).toFixed(1);
-      ctx.fillStyle = Math.abs(cart.theta) < 0.1 ? '#4ade80' : (Math.abs(cart.theta) < 0.3 ? '#facc15' : '#f87171');
+      ctx.fillStyle = Math.abs(cart.theta) < 0.1 ? '#059669' : (Math.abs(cart.theta) < 0.3 ? '#d97706' : '#dc2626');
       ctx.font = 'bold 13px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
       ctx.fillText(`θ = ${deg}°`, tipX, tipY - 24);
@@ -589,7 +589,7 @@
       const dronePxY = groundY - drone.z * this.scale;
 
       // 1. 地面
-      ctx.strokeStyle = '#334155';
+      ctx.strokeStyle = '#475569';
       ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.moveTo(0, groundY);
@@ -598,7 +598,7 @@
 
       // 2. 目標高度ライン
       const targetY = groundY - setpoint * this.scale;
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.5)';
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
@@ -606,7 +606,7 @@
       ctx.lineTo(this.width, targetY);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = '#dc2626';
       ctx.font = '11px JetBrains Mono, monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`目標高度 z = ${setpoint.toFixed(2)} m`, 15, targetY - 6);
@@ -638,7 +638,7 @@
 
       // プロペラ
       const propW = 44;
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.6)';
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.75)';
       ctx.beginPath();
       ctx.ellipse(-armLenPx, -10, propW / 2, 3, 0, 0, Math.PI * 2);
       ctx.ellipse(armLenPx, -10, propW / 2, 3, 0, 0, Math.PI * 2);
@@ -662,7 +662,7 @@
       ctx.restore();
 
       // 5. 高度・姿勢HUD
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.font = 'bold 14px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
       ctx.fillText(`z = ${drone.z.toFixed(2)} m | φ = ${(drone.phi * 180 / Math.PI).toFixed(1)}°`, dronePxX, dronePxY - 32);
@@ -716,9 +716,9 @@
     }
 
     drawThrustParticles(ctx) {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.4)';
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.45)';
       for (const p of this.particles) {
-        ctx.fillStyle = `rgba(56, 189, 248, ${p.alpha})`;
+        ctx.fillStyle = `rgba(2, 132, 199, ${p.alpha})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fill();

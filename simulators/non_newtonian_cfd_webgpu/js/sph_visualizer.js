@@ -50,13 +50,13 @@ export class SPHVisualizer {
 
     // 5. 統計オーバーレイ
     ctx.font = '11px monospace';
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.textAlign = 'left';
     ctx.fillText(`粒子数: ${solver.numParticles} / ${solver.maxParticles}`, 16, h - 14);
   }
 
   _renderBackground(ctx, w, h) {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.12)';
     ctx.lineWidth = 1;
     const step = 40;
     for (let x = 0; x < w; x += step) {

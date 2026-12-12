@@ -289,13 +289,13 @@ input[type="range"] {
 
 /* Canvas コンテナ */
 .canvas-card {
-  background: #070b14;
+  background: #f4f8f1;
   border: 1px solid var(--border-glass);
   border-radius: 12px;
   position: relative;
   overflow: hidden;
   height: 420px;
-  box-shadow: 0 6px 20px rgba(40, 45, 39, 0.12);
+  box-shadow: 0 4px 16px rgba(40, 45, 39, 0.08);
 }
 
 #simCanvas {

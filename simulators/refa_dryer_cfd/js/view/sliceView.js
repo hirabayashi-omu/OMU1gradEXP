@@ -251,7 +251,7 @@ class SliceView {
   }
 
   _drawIsothermHUD(ctx, tempGrid, width, height) {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.75)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 4]);
 

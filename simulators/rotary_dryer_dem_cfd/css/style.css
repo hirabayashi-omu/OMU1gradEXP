@@ -266,8 +266,8 @@ main.app-main {
   width: 100%;
   border-radius: var(--radius-md);
   overflow: hidden;
-  background: #060911;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: #f4f8f1;
+  border: 1px solid var(--border-glass);
   display: flex;
   align-items: center;
   justify-content: center;

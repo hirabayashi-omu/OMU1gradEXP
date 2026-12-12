@@ -16,7 +16,7 @@ class CouplerAssemblerApp {
   constructor() {
     this.parts = {};
     this.selectedIds = new Set(['body_b']);
-    this.isLightMode = false;
+    this.isLightMode = true;
     this.ghostOthers = true;
     this.gizmoMode = 'translate';
 
@@ -38,7 +38,7 @@ class CouplerAssemblerApp {
     const h = container.clientHeight || 500;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x090d16);
+    this.scene.background = new THREE.Color(0xf4f8f1);
 
     this.camera = new THREE.PerspectiveCamera(45, w / h, 0.1, 1500);
     this.camera.position.set(120, 130, 180);
@@ -89,7 +89,7 @@ class CouplerAssemblerApp {
     this.scene.add(dirLight2);
 
     // グリッドと原点座標軸 (CAD単位: mm)
-    this.grid = new THREE.GridHelper(300, 30, 0x38bdf8, 0x334155);
+    this.grid = new THREE.GridHelper(300, 30, 0x5a9f4d, 0xcbd5e1);
     this.grid.position.y = -0.1;
     this.scene.add(this.grid);
 
@@ -786,7 +786,7 @@ class CouplerAssemblerApp {
   toggleTheme() {
     this.isLightMode = !this.isLightMode;
     if (this.isLightMode) {
-      this.scene.background.set(0xf1f5f9);
+      this.scene.background.set(0xf4f8f1);
       this.grid.material.color.set(0x94a3b8);
     } else {
       this.scene.background.set(0x090d16);

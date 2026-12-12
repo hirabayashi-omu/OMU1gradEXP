@@ -693,7 +693,7 @@
       width: 100%;
       border-radius: 10px;
       overflow: hidden;
-      background: #090d12;
+      background: #f4f8f1;
       border: 1px solid var(--border);
       position: relative;
     }
@@ -3940,7 +3940,7 @@
 
       drawBackgroundGrid(ctx) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(38, 50, 65, 0.25)';
+        ctx.strokeStyle = 'rgba(90, 159, 77, 0.14)';
         ctx.lineWidth = 1;
         const step = 30;
         ctx.beginPath();
@@ -3954,7 +3954,7 @@
         }
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(69, 169, 157, 0.4)';
+        ctx.strokeStyle = 'rgba(90, 159, 77, 0.35)';
         ctx.strokeRect(10, 10, this.width - 20, this.height - 20);
         ctx.restore();
       }
@@ -3979,7 +3979,7 @@
         ctx.stroke();
 
         // 2. ガス流チューブ (ゴールド半透明: O2ブレンダー(x=875, y=138)から人工肺ポート(x=812, y=138)へ、そして下部排気へ)
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.2)';
+        ctx.strokeStyle = 'rgba(202, 138, 4, 0.25)';
         ctx.lineWidth = 10;
         ctx.beginPath();
         ctx.moveTo(875, 138);
@@ -3987,7 +3987,7 @@
         ctx.lineTo(812, 445);
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(234, 179, 8, 0.5)';
+        ctx.strokeStyle = 'rgba(180, 83, 9, 0.65)';
         ctx.lineWidth = 4;
         ctx.stroke();
 
@@ -3995,7 +3995,7 @@
         const pulseTubing = this.isPulsatile ? Math.sin((this.time % (60 / this.heartRate)) * 10) * 0.8 : 0;
         const tubeWidth = 14 + pulseTubing;
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.strokeStyle = 'rgba(26, 33, 24, 0.14)';
         ctx.lineWidth = tubeWidth + 6;
         this.traceBloodCircuit(ctx);
         ctx.stroke();
@@ -4061,26 +4061,26 @@
       drawPatientLoop(ctx) {
         ctx.save();
         const x = 200, y = 24, w = 450, h = 52;
-        ctx.fillStyle = 'rgba(23, 31, 40, 0.85)';
-        ctx.strokeStyle = 'rgba(69, 169, 157, 0.5)';
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
+        ctx.strokeStyle = 'rgba(90, 159, 77, 0.55)';
         ctx.lineWidth = 1.5;
         this.drawRoundedRect(ctx, x, y, w, h, 8);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#dce6f0';
+        ctx.fillStyle = '#1a2118';
         ctx.font = 'bold 12px -apple-system, sans-serif';
         ctx.fillText('患者全身循環・毛細血管網 (Patient Systemic Circulation)', x + 16, y + 22);
 
         ctx.font = '10.5px monospace';
-        ctx.fillStyle = '#8494a5';
+        ctx.fillStyle = '#4a5748';
         ctx.fillText('全身組織でO₂代謝・CO₂産生 ── 右心房・大静脈から脱血', x + 16, y + 40);
 
-        ctx.fillStyle = '#e25555';
+        ctx.fillStyle = '#dc2626';
         ctx.font = '11px sans-serif';
         ctx.fillText('大動脈送血 →', x + w + 10, y + 32);
 
-        ctx.fillStyle = '#7a96b3';
+        ctx.fillStyle = '#4a5748';
         ctx.fillText('← 大静脈脱血', 35, 42);
         ctx.restore();
       }
@@ -4089,15 +4089,15 @@
         ctx.save();
         // 人工肺の右上、血流とは完全に独立したガス供給ユニットエリア
         const x = 875, y = 108, w = 95, h = 56;
-        ctx.fillStyle = '#141c24';
-        ctx.strokeStyle = '#facc15';
+        ctx.fillStyle = '#fffdf6';
+        ctx.strokeStyle = '#d97706';
         ctx.lineWidth = 1.5;
         this.drawRoundedRect(ctx, x, y, w, h, 8);
         ctx.fill();
         ctx.stroke();
 
         // 医療配管インレット (O2 / Air)
-        ctx.strokeStyle = '#57687a';
+        ctx.strokeStyle = '#6b7a68';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(x + 24, y);
@@ -4106,20 +4106,20 @@
         ctx.lineTo(x + 65, y - 8);
         ctx.stroke();
 
-        ctx.fillStyle = '#8494a5';
+        ctx.fillStyle = '#4a5748';
         ctx.font = '8px monospace';
         ctx.fillText('O₂', x + 20, y - 10);
         ctx.fillText('Air', x + 60, y - 10);
 
-        ctx.fillStyle = '#facc15';
+        ctx.fillStyle = '#b45309';
         ctx.font = 'bold 10.5px sans-serif';
         ctx.fillText('O₂ブレンダー', x + 14, y + 18);
 
-        ctx.fillStyle = '#dce6f0';
+        ctx.fillStyle = '#1a2118';
         ctx.font = '9.5px monospace';
         ctx.fillText(`${this.gasFlow.toFixed(1)} L/min`, x + 18, y + 33);
 
-        ctx.fillStyle = '#8494a5';
+        ctx.fillStyle = '#4a5748';
         ctx.font = '8.5px sans-serif';
         ctx.fillText('Sweep Gas', x + 18, y + 47);
         ctx.restore();
@@ -4129,8 +4129,8 @@
         ctx.save();
         const x = 55, y = 145, w = 130, h = 185;
 
-        ctx.fillStyle = 'rgba(19, 26, 34, 0.8)';
-        ctx.strokeStyle = '#324357';
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
+        ctx.strokeStyle = '#5a9f4d';
         ctx.lineWidth = 1.8;
         this.drawRoundedRect(ctx, x, y, w, h, 12);
         ctx.fill();
@@ -4145,20 +4145,20 @@
         this.drawRoundedRect(ctx, x, y, w, h, 12);
         ctx.fill();
 
-        ctx.fillStyle = 'rgba(40, 52, 68, 0.9)';
+        ctx.fillStyle = '#eef4ea';
         ctx.fillRect(x + 15, y + 15, w - 30, 28);
-        ctx.strokeStyle = '#57687a';
+        ctx.strokeStyle = 'rgba(90, 159, 77, 0.45)';
         ctx.lineWidth = 1;
         ctx.strokeRect(x + 15, y + 15, w - 30, 28);
 
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.strokeStyle = 'rgba(90, 159, 77, 0.25)';
         for (let lx = x + 20; lx < x + w - 20; lx += 6) {
           ctx.beginPath();
           ctx.moveTo(lx, y + 15);
           ctx.lineTo(lx, y + 43);
           ctx.stroke();
         }
-        ctx.fillStyle = '#8494a5';
+        ctx.fillStyle = '#4a5748';
         ctx.font = '10px sans-serif';
         ctx.fillText('脱泡・吸引フィルター', x + 22, y + 33);
 
@@ -4211,11 +4211,11 @@
           ctx.fillText(scales[i], x + 24, sy + 3);
         }
 
-        ctx.fillStyle = '#dce6f0';
+        ctx.fillStyle = '#1a2118';
         ctx.font = 'bold 12px sans-serif';
         ctx.fillText('静脈血貯槽', x + 35, y + h + 18);
         ctx.font = '10px monospace';
-        ctx.fillStyle = '#8494a5';
+        ctx.fillStyle = '#4a5748';
         ctx.fillText('Venous Reservoir', x + 22, y + h + 31);
         ctx.restore();
       }
@@ -4316,16 +4316,16 @@
           ctx.fill();
           ctx.shadowBlur = 0;
 
-          ctx.fillStyle = '#8494a5';
+          ctx.fillStyle = '#1a2118';
           ctx.font = '9px monospace';
           ctx.fillText('PULSE', cx - R + 3, cy - R + 8);
         }
 
-        ctx.fillStyle = '#dce6f0';
+        ctx.fillStyle = '#1a2118';
         ctx.font = 'bold 12px sans-serif';
         ctx.fillText('血液ポンプ (ローラー式)', cx - 60, cy + R + 30);
         ctx.font = '10px monospace';
-        ctx.fillStyle = '#8494a5';
+        ctx.fillStyle = '#4a5748';
         ctx.fillText(this.isPulsatile ? 'Pulsatile Roller Pump' : 'Continuous Roller Pump', cx - 65, cy + R + 43);
         ctx.restore();
       }
@@ -4370,11 +4370,11 @@
         ctx.font = 'bold 11px monospace';
         ctx.fillText(`Tw: ${this.waterTemp.toFixed(1)}℃`, x + 24, y + h - 20);
 
-        ctx.fillStyle = '#dce6f0';
+        ctx.fillStyle = '#1a2118';
         ctx.font = 'bold 12px sans-serif';
         ctx.fillText('熱交換器', x + 38, y - 10);
         ctx.font = '10px monospace';
-        ctx.fillStyle = '#8494a5';
+        ctx.fillStyle = '#4a5748';
         ctx.fillText('Heat Exchanger', x + 23, y + h + 18);
         ctx.restore();
       }
@@ -4383,8 +4383,8 @@
         ctx.save();
         const x = 500, y = 430, w = 125, h = 65;
 
-        ctx.fillStyle = '#141c24';
-        ctx.strokeStyle = '#38bdf8';
+        ctx.fillStyle = '#fffdf6';
+        ctx.strokeStyle = '#0284c7';
         ctx.lineWidth = 1.4;
         this.drawRoundedRect(ctx, x, y, w, h, 8);
         ctx.fill();
@@ -4394,7 +4394,7 @@
         ctx.save();
         ctx.translate(x + 30, y + 32);
         ctx.rotate(fanAngle);
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+        ctx.strokeStyle = 'rgba(2, 132, 199, 0.8)';
         ctx.lineWidth = 2.5;
         for (let a = 0; a < Math.PI * 2; a += Math.PI / 2) {
           ctx.beginPath();
@@ -4404,10 +4404,10 @@
         }
         ctx.restore();
 
-        ctx.fillStyle = '#dce6f0';
+        ctx.fillStyle = '#1a2118';
         ctx.font = 'bold 11px sans-serif';
         ctx.fillText('冷温水器 (HCU)', x + 50, y + 26);
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#0284c7';
         ctx.font = '10px monospace';
         ctx.fillText('Water Circulator', x + 50, y + 42);
         ctx.restore();
@@ -4469,11 +4469,11 @@
         ctx.fill();
 
         // ガスポートの注記（右側）
-        ctx.fillStyle = '#facc15';
+        ctx.fillStyle = '#b45309';
         ctx.font = 'bold 9.5px monospace';
         ctx.fillText('O₂ IN', x + w - 46, y - 4);
 
-        ctx.fillStyle = '#d1a24a';
+        ctx.fillStyle = '#b45309';
         ctx.fillText('CO₂ OUT', x + w - 50, y + h + 14);
 
         // 人工肺のタイトルとサブタイトル（左側に寄せてガス流と重ならない）
@@ -4504,8 +4504,8 @@
         ctx.save();
         const x = 910, y = 205, w = 75, h = 115;
 
-        ctx.fillStyle = 'rgba(23, 31, 40, 0.85)';
-        ctx.strokeStyle = '#dce6f0';
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
+        ctx.strokeStyle = '#5a9f4d';
         ctx.lineWidth = 1.5;
         this.drawRoundedRect(ctx, x, y, w, h, 10);
         ctx.fill();
@@ -4530,11 +4530,11 @@
         ctx.lineTo(x + w / 2, y - 12);
         ctx.stroke();
 
-        ctx.fillStyle = '#dce6f0';
+        ctx.fillStyle = '#1a2118';
         ctx.font = 'bold 11px sans-serif';
         ctx.fillText('動脈フィルター', x - 2, y + h + 18);
         ctx.font = '9px monospace';
-        ctx.fillStyle = '#8494a5';
+        ctx.fillStyle = '#4a5748';
         ctx.fillText('40μm Filter', x + 5, y + h + 30);
         ctx.restore();
       }
@@ -4582,10 +4582,10 @@
         ctx.save();
         for (const p of this.gasParticles) {
           const pt = this.getGasPathPoint(p.progress);
-          const color = pt.isCO2 < 0.5 ? '#facc15' : '#2dd4bf';
+          const color = pt.isCO2 < 0.5 ? '#d97706' : '#0d9488';
           ctx.fillStyle = color;
           ctx.shadowColor = color;
-          ctx.shadowBlur = 5;
+          ctx.shadowBlur = 3;
 
           ctx.beginPath();
           ctx.arc(pt.x + p.offset, pt.y, p.size, 0, Math.PI * 2);
@@ -4674,7 +4674,7 @@
         if (!target) return;
 
         ctx.save();
-        ctx.strokeStyle = target === this.selectedComponent ? 'rgba(69, 169, 157, 0.9)' : 'rgba(255, 255, 255, 0.4)';
+        ctx.strokeStyle = target === this.selectedComponent ? 'rgba(90, 159, 77, 0.95)' : 'rgba(26, 33, 24, 0.45)';
         ctx.lineWidth = target === this.selectedComponent ? 2.5 : 1.5;
         ctx.setLineDash([6, 4]);
         this.drawRoundedRect(ctx, target.x - 4, target.y - 4, target.w + 8, target.h + 8, 12);

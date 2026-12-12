@@ -952,7 +952,8 @@ class LaundryDrumSimulation {
   render() {
     const ctx = this.ctx;
     ctx.save();
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.fillStyle = '#f4f8f1';
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     
     // Outer Bezel
     this.renderWasherHousing(ctx);
@@ -967,12 +968,12 @@ class LaundryDrumSimulation {
     ctx.beginPath();
     ctx.arc(0, 0, R_pix, 0, 2 * Math.PI);
     const drumGrad = ctx.createRadialGradient(0, 0, R_pix * 0.2, 0, 0, R_pix);
-    drumGrad.addColorStop(0, '#0c1322');
-    drumGrad.addColorStop(0.75, '#111827');
-    drumGrad.addColorStop(1, '#1e293b');
+    drumGrad.addColorStop(0, '#dbe4dc');
+    drumGrad.addColorStop(0.75, '#c7d4ca');
+    drumGrad.addColorStop(1, '#aebfb2');
     ctx.fillStyle = drumGrad;
     ctx.fill();
-    ctx.strokeStyle = '#475569';
+    ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 4;
     ctx.stroke();
     
@@ -995,19 +996,19 @@ class LaundryDrumSimulation {
         // Embossed 3D Dimple: highlight on top, shadow on bottom
         ctx.beginPath();
         ctx.arc(dx, dy, ring.size, 0, 2 * Math.PI);
-        ctx.fillStyle = '#1e293b';
+        ctx.fillStyle = '#94a3b8';
         ctx.fill();
         
         // Specular highlight on dimple crown (stainless reflection)
         ctx.beginPath();
         ctx.arc(dx - 0.7, dy - 0.7, ring.size * 0.55, 0, 2 * Math.PI);
-        ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
         ctx.fill();
         
         // Deeper drain micro-hole at dimple center
         ctx.beginPath();
         ctx.arc(dx, dy, ring.size * 0.35, 0, 2 * Math.PI);
-        ctx.fillStyle = '#050811';
+        ctx.fillStyle = '#475569';
         ctx.fill();
       }
     }
@@ -1106,8 +1107,8 @@ class LaundryDrumSimulation {
   renderHud(ctx) {
     const pad = 12 * window.devicePixelRatio;
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.92)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.35)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(pad, pad, 280 * window.devicePixelRatio, 72 * window.devicePixelRatio, 6 * window.devicePixelRatio);
@@ -1115,20 +1116,20 @@ class LaundryDrumSimulation {
     ctx.stroke();
     
     ctx.font = `bold ${11 * window.devicePixelRatio}px Inter, sans-serif`;
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#3a833d';
     ctx.fillText('大判綿布ほぐし度 (Untangling)', pad + 10 * window.devicePixelRatio, pad + 18 * window.devicePixelRatio);
     
     const pct = Math.round(this.effectiveAreaRatio * 100);
     ctx.font = `bold ${16 * window.devicePixelRatio}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = pct > 65 ? '#34d399' : pct > 40 ? '#f59e0b' : '#ef4444';
+    ctx.fillStyle = pct > 65 ? '#059669' : pct > 40 ? '#d97706' : '#dc2626';
     ctx.fillText(`${pct} %`, pad + 10 * window.devicePixelRatio, pad + 38 * window.devicePixelRatio);
     
     ctx.font = `${10 * window.devicePixelRatio}px Inter, sans-serif`;
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText(`有効乾燥面積: ${this.effectiveArea.toFixed(2)} m² (全展開: 1.20m²)`, pad + 10 * window.devicePixelRatio, pad + 52 * window.devicePixelRatio);
     
     ctx.font = `italic ${9 * window.devicePixelRatio}px Inter, sans-serif`;
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText(`挙動: ${this.clothSheet.currentStateText}`, pad + 10 * window.devicePixelRatio, pad + 65 * window.devicePixelRatio);
     
     ctx.restore();
@@ -1141,7 +1142,7 @@ class LaundryDrumSimulation {
     
     ctx.beginPath();
     ctx.arc(cx, cy, R_outer, 0, 2 * Math.PI);
-    ctx.strokeStyle = 'rgba(30, 41, 59, 0.95)';
+    ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 14;
     ctx.stroke();
     

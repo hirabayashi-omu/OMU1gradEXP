@@ -23,12 +23,12 @@ class ParticleRenderer {
 
     // マテリアル
     this.material = new THREE.PointsMaterial({
-      size: 0.14,
+      size: 0.13,
       map: particleTexture,
       vertexColors: true,
       transparent: true,
-      opacity: 0.75,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.85,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       sizeAttenuation: true
     });

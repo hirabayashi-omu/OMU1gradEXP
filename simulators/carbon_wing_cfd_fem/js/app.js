@@ -318,8 +318,8 @@ function renderCFDCanvas(result) {
 
   // 背景グラデーション
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#060d1a');
-  bg.addColorStop(1, '#0a1624');
+  bg.addColorStop(0, '#f4f8f1');
+  bg.addColorStop(1, '#eef4ea');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -340,8 +340,8 @@ function renderCFDCanvas(result) {
     if (particleSystem) { particleSystem.stop(); particleSystem = null; }
     Renderer.drawVelocityContour(ctx, velocityField, ox, oy, W, H, result.params.Vinf, chord);
     Renderer.drawAirfoil(ctx, result.airfoilData, ox, oy, scaleX, scaleY, {
-      fillColor: 'rgba(5,12,25,0.85)',
-      strokeColor: '#60b4ff',
+      fillColor: 'rgba(30,41,59,0.88)',
+      strokeColor: '#0284c7',
       lineWidth: 2.0,
     });
     Renderer.drawColorBar(ctx, W - 36, H * 0.12, 14, H * 0.65,
@@ -357,8 +357,8 @@ function renderCFDCanvas(result) {
 
     Renderer.drawVelocityVectors(ctx, velocityField, ox, oy, W, H, result.params.Vinf, chord);
     Renderer.drawAirfoil(ctx, result.airfoilData, ox, oy, scaleX, scaleY, {
-      fillColor: 'rgba(10,24,45,0.92)',
-      strokeColor: '#60b4ff',
+      fillColor: 'rgba(30,41,59,0.92)',
+      strokeColor: '#0284c7',
       lineWidth: 2.0,
     });
     Renderer.drawColorBar(ctx, W - 36, H * 0.12, 14, H * 0.65,
@@ -370,8 +370,8 @@ function renderCFDCanvas(result) {
     Renderer.drawPressureFieldContour(ctx, velocityField, ox, oy, W, H, result.params.Vinf, chord);
     Renderer.drawPressureContour(ctx, result.airfoilData, cpUpper, cpLower, ox, oy, scaleX, scaleY);
     Renderer.drawAirfoil(ctx, result.airfoilData, ox, oy, scaleX, scaleY, {
-      fillColor: 'rgba(12,30,55,0.85)',
-      strokeColor: '#ffffff',
+      fillColor: 'rgba(30,41,59,0.88)',
+      strokeColor: '#1a2118',
       lineWidth: 2.0,
     });
     Renderer.drawColorBar(ctx, W - 36, H * 0.12, 14, H * 0.65,
@@ -381,8 +381,8 @@ function renderCFDCanvas(result) {
   else {
     Renderer.drawPressureContour(ctx, result.airfoilData, cpUpper, cpLower, ox, oy, scaleX, scaleY);
     Renderer.drawAirfoil(ctx, result.airfoilData, ox, oy, scaleX, scaleY, {
-      fillColor: 'rgba(12,30,55,0.92)',
-      strokeColor: '#60b4ff',
+      fillColor: 'rgba(30,41,59,0.92)',
+      strokeColor: '#0284c7',
       lineWidth: 1.8,
     });
     Renderer.drawColorBar(ctx, W - 36, H * 0.12, 14, H * 0.65,
@@ -420,7 +420,7 @@ function renderCFDCanvas(result) {
 
   // 迎角・ピッチ角・KPI表示
   ctx.save();
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fillStyle = '#1a2118';
   ctx.font = 'bold 13px Inter, sans-serif';
   const thetaDeg = (result.params.thetaDeg || result.params.alphaDeg).toFixed(1);
   const gammaDeg = (result.params.gammaDeg || 0).toFixed(1);
@@ -429,7 +429,7 @@ function renderCFDCanvas(result) {
   ctx.fillText(`ピッチ角 θ = ${thetaDeg}°`, ox + 240, H - 14);
   ctx.fillText(`Cl = ${result.cfd.clFinal.toFixed(3)}`, ox + 370, H - 14);
   if (isStalled) {
-    ctx.fillStyle = '#ff4444';
+    ctx.fillStyle = '#dc2626';
     ctx.fillText('⚠ 失速 (STALL)', ox + 460, H - 14);
   }
   ctx.restore();
@@ -462,8 +462,8 @@ function startParticleAnimation(result, canvas, ctx, isStalled) {
 
     // 再描画
     const bg = ctx2.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#060d1a');
-    bg.addColorStop(1, '#0a1624');
+    bg.addColorStop(0, '#f4f8f1');
+    bg.addColorStop(1, '#eef4ea');
     ctx2.fillStyle = bg;
     ctx2.fillRect(0, 0, W, H);
 
@@ -473,7 +473,7 @@ function startParticleAnimation(result, canvas, ctx, isStalled) {
     Renderer.drawPressureContour(ctx2, r.airfoilData, r.cfd.cpUpper, r.cfd.cpLower, ox, oy, scaleX, scaleY);
     particleSystem.draw(ctx2, r.cfd.stallFactor < 0.7);
     Renderer.drawAirfoil(ctx2, r.airfoilData, ox, oy, scaleX, scaleY, {
-      fillColor: 'rgba(12,30,55,0.95)', strokeColor: '#60b4ff', lineWidth: 1.8,
+      fillColor: 'rgba(30,41,59,0.92)', strokeColor: '#0284c7', lineWidth: 1.8,
     });
     Renderer.drawColorBar(ctx2, W - 36, H * 0.12, 14, H * 0.65, -3.0, 1.0, 'Cp', 'pressure');
 
@@ -496,13 +496,13 @@ function startParticleAnimation(result, canvas, ctx, isStalled) {
     }
 
     ctx2.save();
-    ctx2.fillStyle = 'rgba(255,255,255,0.65)';
+    ctx2.fillStyle = '#1a2118';
     ctx2.font = 'bold 13px Inter, sans-serif';
     ctx2.fillText(`α = ${r.params.alphaDeg.toFixed(1)}°`, ox, H - 14);
     ctx2.fillText(`Cl = ${r.cfd.clFinal.toFixed(3)}`, ox + 90, H - 14);
     ctx2.fillText(`Cd = ${r.cfd.cdForm.toFixed(4)}`, ox + 200, H - 14);
     if (r.cfd.stallFactor < 0.7) {
-      ctx2.fillStyle = '#ff4466';
+      ctx2.fillStyle = '#dc2626';
       ctx2.font = 'bold 14px Inter';
       ctx2.fillText('⚠ 失速 (STALL DETECTED)', ox + 340, H - 14);
     }
@@ -521,8 +521,8 @@ function renderFEMCanvas(result) {
   ctx.clearRect(0, 0, W, H);
 
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#06100a');
-  bg.addColorStop(1, '#0a1810');
+  bg.addColorStop(0, '#f4f8f1');
+  bg.addColorStop(1, '#eef4ea');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
@@ -538,7 +538,7 @@ function renderFEMCanvas(result) {
 
   // グリッド線
   ctx.save();
-  ctx.strokeStyle = 'rgba(80,200,120,0.08)';
+  ctx.strokeStyle = 'rgba(90,159,77,0.14)';
   ctx.lineWidth = 1;
   for (let gg = 0; gg <= 5; gg++) {
     ctx.beginPath();
@@ -557,15 +557,16 @@ function renderFEMCanvas(result) {
     Renderer.drawDisplacementVectors(ctx, fem, spanOx, spanOy, spanPx, ampFactor);
     // ラベル（ベクトルモード: 見切れ・ボタン被りを完全防止）
     ctx.save();
-    ctx.fillStyle = 'rgba(150,255,180,0.85)';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 12px Inter, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(`変位ベクトル図 (変形倍率 ×${ampFactor})`, spanOx, 26);
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('翼根 (固定端)', spanOx - 2, spanOy + 18);
     ctx.fillText('翼端 (自由端)', spanOx + spanPx - 55, spanOy + 18);
     
     // 翼端たわみ（ボタンと被らないよう中央に配置）
-    ctx.fillStyle = '#ffcc44';
+    ctx.fillStyle = '#b45309';
     ctx.font = 'bold 13px Inter';
     ctx.textAlign = 'left';
     ctx.fillText(`翼端たわみ: ${(fem.tipDeflection * 100).toFixed(1)} cm`, spanOx + spanPx * 0.40, 26);
@@ -574,16 +575,17 @@ function renderFEMCanvas(result) {
     Renderer.drawBeamDeformation(ctx, fem, spanOx, spanOy, spanPx, ampFactor);
     // ラベル（コンターモード）
     ctx.save();
-    ctx.fillStyle = 'rgba(150,255,180,0.85)';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 12px Inter, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(`スパン方向変形図 (変形倍率 ×${ampFactor})`, spanOx, 26);
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('翼根 (固定端)', spanOx - 2, spanOy + 18);
     ctx.fillText('翼端 (自由端)', spanOx + spanPx - 55, spanOy + 18);
 
     // 翼端たわみ（ボタンと被らないよう中央に配置）
     const defl = (fem.tipDeflection * 100).toFixed(1);
-    ctx.fillStyle = '#ffcc44';
+    ctx.fillStyle = '#b45309';
     ctx.font = 'bold 13px Inter';
     ctx.textAlign = 'left';
     ctx.fillText(`翼端たわみ: ${defl} cm`, spanOx + spanPx * 0.40, 26);
@@ -599,7 +601,7 @@ function renderFEMCanvas(result) {
   Renderer.drawSectionStress(ctx, airfoilData, fem.maxStress, fem.maxStress * 1.2, ox2, oy2, scaleX2, scaleY2);
   Renderer.drawAirfoil(ctx, airfoilData, ox2, oy2, scaleX2, scaleY2, {
     fillColor: 'transparent',
-    strokeColor: 'rgba(100,255,150,0.6)',
+    strokeColor: '#3a833d',
     lineWidth: 1.5,
   });
 
@@ -609,7 +611,7 @@ function renderFEMCanvas(result) {
 
   // 安全率 & 材料特性テキスト（動的サイズ計算で文字ずれゼロ）
   ctx.save();
-  const sfColor = fem.minSF < 1.0 ? '#ff3344' : fem.minSF < 1.5 ? '#ffaa22' : '#44ff88';
+  const sfColor = fem.minSF < 1.0 ? '#dc2626' : fem.minSF < 1.5 ? '#d97706' : '#059669';
   ctx.fillStyle = sfColor;
   ctx.font = `bold 13.5px Inter, sans-serif`;
   ctx.textAlign = 'left';
@@ -625,15 +627,15 @@ function renderFEMCanvas(result) {
   ctx.font = 'bold 11px Inter, sans-serif';
   const badgeW = ctx.measureText(badgeText).width + 20;
   const badgeY = oy2 + H * 0.12 + 10;
-  ctx.fillStyle = 'rgba(8, 24, 20, 0.92)';
+  ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
   ctx.beginPath();
   ctx.roundRect(ox2, badgeY, badgeW, 22, 4);
   ctx.fill();
-  ctx.strokeStyle = matObj?.color || '#28e68a';
+  ctx.strokeStyle = '#5a9f4d';
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  ctx.fillStyle = matObj?.color || '#28e68a';
+  ctx.fillStyle = '#1a2118';
   ctx.fillText(badgeText, ox2 + 10, badgeY + 15);
 
   ctx.restore();

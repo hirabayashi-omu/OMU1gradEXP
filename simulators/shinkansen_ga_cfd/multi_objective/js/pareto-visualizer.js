@@ -245,7 +245,7 @@ export class MultiObjectiveVisualizer {
         const H = canvas.height;
 
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = '#0b1120';
+        ctx.fillStyle = '#fffdf6';
         ctx.fillRect(0, 0, W, H);
 
         const padL = 44;
@@ -281,7 +281,7 @@ export class MultiObjectiveVisualizer {
             ctx.lineTo(offsetX + plotW, offsetY + plotH);
             ctx.stroke();
 
-            ctx.fillStyle = '#94a3b8';
+            ctx.fillStyle = '#4a5748';
             ctx.font = '12px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('N700系 CAD基準形状ロード済（「NSGA-II 多目的最適化開始」またはパレート解クリックでCFD表示）', W / 2, offsetY - 10);
@@ -417,7 +417,7 @@ export class MultiObjectiveVisualizer {
         ctx.fillText('基準最前列客席 (65席)', winPxX + 4, offsetY + 12);
         ctx.restore();
 
-        ctx.strokeStyle = '#94a3b8';
+        ctx.strokeStyle = '#475569';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(offsetX, offsetY);
@@ -426,7 +426,7 @@ export class MultiObjectiveVisualizer {
         ctx.lineTo(offsetX + plotW, offsetY + plotH);
         ctx.stroke();
 
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#1a2118';
         ctx.font = '11px monospace';
         ctx.textAlign = 'left';
         ctx.fillText(`トンネル天井壁 (移動壁 u = U∞, H = ${tunnelHeight.toFixed(1)}m)`, offsetX + 4, offsetY - 8);
@@ -444,7 +444,7 @@ export class MultiObjectiveVisualizer {
         ctx.strokeStyle = '#475569';
         ctx.lineWidth = 1;
         ctx.strokeRect(barX, barY, barW, barH);
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#4a5748';
         ctx.font = '10px monospace';
         ctx.textAlign = 'right';
         const unitLabel = mode === 'cp' ? 'Cp' : mode === 'vort' ? 'ω*' : '|u|/U∞';
@@ -456,7 +456,7 @@ export class MultiObjectiveVisualizer {
         ctx.beginPath();
         ctx.rect(offsetX, offsetY, plotW, plotH);
         ctx.clip();
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.85)';
         ctx.lineWidth = 0.9;
 
         ctx.beginPath();

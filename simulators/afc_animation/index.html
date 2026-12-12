@@ -457,7 +457,7 @@ function drawMeshCtx(c, x, y, w, h, color) {
       const r = this.size + Math.sin(this.pulse + this.age*0.08)*1.5;
       if (this.type === 'vacancy') {
         ctx.globalAlpha = this.alpha;
-        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.strokeStyle = 'rgba(26,33,24,0.45)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([3, 3]);
         ctx.beginPath(); ctx.arc(this.x, this.y, r, 0, Math.PI*2); ctx.stroke();
@@ -492,7 +492,7 @@ function drawMeshCtx(c, x, y, w, h, color) {
   function drawDockedParticle(type, x, y, size) {
     const c = COL[type];
     ctx.beginPath(); ctx.arc(x,y,size,0,Math.PI*2); ctx.fillStyle=c; ctx.fill();
-    ctx.strokeStyle='#fff'; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.strokeStyle='#1a2118'; ctx.lineWidth=1.5; ctx.stroke();
     if (size > 6) {
       ctx.fillStyle='#000'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.font=`bold ${size*0.8}px sans-serif`;
@@ -764,11 +764,11 @@ function drawMeshCtx(c, x, y, w, h, color) {
       ctx.fillText('H₂',x,y);
     }
     if(window.sharedGas.h2 > h2Cols*3){
-      ctx.globalAlpha=0.9; ctx.fillStyle='rgba(251,146,60,0.9)';
+      ctx.globalAlpha=0.95; ctx.fillStyle='#c2410c';
       ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(`+${window.sharedGas.h2-h2Cols*3}`, (ANODE_L+ANOWALL_L)/2, topY+sp*3+4);
     }
-    ctx.globalAlpha=0.8; ctx.fillStyle=COL.h2;
+    ctx.globalAlpha=0.95; ctx.fillStyle='#c2410c';
     ctx.font='bold 10px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='top';
     ctx.fillText(`H₂ × ${window.sharedGas.h2}`, ANODE_L+4, TOP-16);
 
@@ -790,18 +790,18 @@ function drawMeshCtx(c, x, y, w, h, color) {
       ctx.fillText('O₂',x,y);
     }
     if(window.sharedGas.o2 > o2Cols*3){
-      ctx.globalAlpha=0.9; ctx.fillStyle='rgba(74,222,128,0.9)';
+      ctx.globalAlpha=0.95; ctx.fillStyle='#15803d';
       ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(`+${window.sharedGas.o2-o2Cols*3}`, (CATWALL_R+CATH_R)/2, topY+sp*3+4);
     }
-    ctx.globalAlpha=0.8; ctx.fillStyle=COL.o2;
+    ctx.globalAlpha=0.95; ctx.fillStyle='#15803d';
     ctx.font='bold 10px sans-serif'; ctx.textAlign='right'; ctx.textBaseline='top';
     ctx.fillText(`O₂ × ${window.sharedGas.o2}`, CATH_R-4, TOP-16);
     ctx.restore();
   }
 
   function drawSystem() {
-    ctx.fillStyle='#0d1425'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#f4f8f1'; ctx.fillRect(0,0,W,H);
 
     let gA=ctx.createLinearGradient(ANODE_L,0,ANOWALL_L,0);
     gA.addColorStop(0,'rgba(248,113,113,0.06)');gA.addColorStop(1,'rgba(248,113,113,0.18)');
@@ -832,29 +832,29 @@ function drawMeshCtx(c, x, y, w, h, color) {
 
     const nA=(ANOWALL_L+ANOWALL_R)/2, nC=(CATWALL_L+CATWALL_R)/2;
     ctx.save();
-    ctx.strokeStyle='rgba(250,204,21,0.4)';ctx.lineWidth=2.5;
+    ctx.strokeStyle='rgba(202,138,4,0.55)';ctx.lineWidth=2.5;
     ctx.beginPath();ctx.moveTo(nA,TOP);ctx.lineTo(nA,WIRE_Y);ctx.lineTo(nC,WIRE_Y);ctx.lineTo(nC,TOP);ctx.stroke();
     const mX=W/2;
-    ctx.strokeStyle='#facc15';ctx.lineWidth=2;
+    ctx.strokeStyle='#ca8a04';ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(mX-45,WIRE_Y);
     for(let i=0;i<7;i++) ctx.lineTo(mX-35+i*12,WIRE_Y-(i%2===0?10:-10));
     ctx.lineTo(mX+45,WIRE_Y);ctx.stroke();
     ctx.restore();
 
-    ctx.font='11px sans-serif';ctx.fillStyle='rgba(250,204,21,0.8)';ctx.textAlign='center';
+    ctx.font='11px sans-serif';ctx.fillStyle='#a16207';ctx.textAlign='center';
     ctx.fillText('外部回路（モーターなど）',W/2,WIRE_Y+28);
-    ctx.font='bold 15px sans-serif';ctx.fillStyle='#f87171';ctx.fillText('負極（アノード）',nA,TOP-18);
-    ctx.font='bold 15px sans-serif';ctx.fillStyle='#60a5fa';ctx.fillText('正極（カソード）',nC,TOP-18);
+    ctx.font='bold 15px sans-serif';ctx.fillStyle='#dc2626';ctx.fillText('負極（アノード）',nA,TOP-18);
+    ctx.font='bold 15px sans-serif';ctx.fillStyle='#2563eb';ctx.fillText('正極（カソード）',nC,TOP-18);
     let elecText = '電解質';
     if (currentFCType === 'AFC') elecText = '電解液（KOH水溶液）';
     else if (currentFCType === 'PEFC') elecText = '電解質（高分子隔膜）';
     else if (currentFCType === 'SOFC') elecText = '電解質（固体酸化物）';
     else if (currentFCType === 'MCFC') elecText = '電解質（溶融炭酸塩）';
-    ctx.font='bold 14px sans-serif';ctx.fillStyle='#34d399';ctx.fillText(elecText,W/2,TOP-18);
+    ctx.font='bold 14px sans-serif';ctx.fillStyle='#059669';ctx.fillText(elecText,W/2,TOP-18);
 
     if (currentFCType === 'MCFC') {
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.strokeStyle = 'rgba(26,33,24,0.45)';
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 5]);
       ctx.lineDashOffset = -(t * 2.0 * speed) % 20;
@@ -865,10 +865,10 @@ function drawMeshCtx(c, x, y, w, h, color) {
       ctx.lineTo(nC + 30, TOP - 5);
       ctx.stroke();
       // Arrow heads
-      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.fillStyle = 'rgba(26,33,24,0.45)';
       ctx.beginPath(); ctx.moveTo(nC+30, TOP-5); ctx.lineTo(nC+25, TOP-12); ctx.lineTo(nC+35, TOP-12); ctx.fill();
       
-      ctx.font = '11px sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.textAlign = 'center';
+      ctx.font = '11px sans-serif'; ctx.fillStyle = '#4a5748'; ctx.textAlign = 'center';
       ctx.fillText('CO₂ 循環ライン', W / 2, TOP - 52);
       ctx.restore();
     }
@@ -914,17 +914,17 @@ function drawMeshCtx(c, x, y, w, h, color) {
     speed = Math.max(0.0, targetSpeed);
 
     ctx.font='12px "JetBrains Mono",monospace';ctx.textAlign='center';
-    ctx.fillStyle='#fca5a5';ctx.fillText(`反応抵抗: ${rAnode.toFixed(0)} Ω`,nA,TOP-42);
-    ctx.fillStyle='#93c5fd';ctx.fillText(`反応抵抗: ${rCathode.toFixed(0)} Ω`,nC,TOP-42);
-    ctx.fillStyle='#6ee7b7';ctx.fillText(`拡散抵抗: ${rIon.toFixed(0)} Ω`,W/2,TOP-42);
+    ctx.fillStyle='#dc2626';ctx.fillText(`反応抵抗: ${rAnode.toFixed(0)} Ω`,nA,TOP-42);
+    ctx.fillStyle='#2563eb';ctx.fillText(`反応抵抗: ${rCathode.toFixed(0)} Ω`,nC,TOP-42);
+    ctx.fillStyle='#059669';ctx.fillText(`拡散抵抗: ${rIon.toFixed(0)} Ω`,W/2,TOP-42);
 
     ctx.save();
-    ctx.fillStyle='rgba(10,15,30,0.9)';ctx.strokeStyle='#67e8f9';ctx.lineWidth=1.5;
+    ctx.fillStyle='rgba(255,253,246,0.95)';ctx.strokeStyle='#5a9f4d';ctx.lineWidth=1.5;
     const pW=340,pH=58,pX=W/2-170,pY=WIRE_Y-pH-16;
     drawRoundRectCtx(ctx,pX,pY,pW,pH,6);ctx.fill();ctx.stroke();
-    ctx.font='12px "JetBrains Mono",monospace';ctx.fillStyle='rgba(255,255,255,0.7)';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='12px "JetBrains Mono",monospace';ctx.fillStyle='#4a5748';ctx.textAlign='center';ctx.textBaseline='middle';
     ctx.fillText(`開回路(理論)電圧: ${EMF.toFixed(3)} V`,W/2,pY+20);
-    ctx.font='bold 15px "JetBrains Mono",monospace';ctx.fillStyle='#facc15';
+    ctx.font='bold 15px "JetBrains Mono",monospace';ctx.fillStyle='#b45309';
     ctx.fillText(`閉回路電圧: ${V_cell.toFixed(3)} V  |  電流: ${current_mA.toFixed(2)} mA`,W/2,pY+42);
     ctx.restore();
     
@@ -935,10 +935,10 @@ function drawMeshCtx(c, x, y, w, h, color) {
     const nA=(ANOWALL_L+ANOWALL_R)/2, nC=(CATWALL_L+CATWALL_R)/2;
     const off=(t*2.0*speed)%40;
     ctx.save();
-    ctx.strokeStyle='rgba(250,204,21,0.8)';ctx.lineWidth=2.5;
+    ctx.strokeStyle='#ca8a04';ctx.lineWidth=2.5;
     ctx.setLineDash([10,8]);ctx.lineDashOffset=-off;
     ctx.beginPath();ctx.moveTo(nA,WIRE_Y);ctx.lineTo(nC,WIRE_Y);ctx.stroke();ctx.restore();
-    ctx.fillStyle='#facc15';
+    ctx.fillStyle='#ca8a04';
     ctx.beginPath();ctx.moveTo(nC-5,WIRE_Y);ctx.lineTo(nC-18,WIRE_Y-7);ctx.lineTo(nC-18,WIRE_Y+7);ctx.closePath();ctx.fill();
   }
 
@@ -1287,11 +1287,11 @@ function drawMeshCtx(c, x, y, w, h, color) {
       ctx.fillText('H₂',x,y);
     }
     if(window.sharedGas.h2 > catCols*3){
-      ctx.globalAlpha=0.9; ctx.fillStyle='rgba(251,146,60,0.9)';
+      ctx.globalAlpha=0.95; ctx.fillStyle='#c2410c';
       ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(`+${window.sharedGas.h2-catCols*3}`, (CAT_L+CATWALL_L)/2, topY+sp*3+4);
     }
-    ctx.globalAlpha=0.8; ctx.fillStyle=COL.h2;
+    ctx.globalAlpha=0.95; ctx.fillStyle='#c2410c';
     ctx.font='bold 10px sans-serif'; ctx.textAlign='left'; ctx.textBaseline='top';
     ctx.fillText(`H₂ × ${window.sharedGas.h2}`, CAT_L+4, TOP-16);
 
@@ -1313,11 +1313,11 @@ function drawMeshCtx(c, x, y, w, h, color) {
       ctx.fillText('O₂',x,y);
     }
     if(window.sharedGas.o2 > anoCols*3){
-      ctx.globalAlpha=0.9; ctx.fillStyle='rgba(74,222,128,0.9)';
+      ctx.globalAlpha=0.95; ctx.fillStyle='#15803d';
       ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
       ctx.fillText(`+${window.sharedGas.o2-anoCols*3}`, (ANOWALL_R+ANO_R)/2, topY+sp*3+4);
     }
-    ctx.globalAlpha=0.8; ctx.fillStyle=COL.o2;
+    ctx.globalAlpha=0.95; ctx.fillStyle='#15803d';
     ctx.font='bold 10px sans-serif'; ctx.textAlign='right'; ctx.textBaseline='top';
     ctx.fillText(`O₂ × ${window.sharedGas.o2}`, ANO_R-4, TOP-16);
     ctx.restore();
@@ -1505,26 +1505,26 @@ function drawMeshCtx(c, x, y, w, h, color) {
 
   function drawBattery(x, y) {
     ctx.save();
-    ctx.strokeStyle='rgba(249,168,212,0.6)'; ctx.lineWidth=1.5;
+    ctx.strokeStyle='rgba(190,24,93,0.55)'; ctx.lineWidth=1.5;
     drawRoundRectCtx(ctx,x-42,y-28,84,56,6); ctx.stroke();
-    ctx.fillStyle='rgba(10,15,30,0.85)';
+    ctx.fillStyle='rgba(255,253,246,0.95)';
     drawRoundRectCtx(ctx,x-42,y-28,84,56,6); ctx.fill();
-    ctx.strokeStyle='#f87171'; ctx.lineWidth=3;
+    ctx.strokeStyle='#dc2626'; ctx.lineWidth=3;
     ctx.beginPath(); ctx.moveTo(x-28,y-8); ctx.lineTo(x-28,y+8); ctx.stroke();
-    ctx.fillStyle='#f87171'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillStyle='#dc2626'; ctx.font='bold 11px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.fillText('+',x-28,y-18);
-    ctx.strokeStyle='#60a5fa'; ctx.lineWidth=2.5;
+    ctx.strokeStyle='#2563eb'; ctx.lineWidth=2.5;
     ctx.beginPath(); ctx.moveTo(x+23,y-10); ctx.lineTo(x+23,y+10); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x+18,y); ctx.lineTo(x+28,y); ctx.stroke();
-    ctx.fillStyle='#60a5fa'; ctx.font='bold 11px sans-serif';
+    ctx.fillStyle='#2563eb'; ctx.font='bold 11px sans-serif';
     ctx.fillText('−',x+23,y-18);
-    ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.font='bold 14px "Noto Sans JP",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='bottom';
+    ctx.fillStyle='#1a2118'; ctx.font='bold 14px "Noto Sans JP",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='bottom';
     ctx.fillText(`直流電源 (${elVoltage.toFixed(2)} V)`,x,y-35);
     ctx.restore();
   }
 
   function elDrawSystem() {
-    ctx.fillStyle='#0d1425'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#f4f8f1'; ctx.fillRect(0,0,W,H);
     let gCat=ctx.createLinearGradient(CAT_L,0,CATWALL_L,0);
     gCat.addColorStop(0,'rgba(96,165,250,0.06)');gCat.addColorStop(1,'rgba(96,165,250,0.18)');
     ctx.fillStyle=gCat; drawRoundRectCtx(ctx,CAT_L,TOP,CATWALL_L-CAT_L,BOT-TOP,12); ctx.fill();
@@ -1549,7 +1549,7 @@ function drawMeshCtx(c, x, y, w, h, color) {
     drawMeshCtx(ctx,ANOWALL_L,TOP,WALL_W,BOT-TOP,'#fca5a5');
     const nAno=(ANOWALL_L+ANOWALL_R)/2, nCat=(CATWALL_L+CATWALL_R)/2;
     ctx.save();
-    ctx.strokeStyle='rgba(249,168,212,0.4)'; ctx.lineWidth=2.5;
+    ctx.strokeStyle='rgba(190,24,93,0.45)'; ctx.lineWidth=2.5;
     ctx.beginPath();
     ctx.moveTo(nAno,TOP); ctx.lineTo(nAno,WIRE_Y);
     ctx.lineTo(nCat,WIRE_Y); ctx.lineTo(nCat,TOP);
@@ -1557,33 +1557,33 @@ function drawMeshCtx(c, x, y, w, h, color) {
     ctx.restore();
     drawBattery(W/2, WIRE_Y);
     ctx.font='bold 15px sans-serif'; ctx.textAlign='center';
-    ctx.fillStyle='#60a5fa'; ctx.fillText('陰極（−）',nCat,TOP-18);
-    ctx.fillStyle='#f87171'; ctx.fillText('陽極（+）',nAno,TOP-18);
+    ctx.fillStyle='#2563eb'; ctx.fillText('陰極（−）',nCat,TOP-18);
+    ctx.fillStyle='#dc2626'; ctx.fillText('陽極（+）',nAno,TOP-18);
     let elText = '電解質';
     if (currentElType === 'alkaline') elText = '電解液（KOH水溶液など）';
     else if (currentElType === 'acidic') elText = '電解質（PEM・希硫酸など）';
-    ctx.font='bold 14px sans-serif'; ctx.fillStyle='#34d399';
+    ctx.font='bold 14px sans-serif'; ctx.fillStyle='#059669';
     ctx.fillText(elText,W/2,TOP-18);
     ctx.font='11px "JetBrains Mono",monospace';
-    ctx.fillStyle='rgba(96,165,250,0.85)'; ctx.textAlign='left';
+    ctx.fillStyle='#1d4ed8'; ctx.textAlign='left';
     if (currentElType === 'alkaline') {
       ctx.fillText('陰極: 2H₂O + 2e⁻ → H₂ + 2OH⁻', CAT_L+6, BOT-8);
-      ctx.fillStyle='rgba(248,113,113,0.85)'; ctx.textAlign='right';
+      ctx.fillStyle='#b91c1c'; ctx.textAlign='right';
       ctx.fillText('陽極: 4OH⁻ → O₂ + 2H₂O + 4e⁻', ANO_R-6, BOT-8);
     } else {
       ctx.fillText('陰極: 2H⁺ + 2e⁻ → H₂', CAT_L+6, BOT-8);
-      ctx.fillStyle='rgba(248,113,113,0.85)'; ctx.textAlign='right';
+      ctx.fillStyle='#b91c1c'; ctx.textAlign='right';
       ctx.fillText('陽極: 2H₂O → O₂ + 4H⁺ + 4e⁻', ANO_R-6, BOT-8);
     }
     ctx.textAlign='center';
-    ctx.fillStyle='rgba(74,222,128,0.9)';
+    ctx.fillStyle='#15803d';
     ctx.font='bold 12px sans-serif';
     ctx.fillText('↑ O₂', nAno, TOP+15);
-    ctx.fillStyle='rgba(251,146,60,0.9)';
+    ctx.fillStyle='#c2410c';
     ctx.fillText('↑ H₂', nCat, TOP+15);
 
     // 電流方向（電子は陽極→上→陰極）
-    ctx.font='11px sans-serif'; ctx.fillStyle='rgba(250,204,21,0.8)'; ctx.textAlign='center';
+    ctx.font='11px sans-serif'; ctx.fillStyle='#a16207'; ctx.textAlign='center';
     ctx.fillText('← e⁻ の流れ', W/2, WIRE_Y+28);
   }
 
@@ -1592,12 +1592,12 @@ function drawMeshCtx(c, x, y, w, h, color) {
     // 電気分解では e⁻ は陽極→（外部電源）→陰極 へ流れる
     const off=(elT*2.0*elSpeed)%40;
     ctx.save();
-    ctx.strokeStyle='rgba(250,204,21,0.8)'; ctx.lineWidth=2.5;
+    ctx.strokeStyle='#ca8a04'; ctx.lineWidth=2.5;
     ctx.setLineDash([10,8]); ctx.lineDashOffset=-off;
     ctx.beginPath(); ctx.moveTo(nAno,WIRE_Y); ctx.lineTo(nCat,WIRE_Y);
     ctx.stroke(); ctx.restore();
     // 矢印（← 左向き: 陽極→陰極）
-    ctx.fillStyle='#facc15';
+    ctx.fillStyle='#ca8a04';
     ctx.beginPath();
     ctx.moveTo(nCat+10,WIRE_Y); ctx.lineTo(nCat+23,WIRE_Y-7); ctx.lineTo(nCat+23,WIRE_Y+7);
     ctx.closePath(); ctx.fill();

@@ -470,7 +470,7 @@ select:focus { border-color: var(--clr-accent); box-shadow: 0 0 0 2px rgba(90,15
 }
 
 .canvas-wrap {
-  background: rgba(6,16,32,0.95);
+  background: #f4f8f1;
   border: 1px solid var(--clr-border);
   border-radius: var(--radius-md);
   overflow: hidden;

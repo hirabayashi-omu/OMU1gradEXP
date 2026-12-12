@@ -43,9 +43,9 @@ class SuspensionVisualizer {
   // ─── 0. 背景描画 ───
   drawStudioBackground(ctx, w, h) {
     const bgGrad = ctx.createRadialGradient(w * 0.35, h * 0.4, 50, w * 0.35, h * 0.4, 700);
-    bgGrad.addColorStop(0, '#0c1322');
-    bgGrad.addColorStop(0.6, '#070b14');
-    bgGrad.addColorStop(1, '#030509');
+    bgGrad.addColorStop(0, '#f9fcf6');
+    bgGrad.addColorStop(0.6, '#f4f8f1');
+    bgGrad.addColorStop(1, '#eef4ea');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
   }
@@ -426,7 +426,7 @@ class SuspensionVisualizer {
       }
     }
 
-    ctx.strokeStyle = '#f8fafc';
+    ctx.strokeStyle = '#64748b';
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(roadLeftX, surfaceY);
@@ -878,17 +878,17 @@ class SuspensionVisualizer {
     // LA & レバー比テキスト
     ctx.font = 'bold 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffd700';
+    ctx.fillStyle = '#b45309';
     ctx.fillText(`LA (RL=${rL.toFixed(2)})`, (pivX + mountX) / 2, pY - 6);
 
-    // LB 全体寸法線（取付点〜ハブ: 白半透明）
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    // LB 全体寸法線（取付点〜ハブ）
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.45)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(mountX, mY);
     ctx.lineTo(hubX, hY);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText(`LB`, (mountX + hubX) / 2, hY - 6);
 
     ctx.restore();
@@ -902,8 +902,8 @@ class SuspensionVisualizer {
     const ow = 460;
     const oh = 265;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.3)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(ox, oy, ow, oh, 10);
@@ -912,11 +912,11 @@ class SuspensionVisualizer {
 
     const isVoigt = engine.modelType === 'voigt';
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#3a833d';
     ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
     ctx.fillText('🔬 粘弾性モデル ＆ リアルタイム動的応答', ox + 15, oy + 22);
 
-    ctx.fillStyle = isVoigt ? '#38bdf8' : '#f59e0b';
+    ctx.fillStyle = isVoigt ? '#0284c7' : '#d97706';
     ctx.font = 'bold 11px monospace';
     ctx.textAlign = 'right';
     ctx.fillText(isVoigt ? '【フォークトモデル (並列): σ = σ1 + σ2】' : '【マックスウェルモデル (直列): γ = γ1 + γ2】', ox + ow - 15, oy + 22);
@@ -1027,12 +1027,12 @@ class SuspensionVisualizer {
       ctx.lineTo(midX, forkBotY);
       ctx.stroke();
 
-      ctx.fillStyle = '#ec4899';
+      ctx.fillStyle = '#db2777';
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'right';
       ctx.fillText('G (σ1)', midX - branchDist - 15, spTopY + spH * 0.5);
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.textAlign = 'left';
       ctx.fillText('η (σ2)', midX + branchDist + 18, dmpTopY + dmpH * 0.5);
 
@@ -1110,12 +1110,12 @@ class SuspensionVisualizer {
       ctx.lineTo(midX, botPinY - 4.5);
       ctx.stroke();
 
-      ctx.fillStyle = '#ec4899';
+      ctx.fillStyle = '#db2777';
       ctx.font = 'bold 10px monospace';
       ctx.textAlign = 'left';
       ctx.fillText('G (γ1)', midX + 18, spTopY + spH * 0.5);
 
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.fillText('η (γ2)', midX + 18, dmpTopY + dmpH * 0.55);
     }
 
@@ -1125,14 +1125,14 @@ class SuspensionVisualizer {
   // オシロスコープ波形
   drawScopeWaveforms(ctx, engine, gx, gy, gw, gh, isVoigt) {
     ctx.save();
-    ctx.fillStyle = '#060a12';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(gx, gy, gw, gh);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.28)';
     ctx.lineWidth = 1;
     ctx.strokeRect(gx, gy, gw, gh);
 
     const midY = gy + gh / 2;
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.3)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.18)';
     ctx.beginPath();
     ctx.moveTo(gx, midY);
     ctx.lineTo(gx + gw, midY);
@@ -1141,7 +1141,7 @@ class SuspensionVisualizer {
     const waveScale = 800;
 
     if (engine.zrHistory.length > 1) {
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.6)';
+      ctx.strokeStyle = 'rgba(107, 122, 104, 0.7)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([3, 3]);
       ctx.beginPath();
@@ -1156,7 +1156,7 @@ class SuspensionVisualizer {
     }
 
     if (engine.zuHistory.length > 1) {
-      ctx.strokeStyle = '#f59e0b';
+      ctx.strokeStyle = '#d97706';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       engine.zuHistory.forEach((zu, idx) => {
@@ -1169,7 +1169,7 @@ class SuspensionVisualizer {
     }
 
     if (engine.zsHistory.length > 1) {
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       engine.zsHistory.forEach((zs, idx) => {
@@ -1183,7 +1183,7 @@ class SuspensionVisualizer {
 
     if (!isVoigt) {
       const tau = engine.evaluation.relaxationTimeTau;
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#d97706';
       ctx.font = 'bold 9.5px monospace';
       ctx.textAlign = 'right';
       ctx.fillText(`緩和時間 τ = η/G = ${tau.toFixed(3)}s`, gx + gw - 8, gy + gh - 8);
@@ -1191,11 +1191,11 @@ class SuspensionVisualizer {
 
     ctx.font = '9px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText('― 車体変位 zs(t)', gx + 8, gy + 14);
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#d97706';
     ctx.fillText('― タイヤ zu(t)', gx + 95, gy + 14);
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('┄ 路面 zr(t)', gx + 175, gy + 14);
 
     ctx.restore();
@@ -1209,15 +1209,15 @@ class SuspensionVisualizer {
     const bw = 460;
     const bh = 190;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.3)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(bx, by, bw, bh, 10);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#3a833d';
     ctx.font = 'bold 11.5px "Noto Sans JP", sans-serif';
     ctx.fillText('📈 周波数応答特性 ＆ 共振ピーク線図 (Bode Plot)', bx + 15, by + 20);
 
@@ -1226,16 +1226,16 @@ class SuspensionVisualizer {
     const gw = bw - 60;
     const gh = bh - 55;
 
-    ctx.fillStyle = '#060a12';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(gx, gy, gw, gh);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.28)';
     ctx.lineWidth = 1;
     ctx.strokeRect(gx, gy, gw, gh);
 
     const fn1 = engine.evaluation.naturalFreq1;
     const zeta = engine.evaluation.dampingRatio;
 
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = '#0284c7';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
 
@@ -1253,7 +1253,7 @@ class SuspensionVisualizer {
     ctx.stroke();
 
     const base1Y = gy + gh - (1.0 / 3.8) * gh;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.25)';
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
     ctx.moveTo(gx, base1Y);
@@ -1262,14 +1262,14 @@ class SuspensionVisualizer {
     ctx.setLineDash([]);
 
     const fn1Px = ((fn1 - 0.1) / 19.9) * gw;
-    ctx.strokeStyle = '#ec4899';
+    ctx.strokeStyle = '#db2777';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(gx + fn1Px, gy);
     ctx.lineTo(gx + fn1Px, gy + gh);
     ctx.stroke();
 
-    ctx.fillStyle = '#ec4899';
+    ctx.fillStyle = '#db2777';
     ctx.font = 'bold 9px monospace';
     ctx.fillText(`fn1 = ${fn1.toFixed(2)}Hz`, gx + fn1Px + 3, gy + 12);
     ctx.fillText('【車体共振】', gx + fn1Px + 3, gy + 24);
@@ -1277,20 +1277,20 @@ class SuspensionVisualizer {
     const fn2 = engine.evaluation.naturalFreq2;
     const fn2Px = ((fn2 - 0.1) / 19.9) * gw;
     if (fn2Px > 0 && fn2Px < gw) {
-      ctx.strokeStyle = '#f59e0b';
+      ctx.strokeStyle = '#d97706';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(gx + fn2Px, gy);
       ctx.lineTo(gx + fn2Px, gy + gh);
       ctx.stroke();
 
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#d97706';
       ctx.font = 'bold 9px monospace';
       ctx.fillText(`fn2 = ${fn2.toFixed(1)}Hz`, gx + fn2Px - 45, gy + 12);
       ctx.fillText('【タイヤ共振】', gx + fn2Px - 45, gy + 24);
     }
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.font = '9px monospace';
     ctx.textAlign = 'right';
     ctx.fillText('3.0x', gx - 4, gy + gh - (3.0 / 3.8) * gh);
@@ -1313,27 +1313,27 @@ class SuspensionVisualizer {
     const ev = engine.evaluation;
 
     const items = [
-      { label: 'ホイールバネ定数 (Kw)', val: `${ev.wheelRateKwNmm.toFixed(1)} N/mm (RL=${engine.leverRatio.toFixed(2)})`, color: '#ffd700' },
-      { label: '車体固有周波数 fn1', val: `${ev.naturalFreq1.toFixed(2)} Hz`, color: '#ec4899' },
-      { label: '減衰比 ζ (ゼータ)', val: `${ev.dampingRatio.toFixed(2)} (${ev.dampingRatio < 1 ? '不足減衰' : '過減衰'})`, color: '#38bdf8' },
-      { label: '上下加速度 RMS', val: `${ev.accRms.toFixed(2)} m/s²`, color: '#10b981' },
-      { label: '緩和時間 τ (η/G)', val: `${ev.relaxationTimeTau.toFixed(3)} s`, color: '#f59e0b' },
-      { label: 'ISO乗り心地判定', val: `${ev.comfortScore}点 (${ev.comfortGrade.split(' ')[0]})`, color: '#a855f7' }
+      { label: 'ホイールバネ定数 (Kw)', val: `${ev.wheelRateKwNmm.toFixed(1)} N/mm (RL=${engine.leverRatio.toFixed(2)})`, color: '#b45309' },
+      { label: '車体固有周波数 fn1', val: `${ev.naturalFreq1.toFixed(2)} Hz`, color: '#db2777' },
+      { label: '減衰比 ζ (ゼータ)', val: `${ev.dampingRatio.toFixed(2)} (${ev.dampingRatio < 1 ? '不足減衰' : '過減衰'})`, color: '#0284c7' },
+      { label: '上下加速度 RMS', val: `${ev.accRms.toFixed(2)} m/s²`, color: '#059669' },
+      { label: '緩和時間 τ (η/G)', val: `${ev.relaxationTimeTau.toFixed(3)} s`, color: '#d97706' },
+      { label: 'ISO乗り心地判定', val: `${ev.comfortScore}点 (${ev.comfortGrade.split(' ')[0]})`, color: '#7c3aed' }
     ];
 
     const itemW = (this.width - 60) / items.length;
     items.forEach((it, idx) => {
       const ix = 30 + idx * itemW;
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.90)';
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
       ctx.beginPath();
       ctx.roundRect(ix, hudY, itemW - 8, 58, 6);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.strokeStyle = 'rgba(90, 159, 77, 0.25)';
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '10px "Noto Sans JP", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(it.label, ix + (itemW - 8) / 2, hudY + 18);
