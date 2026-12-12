@@ -155,6 +155,13 @@ window.MCourseKeitozu = (function () {
         return vw >= 780 ? Math.max(760, vw - 24) : 820;
     }
 
+    function getBaseSvgWidth(viewport) {
+        if (!viewport) return 960;
+        const vw = viewport.clientWidth || window.innerWidth || 960;
+        // PCでは画面領域に合わせて連動拡大、スマホでは文字が読める最小基準幅(820px)を確保
+        return vw >= 780 ? Math.max(760, vw - 24) : 820;
+    }
+
     function zoomSvg(factor) {
         const viewport = document.getElementById('m-keitozu-svg-viewport');
         const oldZoom = state.zoom;
@@ -588,6 +595,8 @@ window.MCourseKeitozu = (function () {
 
         const canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
 
+        let suppressNextClick = false;
+
         nodeElements.forEach(nodeEl => {
             const sName = nodeEl.getAttribute('data-name');
             const lName = nodeEl.getAttribute('data-lookup');
@@ -623,9 +632,67 @@ window.MCourseKeitozu = (function () {
             }
 
             nodeEl.addEventListener('click', () => {
+                if (suppressNextClick) {
+                    suppressNextClick = false;
+                    return;
+                }
                 openSyllabusModal(sName, lName, sGrade, domainGroup);
             });
         });
+
+        // PC向け マウスドラッグで上下左右スクロール（余白・全体どこでもドラッグ可）
+        let isMouseDown = false;
+        let hasDragged = false;
+        let dragStartX = 0;
+        let dragStartY = 0;
+        let startScrollLeft = 0;
+        let startScrollTop = 0;
+        let startPageScrollTop = 0;
+        const pageScrollContainer = document.getElementById('view-container');
+
+        viewport.addEventListener('mousedown', (e) => {
+            if (e.button !== 0) return;
+            isMouseDown = true;
+            hasDragged = false;
+            dragStartX = e.clientX;
+            dragStartY = e.clientY;
+            startScrollLeft = viewport.scrollLeft;
+            startScrollTop = viewport.scrollTop;
+            startPageScrollTop = pageScrollContainer ? pageScrollContainer.scrollTop : window.scrollY;
+        });
+
+        const onMouseMove = (e) => {
+            if (!isMouseDown) return;
+            const dx = e.clientX - dragStartX;
+            const dy = e.clientY - dragStartY;
+            if (!hasDragged && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+                hasDragged = true;
+                viewport.classList.add('is-dragging');
+            }
+            if (hasDragged) {
+                e.preventDefault();
+                viewport.scrollLeft = startScrollLeft - dx;
+                if (viewport.scrollHeight > viewport.clientHeight + 2) {
+                    viewport.scrollTop = startScrollTop - dy;
+                } else if (pageScrollContainer) {
+                    pageScrollContainer.scrollTop = startPageScrollTop - dy;
+                }
+            }
+        };
+
+        const onMouseUp = () => {
+            if (!isMouseDown) return;
+            isMouseDown = false;
+            viewport.classList.remove('is-dragging');
+            if (hasDragged) {
+                suppressNextClick = true;
+                setTimeout(() => { suppressNextClick = false; }, 50);
+            }
+            hasDragged = false;
+        };
+
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
 
         // スマホ向け 2本指ピンチズーム対応
         let pinchStartDist = 0;

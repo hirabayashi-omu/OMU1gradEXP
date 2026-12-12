@@ -2290,6 +2290,12 @@ tr.class-group-header td {
     border-radius: var(--radius-lg);
     padding: 0.75rem;
     text-align: left;
+    cursor: grab;
+}
+.m-soft-keitozu-box .keitozu-svg-viewport.is-dragging,
+.m-soft-keitozu-box .keitozu-svg-viewport.is-dragging * {
+    cursor: grabbing !important;
+    user-select: none;
 }
 .m-soft-keitozu-box .keitozu-exact-svg-canvas {
     display: block;
