@@ -63,11 +63,6 @@ window.MCourseKeitozu = (function () {
         '資源と産業',
         '環境倫理'
     ];
-    const SOGO_SUBJECTS = [
-        { id: 258, name: '総合課題実習1', shortName: '実習1', defaultGrade: 2 },
-        { id: 259, name: '総合課題実習2', shortName: '実習2', defaultGrade: 3 },
-        { id: 260, name: '総合課題実習3', shortName: '実習3', defaultGrade: 4 }
-    ];
 
     const state = {
         selectedField: '物質プロセス', // デフォルト選択
@@ -77,7 +72,7 @@ window.MCourseKeitozu = (function () {
         selectedJinbun5: '法律',
         hasGendaiButsuri: true,
         profOpts: ['システム安全入門', '環境システム工学', '資源と産業', '環境倫理'],
-        sogoGradeMap: { 258: '2', 259: '3', 260: '4' },
+        controlsOpen: false, // 通常時は隠す
         zoom: 1.0,
         initialized: false
     };
@@ -148,9 +143,9 @@ window.MCourseKeitozu = (function () {
         renderAll();
     }
 
-    function setSogoGrade(id, g) {
-        state.sogoGradeMap[id] = g;
-        renderAll();
+    function toggleControls() {
+        state.controlsOpen = !state.controlsOpen;
+        renderControls();
     }
 
     function zoomSvg(factor) {
@@ -232,96 +227,83 @@ window.MCourseKeitozu = (function () {
             `;
         }).join('');
 
-        const sogoHtml = SOGO_SUBJECTS.map(s => {
-            const cur = state.sogoGradeMap[s.id] || 'none';
-            const gradeOpts = [
-                { v: 'none', l: '未' },
-                { v: '1', l: '1年' },
-                { v: '2', l: '2年' },
-                { v: '3', l: '3年' },
-                { v: '4', l: '4年' }
-            ];
-            return `
-                <div class="m-sogo-row">
-                    <span class="m-sogo-label">${s.shortName}</span>
-                    <div class="m-btn-group">
-                        ${gradeOpts.map(o => `
-                            <button type="button"
-                                class="m-pill-btn m-pill-xs ${cur === o.v ? 'is-active' : ''}"
-                                onclick="MCourseKeitozu.setSogoGrade(${s.id}, '${o.v}')">${o.l}</button>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
-        }).join('');
-
         root.innerHTML = `
-            <div class="m-control-panel">
-                <div class="m-control-section">
-                    <div class="m-control-title-row">
-                        <div class="m-control-title">
-                            <span class="m-step-pill">STEP 1</span>
-                            応用専門分野（領域キャリア系列・4〜5年次）
-                        </div>
-                        <span class="m-control-hint">選択中: <strong>${fieldMeta.group} / ${fieldMeta.label}</strong></span>
+            <div class="m-control-panel ${state.controlsOpen ? 'is-open' : 'is-collapsed'}">
+                <div class="m-control-summary-bar" onclick="MCourseKeitozu.toggleControls()">
+                    <div class="m-summary-left">
+                        <span class="m-summary-badge">${fieldMeta.icon} ${fieldMeta.group} / ${fieldMeta.label}</span>
+                        <span class="m-summary-sub">選択科目: ${state.selectedArt}・${state.selectedLang4}・${state.selectedJinbun5}${state.hasGendaiButsuri ? '・現代物理学概論' : ''}</span>
                     </div>
-                    <div class="m-field-grid">
-                        ${fieldBtnsHtml}
-                    </div>
+                    <button type="button" class="m-pill-btn m-pill-sm ${state.controlsOpen ? 'is-active' : ''}" onclick="event.stopPropagation(); MCourseKeitozu.toggleControls()">
+                        <span>${state.controlsOpen ? '▲ 設定を閉じる' : '⚙️ 分野・選択科目を変更'}</span>
+                    </button>
                 </div>
 
-                <div class="m-control-divider"></div>
-
-                <div class="m-control-section">
-                    <div class="m-control-title-row">
-                        <div class="m-control-title">
-                            <span class="m-step-pill">STEP 2</span>
-                            その他の選択科目（ボタンで履修パターンを切り替え）
+                ${state.controlsOpen ? `
+                <div class="m-control-body">
+                    <div class="m-control-divider"></div>
+                    <div class="m-control-section">
+                        <div class="m-control-title-row">
+                            <div class="m-control-title">
+                                <span class="m-step-pill">STEP 1</span>
+                                応用専門分野（領域キャリア系列・4〜5年次）
+                            </div>
+                            <span class="m-control-hint">選択中: <strong>${fieldMeta.group} / ${fieldMeta.label}</strong></span>
+                        </div>
+                        <div class="m-field-grid">
+                            ${fieldBtnsHtml}
                         </div>
                     </div>
-                    <div class="m-electives-grid">
-                        <div class="m-elective-card">
-                            <div class="m-elective-label">🎨 選択芸術 <span class="m-grade-chip">1年</span></div>
-                            <div class="m-btn-group">${artBtnsHtml}</div>
-                        </div>
 
-                        <div class="m-elective-card">
-                            <div class="m-elective-label">🛟 防災リテラシー <span class="m-sdgs-chip">🌱 SDGs</span></div>
-                            <div class="m-btn-group">${bousaiBtnsHtml}</div>
-                        </div>
+                    <div class="m-control-divider"></div>
 
-                        <div class="m-elective-card">
-                            <div class="m-elective-label">🌐 外国語選択 <span class="m-grade-chip">4年</span></div>
-                            <div class="m-btn-group">${lang4BtnsHtml}</div>
-                        </div>
-
-                        <div class="m-elective-card">
-                            <div class="m-elective-label">⚖️ 人文社会科学系選択 <span class="m-grade-chip">5年</span></div>
-                            <div class="m-btn-group">${jinbun5BtnsHtml}</div>
-                        </div>
-
-                        <div class="m-elective-card">
-                            <div class="m-elective-label">⚛️ 理数系選択 <span class="m-grade-chip">5年</span></div>
-                            <div class="m-btn-group">
-                                <button type="button"
-                                    class="m-pill-btn m-pill-toggle ${state.hasGendaiButsuri ? 'is-active' : ''}"
-                                    onclick="MCourseKeitozu.toggleGendaiButsuri()">
-                                    <span>${state.hasGendaiButsuri ? '✓' : '＋'}</span> 現代物理学概論
-                                </button>
+                    <div class="m-control-section">
+                        <div class="m-control-title-row">
+                            <div class="m-control-title">
+                                <span class="m-step-pill">STEP 2</span>
+                                その他の選択科目（ボタンで履修パターンを切り替え）
                             </div>
                         </div>
+                        <div class="m-electives-grid">
+                            <div class="m-elective-card">
+                                <div class="m-elective-label">🎨 選択芸術 <span class="m-grade-chip">1年</span></div>
+                                <div class="m-btn-group">${artBtnsHtml}</div>
+                            </div>
 
-                        <div class="m-elective-card m-elective-wide">
-                            <div class="m-elective-label">🌱 専門共通選択科目 <span class="m-grade-chip">5年</span> <span class="m-sdgs-chip">SDGs</span></div>
-                            <div class="m-btn-group">${profBtnsHtml}</div>
-                        </div>
+                            <div class="m-elective-card">
+                                <div class="m-elective-label">🛟 防災リテラシー <span class="m-sdgs-chip">🌱 SDGs</span></div>
+                                <div class="m-btn-group">${bousaiBtnsHtml}</div>
+                            </div>
 
-                        <div class="m-elective-card m-elective-wide">
-                            <div class="m-elective-label">🔬 総合課題実習（履修学年） <span class="m-grade-chip">1〜4年</span></div>
-                            <div class="m-sogo-wrap">${sogoHtml}</div>
+                            <div class="m-elective-card">
+                                <div class="m-elective-label">🌐 外国語選択 <span class="m-grade-chip">4年</span></div>
+                                <div class="m-btn-group">${lang4BtnsHtml}</div>
+                            </div>
+
+                            <div class="m-elective-card">
+                                <div class="m-elective-label">⚖️ 人文社会科学系選択 <span class="m-grade-chip">5年</span></div>
+                                <div class="m-btn-group">${jinbun5BtnsHtml}</div>
+                            </div>
+
+                            <div class="m-elective-card">
+                                <div class="m-elective-label">⚛️ 理数系選択 <span class="m-grade-chip">5年</span></div>
+                                <div class="m-btn-group">
+                                    <button type="button"
+                                        class="m-pill-btn m-pill-toggle ${state.hasGendaiButsuri ? 'is-active' : ''}"
+                                        onclick="MCourseKeitozu.toggleGendaiButsuri()">
+                                        <span>${state.hasGendaiButsuri ? '✓' : '＋'}</span> 現代物理学概論
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="m-elective-card m-elective-wide">
+                                <div class="m-elective-label">🌱 専門共通選択科目 <span class="m-grade-chip">5年</span> <span class="m-sdgs-chip">SDGs</span></div>
+                                <div class="m-btn-group">${profBtnsHtml}</div>
+                            </div>
                         </div>
                     </div>
                 </div>
+                ` : ''}
             </div>
         `;
     }
@@ -347,14 +329,22 @@ window.MCourseKeitozu = (function () {
         `;
 
         (cData.grade_lines || []).forEach(gl => {
-            svgHtml += `<line x1="${gl}" y1="76" x2="${gl}" y2="565" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3" />`;
+            svgHtml += `<line x1="${gl}" y1="96" x2="${gl}" y2="565" stroke="#dce3ea" stroke-width="1" stroke-dasharray="3,3" />`;
+        });
+
+        svgHtml += `</g><g class="cp-group-dividers">`;
+        (cData.lines || []).forEach(l => {
+            const isLongHorizontal = Math.abs(l.y1 - l.y2) < 1 && Math.abs(l.x2 - l.x1) > 400;
+            if (isLongHorizontal && l.y1 >= 98 && l.y1 < 510) {
+                svgHtml += `<line x1="120" y1="${l.y1}" x2="806.76" y2="${l.y2}" stroke="#e7e0d3" stroke-width="0.9" stroke-dasharray="4,3" />`;
+            }
         });
 
         svgHtml += `</g><g class="grade-header-labels">`;
         (cData.grade_headers || []).forEach(gh => {
             svgHtml += `
-                <rect x="${gh.x - 32}" y="75" width="64" height="16" fill="#eef6eb" rx="4" stroke="#9ec995" stroke-width="1"/>
-                <text x="${gh.x}" y="86.5" font-size="8.5" font-weight="bold" fill="#2d5727" text-anchor="middle">${escapeHtml(gh.text)}</text>
+                <rect x="${gh.x - 32}" y="74" width="64" height="17" fill="#eef6eb" rx="4" stroke="#9ec995" stroke-width="1"/>
+                <text x="${gh.x}" y="86" font-size="8.5" font-weight="bold" fill="#2d5727" text-anchor="middle">${escapeHtml(gh.text)}</text>
             `;
         });
 
@@ -371,6 +361,9 @@ window.MCourseKeitozu = (function () {
 
         svgHtml += `</g><g class="keitozu-original-vector-lines">`;
         (cData.lines || []).forEach((l, idx) => {
+            const isLongHorizontal = Math.abs(l.y1 - l.y2) < 1 && Math.abs(l.x2 - l.x1) > 400;
+            const isTinyNoise = Math.abs(l.x2 - l.x1) < 3 && Math.abs(l.y2 - l.y1) < 3;
+            if (isLongHorizontal || isTinyNoise) return;
             svgHtml += `<line id="m-kline-${idx}" class="keitozu-vector-line" x1="${l.x1}" y1="${l.y1}" x2="${l.x2}" y2="${l.y2}" stroke="#8795a1" stroke-width="1.2" data-from="${escapeHtml(l.from || '')}" data-to="${escapeHtml(l.to || '')}" />`;
         });
 
@@ -381,22 +374,38 @@ window.MCourseKeitozu = (function () {
 
         svgHtml += `</g><g class="keitozu-original-vector-nodes">`;
 
-        const allNodes = [...cData.nodes];
-        const sogoXMap = { 1: 150.72, 2: 288.0, 3: 425.28, 4: 562.56, 5: 699.84 };
-        SOGO_SUBJECTS.forEach(ss => {
-            const chosenG = state.sogoGradeMap[ss.id];
-            const isEnr = chosenG && chosenG !== 'none';
-            const displayG = isEnr ? parseInt(chosenG, 10) : ss.defaultGrade;
-            allNodes.push({
-                name: ss.name,
-                grade: displayG,
-                x: sogoXMap[displayG] || 150.72,
-                y: 541.5,
-                w: 73.92,
-                h: 11.5,
-                isSogoDynamic: true,
-                sogoId: ss.id
-            });
+        const allNodes = [];
+        (cData.nodes || []).forEach(n => {
+            if (n.name === '領域科目群' && n.grade === 5) {
+                // 5年次の領域科目4つを略さず個別に縦並びで配置
+                const g5List = fieldMeta.g5Subjects || [];
+                g5List.forEach((subjTitle, idx) => {
+                    const yPos = 509.4 + idx * 13.0;
+                    allNodes.push({
+                        name: subjTitle,
+                        x: n.x,
+                        y: yPos,
+                        w: Math.max(n.w || 73.92, 84),
+                        h: 10.4,
+                        grade: 5,
+                        isExpandedDomainG5: true,
+                        origY: n.y
+                    });
+                    // 2番目〜4番目の枝線を追加
+                    if (idx > 0) {
+                        const branchY = yPos + 5.2;
+                        svgHtml += `<line class="keitozu-vector-line" x1="688" y1="${branchY}" x2="${n.x}" y2="${branchY}" stroke="#8795a1" stroke-width="1.2" data-from="領域科目群" data-to="${escapeHtml(subjTitle)}" />`;
+                    }
+                });
+                if (g5List.length > 1) {
+                    const topY = 509.4 + 5.2;
+                    const bottomY = 509.4 + (g5List.length - 1) * 13.0 + 5.2;
+                    svgHtml += `<line class="keitozu-vector-line" x1="688" y1="${topY}" x2="688" y2="${bottomY}" stroke="#8795a1" stroke-width="1.2" data-from="領域科目群" data-to="領域科目群" />`;
+                    svgHtml += `<circle cx="688" cy="${topY}" r="2.2" fill="#64748b" />`;
+                }
+            } else {
+                allNodes.push(n);
+            }
         });
 
         allNodes.forEach((n, nIdx) => {
@@ -406,16 +415,11 @@ window.MCourseKeitozu = (function () {
             let nodeKind = 'regular'; // 'regular' | 'selected' | 'unselected' | 'specialty'
             let domainGroupFlag = ''; // 'g4' | 'g5'
 
-            if (subjName.includes('総合課題実習')) {
-                const ssId = n.sogoId || (subjName.includes('1') ? 258 : subjName.includes('2') ? 259 : 260);
-                const chosenG = state.sogoGradeMap[ssId];
-                if (!chosenG || chosenG === 'none') {
-                    nodeKind = 'unselected';
-                    displayName = `${subjName}(未)`;
-                } else {
-                    nodeKind = 'selected';
-                    displayName = `${subjName}(${chosenG}年)`;
-                }
+            if (n.isExpandedDomainG5) {
+                targetLookupName = subjName;
+                displayName = subjName;
+                nodeKind = 'selected';
+                domainGroupFlag = 'g5';
             } else if (subjName === '芸術' || subjName === '選択芸術') {
                 targetLookupName = state.selectedArt;
                 displayName = `芸術(${targetLookupName})`;
@@ -432,18 +436,13 @@ window.MCourseKeitozu = (function () {
                 }
             } else if (subjName === '周辺領域分野基礎科目' || subjName.includes('周辺領域')) {
                 targetLookupName = fieldMeta.baseSubject;
-                displayName = `周辺基礎(${fieldMeta.baseSubject})`;
+                displayName = fieldMeta.baseSubject;
                 nodeKind = 'selected';
             } else if (subjName === '領域科目群(4年)' || (subjName === '領域科目群' && n.grade === 4)) {
                 targetLookupName = fieldMeta.g4Subject;
-                displayName = `領域(${fieldMeta.g4Subject})`;
+                displayName = fieldMeta.g4Subject;
                 nodeKind = 'selected';
                 domainGroupFlag = 'g4';
-            } else if (subjName === '領域科目群(5年)' || (subjName === '領域科目群' && n.grade === 5)) {
-                targetLookupName = fieldMeta.g5Subjects[0];
-                displayName = `領域(${fieldMeta.id})`;
-                nodeKind = 'selected';
-                domainGroupFlag = 'g5';
             } else if (subjName === '語学系選択科目' || subjName === '外国語選択') {
                 targetLookupName = state.selectedLang4;
                 displayName = `外国語(${targetLookupName})`;
@@ -706,11 +705,7 @@ window.MCourseKeitozu = (function () {
 
         if (domainGroup === 'g4' || domainGroup === 'g5') {
             const domainList = [fieldMeta.g4Subject, ...fieldMeta.g5Subjects];
-            if (domainGroup === 'g5') {
-                initialSubject = fieldMeta.g5Subjects[0];
-            } else {
-                initialSubject = fieldMeta.g4Subject;
-            }
+            initialSubject = lookupName;
             switcherHtml = `
                 <div class="m-modal-domain-switcher">
                     <div class="m-modal-domain-label">${fieldMeta.icon} ${fieldMeta.label}の開講科目を切り替え:</div>
@@ -800,7 +795,7 @@ window.MCourseKeitozu = (function () {
         setJinbun5,
         toggleGendaiButsuri,
         toggleProfOpt,
-        setSogoGrade,
+        toggleControls,
         zoomSvg,
         resetZoom,
         openSyllabusModal,
