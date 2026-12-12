@@ -184,16 +184,16 @@
     const Lz = state.thicknessMm / 1000;
     const dz = Lz / (NZ - 1);
 
-    // Accelerated physical time for educational observation
-    const { kEff: kRef } = getEffectiveK(300);
-    const alphaRef = kRef / (mat.rho * mat.cp);
+    // Use max diffusivity at flame temperature so explicit FDM satisfies CFL stability everywhere
+    const { kEff: kMax } = getEffectiveK(state.tFlame);
+    const alphaMax = kMax / (mat.rho * mat.cp);
     const invDx2 = 1 / (dx * dx);
     const invDy2 = 1 / (dy * dy);
     const invDz2 = 1 / (dz * dz);
 
-    const dtStable = 0.38 / (alphaRef * (invDx2 + invDy2 + invDz2));
+    const dtStable = 0.22 / (alphaMax * (invDx2 + invDy2 + invDz2));
     const targetSimDt = dtReal * 45.0; // Accelerated so 3D thermal diffusion is clearly observable
-    const subSteps = Math.min(60, Math.max(1, Math.ceil(targetSimDt / dtStable)));
+    const subSteps = Math.min(80, Math.max(1, Math.ceil(targetSimDt / dtStable)));
     const dt = Math.min(dtStable, targetSimDt / subSteps);
 
     const hTop = 10.0; // natural convection top + sides
