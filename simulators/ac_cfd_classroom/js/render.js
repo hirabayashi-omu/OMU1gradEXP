@@ -655,6 +655,10 @@ class CFDRenderer {
         const scaleX = w / solver.Lx;
         const scaleY = h / solver.Ly;
 
+        const isHeating = solver.outletTemp > solver.initTemp;
+        const trailRgb = isHeating ? '252, 165, 165' : '147, 197, 253';
+        const dotColor = isHeating ? 'rgba(248, 113, 113, 0.82)' : 'rgba(96, 165, 250, 0.82)';
+
         ctx.save();
 
         this.particles.forEach(p => {
@@ -700,14 +704,14 @@ class CFDRenderer {
                     ctx.lineTo(p.history[k].x, p.history[k].y);
                 }
                 const alpha = Math.min(1.0, p.life / p.maxLife);
-                ctx.strokeStyle = `rgba(15, 23, 42, ${alpha * 0.72})`;
+                ctx.strokeStyle = `rgba(${trailRgb}, ${alpha * 0.78})`;
                 ctx.lineWidth = 2.0;
                 ctx.stroke();
             }
 
-            ctx.fillStyle = '#0f172a';
+            ctx.fillStyle = dotColor;
             ctx.beginPath();
-            ctx.arc(px, py, 2.4, 0, Math.PI * 2);
+            ctx.arc(px, py, 2.3, 0, Math.PI * 2);
             ctx.fill();
         });
 
