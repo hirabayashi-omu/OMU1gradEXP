@@ -119,10 +119,10 @@
     state.T.fill(T_AMB);
     state.Tnext.fill(T_AMB);
     state.simTime = 0;
-    // Pre-warm so the 3D thermal distribution is immediately visible
-    const preSteps = state.material === 'aerogel' ? 30 : 12;
+    // Pre-warm so the vertical & radial 3D thermal gradient is immediately visible
+    const preSteps = state.material === 'aerogel' ? 55 : 14;
     for (let w = 0; w < preSteps; w++) {
-      stepThermal3D(0.15);
+      stepThermal3D(0.22);
     }
   }
 
@@ -276,7 +276,7 @@
   const pinkY = createPinkNoise();
   const pinkS = createPinkNoise();
 
-  function nextPink(pn, lerp = 0.25) {
+  function nextPink(pn, lerp = 0.35) {
     pn.counter = (pn.counter + 1) & 63;
     let c = pn.counter;
     let sum = 0;
@@ -287,7 +287,7 @@
       sum += pn.rows[i];
       c >>= 1;
     }
-    pn.val = sum / pn.rows.length;
+    pn.val = (sum / pn.rows.length) * 2.2;
     pn.smooth += (pn.val - pn.smooth) * lerp;
     return pn.smooth;
   }
@@ -295,9 +295,9 @@
   function stepJetParticles(dt) {
     if (!state.running) return;
     state.phase += dt;
-    nextPink(pinkX, 0.22);
-    nextPink(pinkY, 0.28);
-    nextPink(pinkS, 0.18);
+    nextPink(pinkX, 0.30);
+    nextPink(pinkY, 0.36);
+    nextPink(pinkS, 0.25);
     state.streamlines.forEach(s => {
       s.phase = (s.phase + dt * (0.45 + state.uJet * 0.08)) % 1;
     });
@@ -406,22 +406,26 @@
 
   function drawFlower3D(ctx, cx, cy, scale, Lz, T_top) {
     const wilt = Math.max(0, Math.min(1, (T_top - 55) / 90)); // 0=fresh, 1=wilted
-    // Anchor calyx directly on top surface; derive blossom center in screen space from calyx so they NEVER detach
-    const calyx = project3D(0.002, 0.0, Lz + 0.003, cx, cy, scale);
-    const stemEnd = project3D(0.038, 0.004, Lz + 0.002, cx, cy, scale);
-    const leafCtrl = project3D(0.020, -0.005, Lz + 0.004, cx, cy, scale);
+    // Project calyx, blossom center, stem, and each petal in 3D space so the flower rotates naturally with yaw/pitch
+    const calyx3D = { x: 0.004, y: 0.0, z: Lz + 0.003 };
+    const blossom3D = { x: -0.011, y: -0.002, z: Lz + 0.011 - wilt * 0.005 };
+    const stemEnd3D = { x: 0.044, y: 0.006, z: Lz + 0.002 };
+    const leafCtrl3D = { x: 0.024, y: -0.009, z: Lz + 0.006 };
 
-    const bx = calyx.sx - 18;
-    const by = calyx.sy - (11 - wilt * 5);
+    const calyx = project3D(calyx3D.x, calyx3D.y, calyx3D.z, cx, cy, scale);
+    const blossom = project3D(blossom3D.x, blossom3D.y, blossom3D.z, cx, cy, scale);
+    const stemEnd = project3D(stemEnd3D.x, stemEnd3D.y, stemEnd3D.z, cx, cy, scale);
+    const leafCtrl = project3D(leafCtrl3D.x, leafCtrl3D.y, leafCtrl3D.z, cx, cy, scale);
+    const shadowPos = project3D(-0.002, 0.0, Lz + 0.001, cx, cy, scale);
 
     ctx.save();
-    // Soft shadow under flower & stem
+    // Soft shadow on aerogel top
     ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
     ctx.beginPath();
-    ctx.ellipse(bx + 10, calyx.sy + 5, 38, 12, 0, 0, Math.PI * 2);
+    ctx.ellipse(shadowPos.sx, shadowPos.sy, 38, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Green stem starting directly from calyx
+    // Green stem starting directly from calyx in 3D
     ctx.strokeStyle = wilt > 0.65 ? '#78716c' : '#3f6212';
     ctx.lineWidth = 6.0;
     ctx.lineCap = 'round';
@@ -429,39 +433,58 @@
     ctx.moveTo(calyx.sx, calyx.sy);
     ctx.quadraticCurveTo(
       (calyx.sx + stemEnd.sx) * 0.5,
-      (calyx.sy + stemEnd.sy) * 0.5 + 4,
-      stemEnd.sx + 14,
+      (calyx.sy + stemEnd.sy) * 0.5 + 3,
+      stemEnd.sx,
       stemEnd.sy
     );
     ctx.stroke();
 
-    // Leaf attached to stem
+    // Leaf attached to stem in 3D
     ctx.fillStyle = wilt > 0.65 ? '#78716c' : '#4d7c0f';
     ctx.beginPath();
-    ctx.moveTo(calyx.sx + 10, calyx.sy);
-    ctx.quadraticCurveTo(leafCtrl.sx + 12, leafCtrl.sy - 15, stemEnd.sx + 4, stemEnd.sy - 3);
-    ctx.quadraticCurveTo(leafCtrl.sx + 4, leafCtrl.sy + 8, calyx.sx + 10, calyx.sy);
+    ctx.moveTo((calyx.sx + stemEnd.sx) * 0.35, (calyx.sy + stemEnd.sy) * 0.35);
+    ctx.quadraticCurveTo(leafCtrl.sx, leafCtrl.sy - 8, stemEnd.sx * 0.92 + calyx.sx * 0.08, stemEnd.sy);
+    ctx.quadraticCurveTo(leafCtrl.sx, leafCtrl.sy + 6, (calyx.sx + stemEnd.sx) * 0.35, (calyx.sy + stemEnd.sy) * 0.35);
     ctx.fill();
 
-    // Receptacle / Calyx bridging stem (calyx) directly into flower base (bx, by)
+    // Receptacle / Calyx bridging stem directly into blossom in 3D
+    const dx = blossom.sx - calyx.sx;
+    const dy = blossom.sy - calyx.sy;
+    const lenC = Math.max(1, Math.hypot(dx, dy));
+    const nx = -dy / lenC;
+    const ny = dx / lenC;
     ctx.fillStyle = wilt > 0.65 ? '#57534e' : '#65a30d';
     ctx.beginPath();
-    ctx.moveTo(calyx.sx + 3, calyx.sy + 4);
-    ctx.lineTo(calyx.sx + 3, calyx.sy - 4);
-    ctx.lineTo(bx + 6, by - 8);
-    ctx.lineTo(bx + 6, by + 9);
+    ctx.moveTo(calyx.sx + nx * 3.5, calyx.sy + ny * 3.5);
+    ctx.lineTo(calyx.sx - nx * 3.5, calyx.sy - ny * 3.5);
+    ctx.lineTo(blossom.sx - nx * 7, blossom.sy - ny * 7);
+    ctx.lineTo(blossom.sx + nx * 7, blossom.sy + ny * 7);
     ctx.closePath();
     ctx.fill();
 
-    // Layered vibrant red petals centered around (bx, by), overlapping calyx
-    const petalAngles = [-2.6, -1.9, -1.2, -0.4, 0.5, 1.3, 2.2];
-    petalAngles.forEach((ang, idx) => {
-      const len = (idx % 2 === 0 ? 34 : 29) * (1 - wilt * 0.22);
-      const wid = (idx % 2 === 0 ? 20 : 17) * (1 - wilt * 0.18);
-      const px = bx + Math.cos(ang) * len * 0.45;
-      const py = by + Math.sin(ang) * len * 0.34;
+    // 3D Petals projected around blossom3D so they rotate with yaw & pitch
+    const numPetals = 7;
+    const petalItems = [];
+    for (let p = 0; p < numPetals; p++) {
+      const ang = (p / numPetals) * Math.PI * 2;
+      const r3d = 0.011 * (1 - wilt * 0.22);
+      const px3d = blossom3D.x + Math.cos(ang) * r3d;
+      const py3d = blossom3D.y + Math.sin(ang) * r3d;
+      const pz3d = blossom3D.z + (0.004 + Math.sin(ang * 2) * 0.0015) * (1 - wilt * 0.5);
+      const tip = project3D(px3d, py3d, pz3d, cx, cy, scale);
+      petalItems.push({ tip, ang });
+    }
+    // Sort petals back-to-front by 3D depth
+    petalItems.sort((a, b) => b.tip.depth - a.tip.depth);
 
-      const pGrad = ctx.createRadialGradient(bx, by, 2, px, py, len);
+    petalItems.forEach(({ tip }) => {
+      const mx = (blossom.sx + tip.sx) * 0.5;
+      const my = (blossom.sy + tip.sy) * 0.5;
+      const pLen = Math.max(16, Math.hypot(tip.sx - blossom.sx, tip.sy - blossom.sy) * 0.85);
+      const pWid = 13 * (1 - wilt * 0.18);
+      const rotAng = Math.atan2(tip.sy - blossom.sy, tip.sx - blossom.sx);
+
+      const pGrad = ctx.createRadialGradient(blossom.sx, blossom.sy, 2, mx, my, pLen);
       if (wilt > 0.65) {
         pGrad.addColorStop(0, '#450a0a');
         pGrad.addColorStop(1, '#7f1d1d');
@@ -474,25 +497,27 @@
       ctx.strokeStyle = wilt > 0.65 ? '#450a0a' : '#b91c1c';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(px, py, len * 0.62, wid * 0.56, ang * 0.6, 0, Math.PI * 2);
+      ctx.ellipse(mx, my, pLen, pWid, rotAng, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     });
 
-    // Pistil / stamens
+    // 3D Pistil / stamens
+    const stam1 = project3D(blossom3D.x - 0.004, blossom3D.y - 0.002, blossom3D.z + 0.008, cx, cy, scale);
+    const stam2 = project3D(blossom3D.x - 0.001, blossom3D.y + 0.003, blossom3D.z + 0.007, cx, cy, scale);
     ctx.strokeStyle = wilt > 0.65 ? '#78350f' : '#fef08a';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(bx, by);
-    ctx.lineTo(bx - 8, by - 7);
-    ctx.moveTo(bx, by);
-    ctx.lineTo(bx - 4, by - 9);
+    ctx.moveTo(blossom.sx, blossom.sy);
+    ctx.lineTo(stam1.sx, stam1.sy);
+    ctx.moveTo(blossom.sx, blossom.sy);
+    ctx.lineTo(stam2.sx, stam2.sy);
     ctx.stroke();
 
     ctx.fillStyle = wilt > 0.65 ? '#451a03' : '#facc15';
     ctx.beginPath();
-    ctx.arc(bx - 8, by - 7, 2.2, 0, Math.PI * 2);
-    ctx.arc(bx - 4, by - 9, 2.2, 0, Math.PI * 2);
+    ctx.arc(stam1.sx, stam1.sy, 2.5, 0, Math.PI * 2);
+    ctx.arc(stam2.sx, stam2.sy, 2.5, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -513,11 +538,11 @@
     ctx.fillStyle = '#475569';
     ctx.fillRect(nozTop.sx - 10, nozTop.sy - 2, 20, 7);
 
-    // 1/f fluctuation (pink noise) for natural non-periodic Bunsen jet flame flicker
-    const flickX = pinkX.smooth * 5.5;
-    const flickY = pinkY.smooth * 8.0;
-    const flickSpread = pinkS.smooth * 4.5;
-    const jetSpread = 22 + state.uJet * 3.5 + flickSpread;
+    // 1/f fluctuation (pink noise) for vivid, natural non-periodic Bunsen jet flame flicker
+    const flickX = pinkX.smooth * 18.0;
+    const flickY = pinkY.smooth * 22.0;
+    const flickSpread = pinkS.smooth * 12.0;
+    const jetSpread = 24 + state.uJet * 3.8 + flickSpread;
 
     // 1. Soft outer flame glow & radial impingement sheet
     const outerGrad = ctx.createLinearGradient(nozTop.sx, nozTop.sy, imp.sx, imp.sy);
@@ -642,33 +667,74 @@
         }
       }
     } else {
-      // Translucent outer shell + internal 3D thermal layers so the hot bottom & internal gradient shine through!
+      // Translucent outer shell + intersecting vertical X-Z & Y-Z center thermal planes
+      // so the vertical & radial 3D temperature distribution inside the block is clearly visible from any angle!
       const isCfd = state.viewMode === 'cfd';
-      const shellAlpha = isCfd ? 0.22 : (state.material === 'aerogel' ? 0.30 : 0.62);
+      const shellAlpha = isCfd ? 0.16 : 0.20;
+      const midJ = Math.floor(NY / 2);
+      const midI = Math.floor(NX / 2);
 
-      // Internal horizontal thermal layers (k = 0 bottom, k = 2, k = 4, k = 7) so 3D heat dome is visible inside!
-      const internalKs = [0, 2, 4, 7];
-      internalKs.forEach(kLayer => {
-        const zLayer = (kLayer / (NZ - 1)) * Lz;
-        const layerAlpha = kLayer === 0 ? 0.88 : 0.45;
-        for (let j = 0; j < NY - 1; j++) {
-          for (let i = 0; i < NX - 1; i++) {
-            const x0 = (i / (NX - 1) - 0.5) * LX;
-            const x1 = ((i + 1) / (NX - 1) - 0.5) * LX;
-            const y0 = (j / (NY - 1) - 0.5) * LY;
-            const y1 = ((j + 1) / (NY - 1) - 0.5) * LY;
-            const Tavg = state.T[idx(i, j, kLayer)];
-            if (kLayer > 0 && Tavg < 40 && state.material === 'aerogel') continue;
-            const pts = [
-              project3D(x0, y0, zLayer, cx, cy, scale),
-              project3D(x1, y0, zLayer, cx, cy, scale),
-              project3D(x1, y1, zLayer, cx, cy, scale),
-              project3D(x0, y1, zLayer, cx, cy, scale)
-            ];
-            quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, layerAlpha, tMaxScale) });
-          }
+      // Vertical center X-Z slice (shows vertical heat penetration z=0..Lz)
+      for (let k = 0; k < NZ - 1; k++) {
+        for (let i = 0; i < NX - 1; i++) {
+          const x0 = (i / (NX - 1) - 0.5) * LX;
+          const x1 = ((i + 1) / (NX - 1) - 0.5) * LX;
+          const y0 = 0;
+          const z0 = (k / (NZ - 1)) * Lz;
+          const z1 = ((k + 1) / (NZ - 1)) * Lz;
+          const Tavg = 0.25 * (
+            state.T[idx(i, midJ, k)] + state.T[idx(i + 1, midJ, k)] +
+            state.T[idx(i, midJ, k + 1)] + state.T[idx(i + 1, midJ, k + 1)]
+          );
+          const pts = [
+            project3D(x0, y0, z0, cx, cy, scale),
+            project3D(x1, y0, z0, cx, cy, scale),
+            project3D(x1, y0, z1, cx, cy, scale),
+            project3D(x0, y0, z1, cx, cy, scale)
+          ];
+          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, 0.90, tMaxScale) });
         }
-      });
+      }
+
+      // Vertical center Y-Z slice (cross-axis vertical heat penetration)
+      for (let k = 0; k < NZ - 1; k++) {
+        for (let j = 0; j < NY - 1; j++) {
+          const x0 = 0;
+          const y0 = (j / (NY - 1) - 0.5) * LY;
+          const y1 = ((j + 1) / (NY - 1) - 0.5) * LY;
+          const z0 = (k / (NZ - 1)) * Lz;
+          const z1 = ((k + 1) / (NZ - 1)) * Lz;
+          const Tavg = 0.25 * (
+            state.T[idx(midI, j, k)] + state.T[idx(midI, j + 1, k)] +
+            state.T[idx(midI, j, k + 1)] + state.T[idx(midI, j + 1, k + 1)]
+          );
+          const pts = [
+            project3D(x0, y0, z0, cx, cy, scale),
+            project3D(x0, y1, z0, cx, cy, scale),
+            project3D(x0, y1, z1, cx, cy, scale),
+            project3D(x0, y0, z1, cx, cy, scale)
+          ];
+          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, 0.78, tMaxScale) });
+        }
+      }
+
+      // Bottom face (k = 0)
+      for (let j = 0; j < NY - 1; j++) {
+        for (let i = 0; i < NX - 1; i++) {
+          const x0 = (i / (NX - 1) - 0.5) * LX;
+          const x1 = ((i + 1) / (NX - 1) - 0.5) * LX;
+          const y0 = (j / (NY - 1) - 0.5) * LY;
+          const y1 = ((j + 1) / (NY - 1) - 0.5) * LY;
+          const Tavg = state.T[idx(i, j, 0)];
+          const pts = [
+            project3D(x0, y0, 0, cx, cy, scale),
+            project3D(x1, y0, 0, cx, cy, scale),
+            project3D(x1, y1, 0, cx, cy, scale),
+            project3D(x0, y1, 0, cx, cy, scale)
+          ];
+          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, 0.72, tMaxScale) });
+        }
+      }
 
       // Top face (k = NZ-1)
       for (let j = 0; j < NY - 1; j++) {
