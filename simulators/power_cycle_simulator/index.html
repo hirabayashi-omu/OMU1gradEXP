@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>㉓ 発電サイクル・プロセス比較</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=20261212light">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="sim-header">
+            <div>
+                <h1>㉓ 発電サイクル・プロセス比較</h1>
+                <div class="sim-header-sub">カルノー・ランキン・再熱再生・ブレイトン・コンバインドサイクル発電（PFD ＆ T-s線図比較シミュレータ）</div>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="btn btn-primary" id="btn-toggle-run" onclick="PowerCycleApp.toggleRun()">⏸ アニメーション停止</button>
+                <button type="button" class="btn" onclick="PowerCycleApp.openTheory()">📖 基礎理論</button>
+            </div>
+        </header>
+
+        <div class="cycle-tabs-bar">
+            <span style="font-size: 0.78rem; font-weight: 700; color: #523e2c;">比較する熱サイクル:</span>
+            <button type="button" class="cycle-tab-btn is-active" data-cycle="combined" onclick="PowerCycleApp.selectCycle('combined')">⚡ コンバインドサイクル (CCGT)</button>
+            <button type="button" class="cycle-tab-btn" data-cycle="rankine" onclick="PowerCycleApp.selectCycle('rankine')">💧 ランキンサイクル</button>
+            <button type="button" class="cycle-tab-btn" data-cycle="reheat_regen" onclick="PowerCycleApp.selectCycle('reheat_regen')">♻️ 再熱・再生ランキン</button>
+            <button type="button" class="cycle-tab-btn" data-cycle="brayton" onclick="PowerCycleApp.selectCycle('brayton')">🔥 ブレイトン (ガスタービン)</button>
+            <button type="button" class="cycle-tab-btn" data-cycle="carnot" onclick="PowerCycleApp.selectCycle('carnot')">📐 カルノー (理論上限)</button>
+        </div>
+
+        <div class="main-grid">
+            <!-- 左プロセス条件パラメータ -->
+            <aside class="control-panel">
+                <div class="ctrl-card">
+                    <div class="ctrl-card-title">🔥 ガスタービン・最高温度条件</div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label"><span>GT入口温度 (TIT)</span><span class="ctrl-val" id="lbl-tit">1350 ℃</span></div>
+                        <input type="range" id="sl-tit" min="700" max="1600" step="25" value="1350" style="accent-color: #dc2626;">
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label"><span>GT圧縮機 圧力比 r<sub>p</sub></span><span class="ctrl-val" id="lbl-rp">18</span></div>
+                        <input type="range" id="sl-rp" min="5" max="32" step="1" value="18">
+                    </div>
+                </div>
+
+                <div class="ctrl-card">
+                    <div class="ctrl-card-title">💨 蒸気サイクル・冷却条件</div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label"><span>主蒸気温度</span><span class="ctrl-val" id="lbl-sttemp">560 ℃</span></div>
+                        <input type="range" id="sl-sttemp" min="350" max="650" step="10" value="560" style="accent-color: #db2777;">
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label"><span>主蒸気圧力</span><span class="ctrl-val" id="lbl-steamp">16 MPa</span></div>
+                        <input type="range" id="sl-steamp" min="2" max="25" step="1" value="16">
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label"><span>復水器 / 外気温度</span><span class="ctrl-val" id="lbl-sea">20 ℃</span></div>
+                        <input type="range" id="sl-sea" min="5" max="35" step="1" value="20" style="accent-color: #0284c7;">
+                    </div>
+                </div>
+
+                <div class="ctrl-card">
+                    <div class="ctrl-card-title">⚙️ 機器断熱効率・燃料入力</div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label"><span>タービン断熱効率 η<sub>T</sub></span><span class="ctrl-val" id="lbl-etat">88 %</span></div>
+                        <input type="range" id="sl-etat" min="70" max="96" step="1" value="88">
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label"><span>圧縮機断熱効率 η<sub>C</sub></span><span class="ctrl-val" id="lbl-etac">86 %</span></div>
+                        <input type="range" id="sl-etac" min="70" max="95" step="1" value="86">
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label"><span>燃料投入熱量 Q<sub>in</sub></span><span class="ctrl-val" id="lbl-qin">500 MW</span></div>
+                        <input type="range" id="sl-qin" min="100" max="1000" step="50" value="500">
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 右プロセスフロー & 比較エリア -->
+            <main class="visual-stack">
+                <div class="kpi-strip">
+                    <div class="kpi-card">
+                        <div class="kpi-label">総合熱効率 η<sub>th</sub></div>
+                        <div class="kpi-value" id="kpi-eff" style="color: #3a833d;">0.0 %</div>
+                        <div class="kpi-sub">正味発電出力 / 燃料熱量</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">正味発電出力 W<sub>net</sub></div>
+                        <div class="kpi-value" id="kpi-power" style="color: #b45309;">0.0 MW</div>
+                        <div class="kpi-sub" id="kpi-power-sub">-</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">総排熱損失 Q<sub>out</sub></div>
+                        <div class="kpi-value" id="kpi-qout" style="color: #dc2626;">0.0 MW</div>
+                        <div class="kpi-sub">煙突排ガス＋復水器</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">海水温排水負荷</div>
+                        <div class="kpi-value" id="kpi-sea" style="color: #0284c7;">0.0 MW</div>
+                        <div class="kpi-sub">コンバインドは大幅低減</div>
+                    </div>
+                </div>
+
+                <section class="stage-card">
+                    <div class="stage-title">
+                        <span>🏭 プロセスフロー図（PFD：各機器の温度・圧力・出力バランス）</span>
+                        <span class="stage-badge">リアルタイム流動アニメーション</span>
+                    </div>
+                    <canvas id="pfd-canvas" class="sim-canvas" width="900" height="330"></canvas>
+                </section>
+
+                <div class="bottom-grid">
+                    <section class="stage-card">
+                        <div class="stage-title">
+                            <span>📈 T-s線図（温度－エントロピー線図）</span>
+                            <label style="font-size: 0.74rem; font-weight: 600; color: var(--text-sub); cursor: pointer;">
+                                <input type="checkbox" checked onchange="PowerCycleApp.toggleOverlay(this)"> 他サイクルを重ねて比較
+                            </label>
+                        </div>
+                        <canvas id="ts-canvas" class="sim-canvas" width="460" height="250"></canvas>
+                    </section>
+
+                    <section class="stage-card">
+                        <div class="stage-title">
+                            <span>📊 全サイクル比較一覧（クリックで切替）</span>
+                            <span class="stage-badge">同一条件比較</span>
+                        </div>
+                        <table class="comp-table">
+                            <thead>
+                                <tr>
+                                    <th>熱サイクル</th>
+                                    <th>熱効率 η</th>
+                                    <th>正味出力</th>
+                                    <th>温排水負荷</th>
+                                </tr>
+                            </thead>
+                            <tbody id="comp-tbody"></tbody>
+                        </table>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 基礎理論モーダル -->
+    <div id="theory-modal" class="modal-backdrop" onclick="if(event.target===this) PowerCycleApp.closeTheory()">
+        <div class="modal-box">
+            <button type="button" class="modal-close" onclick="PowerCycleApp.closeTheory()" aria-label="閉じる">&times;</button>
+            <h2 style="font-size: 1.1rem; color: #254d1f;">📖 熱力学発電サイクルの基礎理論</h2>
+
+            <div class="theory-section">
+                <h3>1. カルノーサイクル（熱効率の理論上限）</h3>
+                高温熱源 T<sub>H</sub> と低温熱源 T<sub>L</sub> の間で動作する可逆機関の理論最大効率は η<sub>Carnot</sub> = 1 − T<sub>L</sub> / T<sub>H</sub> で決まります。熱効率を高めるには「受熱温度を高く、放熱温度を低く」することが基本です。
+            </div>
+
+            <div class="theory-section">
+                <h3>2. ランキンサイクルと再熱・再生サイクル</h3>
+                汽力発電の基本となる水蒸気のサイクルです。ボイラでの等圧加熱、蒸気タービンでの断熱膨張、復水器での等圧凝縮、給水ポンプでの断熱圧縮から成ります。さらに高圧タービン排気を再加熱する「再熱」と、抽気で給水を予熱する「再生」を組み合わせることで平均受熱温度が上がり効率が向上します。
+            </div>
+
+            <div class="theory-section">
+                <h3>3. ブレイトンサイクルとコンバインドサイクル発電</h3>
+                ガスタービン（空気圧縮機→燃焼器→ガスタービン）は1300℃以上の超高温域を使える反面、排ガス温度が高いため単体効率には限界があります。そこでガスタービンの高温排熱を排熱回収ボイラ（HRSG）で回収して蒸気を発生させ、蒸気タービン（ランキンサイクル）を回すのが「コンバインドサイクル発電」で、極めて高い総合熱効率と海水温排水の大幅削減を実現します。
+            </div>
+        </div>
+    </div>
+
+    <script src="power_cycle.js?v=20261212light"></script>
+</body>
+</html>
