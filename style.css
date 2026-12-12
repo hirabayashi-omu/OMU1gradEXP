@@ -721,6 +721,12 @@ body.desktop-sidebar-closed .sidebar {
     height: auto !important;
     overflow: visible !important;
 }
+#m-course-classes-view {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding-bottom: 60px;
+}
 .view-section.active {
     display: block;
     animation: slide-up 0.38s cubic-bezier(0.16,1,0.3,1);
@@ -2275,7 +2281,6 @@ tr.class-group-header td {
 }
 .m-soft-keitozu-box .keitozu-svg-viewport {
     width: 100%;
-    max-height: 75vh;
     overflow: auto;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x pan-y;
@@ -2307,7 +2312,6 @@ tr.class-group-header td {
         gap: 0.5rem;
     }
     .m-soft-keitozu-box .keitozu-svg-viewport {
-        max-height: 68vh;
         padding: 0.45rem;
     }
     .m-pill-btn.m-pill-sm {

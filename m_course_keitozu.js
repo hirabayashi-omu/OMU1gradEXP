@@ -151,8 +151,8 @@ window.MCourseKeitozu = (function () {
     function getBaseSvgWidth(viewport) {
         if (!viewport) return 960;
         const vw = viewport.clientWidth || window.innerWidth || 960;
-        // スマホ等狭い画面でも文字が潰れない基準幅(820px)を確保し、横スクロールで見やすくする
-        return vw >= 780 ? Math.min(1160, vw - 24) : 820;
+        // PCでは画面領域に合わせて連動拡大、スマホでは文字が読める最小基準幅(820px)を確保
+        return vw >= 780 ? Math.max(760, vw - 24) : 820;
     }
 
     function zoomSvg(factor) {
@@ -862,14 +862,25 @@ window.MCourseKeitozu = (function () {
         renderSvg();
     }
 
+    let resizeObserver = null;
+
     function init() {
         if (!state.initialized) {
             state.initialized = true;
             document.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') closeSyllabusModal();
             });
+            window.addEventListener('resize', applyZoom);
+            if (typeof ResizeObserver !== 'undefined') {
+                resizeObserver = new ResizeObserver(() => applyZoom());
+            }
         }
         renderAll();
+        const viewEl = document.getElementById('m-course-classes-view');
+        if (resizeObserver && viewEl) {
+            resizeObserver.disconnect();
+            resizeObserver.observe(viewEl);
+        }
     }
 
     return {
