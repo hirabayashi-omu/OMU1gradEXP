@@ -39,12 +39,12 @@
   const btnCloseTheory = document.getElementById('btnCloseTheory');
   const theoryModal = document.getElementById('theoryModal');
 
-  // Refrigerant thermodynamic approximation tables (Antoine + Latent heat + cp)
+  // Refrigerant thermodynamic properties (Tb: normal boiling point C, Tc: critical temp C, Pc: critical pressure MPa)
   const REFRIGERANTS = {
-    R134a: { name: 'R-134a', Tc: 101.1, Pc: 4.059, A: 14.21, B: 2145, C: 243, hfg0: 217, cpL: 1.42, cpV: 0.92, gamma: 1.12 },
-    R32:   { name: 'R-32',   Tc: 78.1,  Pc: 5.782, A: 14.32, B: 1850, C: 245, hfg0: 315, cpL: 1.85, cpV: 1.18, gamma: 1.24 },
-    NH3:   { name: 'NH₃',    Tc: 132.4, Pc: 11.33, A: 15.01, B: 2132, C: 240, hfg0: 1260, cpL: 4.65, cpV: 2.35, gamma: 1.31 },
-    R1234ze: { name: 'R-1234ze', Tc: 109.4, Pc: 3.635, A: 14.12, B: 2180, C: 241, hfg0: 195, cpL: 1.38, cpV: 0.90, gamma: 1.10 }
+    R134a:   { name: 'R-134a',   Tb: -26.1, Tc: 101.1, Pc: 4.059, hfg0: 217,  cpL: 1.42, cpV: 0.92, gamma: 1.12 },
+    R32:     { name: 'R-32',     Tb: -51.7, Tc: 78.1,  Pc: 5.782, hfg0: 315,  cpL: 1.85, cpV: 1.18, gamma: 1.24 },
+    NH3:     { name: 'NH₃',      Tb: -33.3, Tc: 132.4, Pc: 11.33, hfg0: 1260, cpL: 4.65, cpV: 2.35, gamma: 1.31 },
+    R1234ze: { name: 'R-1234ze', Tb: -19.0, Tc: 109.4, Pc: 3.635, hfg0: 195,  cpL: 1.38, cpV: 0.90, gamma: 1.10 }
   };
 
   const state = {
@@ -64,8 +64,13 @@
 
   function satPressureMPa(refKey, T_C) {
     const r = REFRIGERANTS[refKey];
-    const pBar = Math.exp(r.A - r.B / (T_C + r.C));
-    return Math.max(0.03, Math.min(r.Pc * 0.95, pBar * 0.1));
+    const TbK = r.Tb + 273.15;
+    const TcK = r.Tc + 273.15;
+    const TK = Math.max(180, Math.min(TcK, T_C + 273.15));
+    const pAtm = 0.101325;
+    const slope = Math.log(r.Pc / pAtm) / (1 / TbK - 1 / TcK);
+    const pMPa = pAtm * Math.exp(slope * (1 / TbK - 1 / TK));
+    return Math.max(0.02, Math.min(r.Pc, pMPa));
   }
 
   function computeThermo() {
@@ -475,10 +480,10 @@
     const pw = W - padL - padR;
     const ph = H - padT - padB;
 
-    const hMin = 140;
-    const hMax = 210 + r.hfg0 * 1.45;
-    const pMin = 0.05;
-    const pMax = r.Pc * 1.15;
+    const hMin = 200 + r.cpL * (-45);
+    const hMax = 200 + r.hfg0 * 1.42;
+    const pMin = Math.max(0.04, satPressureMPa(state.ref, -32));
+    const pMax = r.Pc * 1.25;
 
     const mapH = h => padL + ((h - hMin) / (hMax - hMin)) * pw;
     const mapP = p => padT + ph - ((Math.log(p) - Math.log(pMin)) / (Math.log(pMax) - Math.log(pMin))) * ph;
@@ -486,10 +491,11 @@
     // Build saturation dome points
     const domeL = [];
     const domeR = [];
-    const steps = 28;
+    const steps = 36;
+    const Tstart = -32;
     for (let i = 0; i <= steps; i++) {
-      const T = -30 + (i / steps) * (r.Tc + 30);
-      const p = Math.min(r.Pc, satPressureMPa(state.ref, T));
+      const T = Tstart + (i / steps) * (r.Tc - Tstart);
+      const p = satPressureMPa(state.ref, T);
       const hf = 200 + r.cpL * T;
       const hfg = r.hfg0 * Math.pow(Math.max(0, (r.Tc - T) / r.Tc), 0.38);
       const hg = hf + hfg;
@@ -498,21 +504,30 @@
     }
     const critPt = domeL[domeL.length - 1];
 
-    // Background regions: Liquid (left), Gas (right), Two-phase dome (green)
+    // Background regions: Gas everywhere, Liquid on left of domeL, Two-phase inside dome
     ctx.save();
     ctx.beginPath();
     ctx.rect(padL, padT, pw, ph);
     ctx.clip();
 
-    // Left Liquid region
-    ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
-    ctx.fillRect(padL, padT, pw * 0.5, ph);
-    // Right Vapor region
+    // Vapor region background (right & above)
     ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-    ctx.fillRect(padL + pw * 0.5, padT, pw * 0.5, ph);
+    ctx.fillRect(padL, padT, pw, ph);
+
+    // Liquid region on left of saturation dome
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+    ctx.beginPath();
+    ctx.moveTo(padL, padT + ph);
+    ctx.lineTo(padL, padT);
+    ctx.lineTo(critPt[0], padT);
+    for (let i = domeL.length - 1; i >= 0; i--) {
+      ctx.lineTo(domeL[i][0], domeL[i][1]);
+    }
+    ctx.closePath();
+    ctx.fill();
 
     // Two-phase dome fill
-    ctx.fillStyle = 'rgba(134, 239, 172, 0.42)';
+    ctx.fillStyle = 'rgba(134, 239, 172, 0.44)';
     ctx.beginPath();
     domeL.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
     for (let i = domeR.length - 1; i >= 0; i--) {
