@@ -119,9 +119,10 @@
     state.T.fill(T_AMB);
     state.Tnext.fill(T_AMB);
     state.simTime = 0;
-    // Pre-warm slightly so initial temperature gradient is visible right away
-    for (let w = 0; w < 6; w++) {
-      stepThermal3D(0.05);
+    // Pre-warm so the 3D thermal distribution is immediately visible
+    const preSteps = state.material === 'aerogel' ? 30 : 12;
+    for (let w = 0; w < preSteps; w++) {
+      stepThermal3D(0.15);
     }
   }
 
@@ -191,8 +192,8 @@
     const invDz2 = 1 / (dz * dz);
 
     const dtStable = 0.38 / (alphaRef * (invDx2 + invDy2 + invDz2));
-    const targetSimDt = dtReal * 18.0; // 18x real-time so thermal wave is clearly observable
-    const subSteps = Math.min(45, Math.max(1, Math.ceil(targetSimDt / dtStable)));
+    const targetSimDt = dtReal * 45.0; // Accelerated so 3D thermal diffusion is clearly observable
+    const subSteps = Math.min(60, Math.max(1, Math.ceil(targetSimDt / dtStable)));
     const dt = Math.min(dtStable, targetSimDt / subSteps);
 
     const hTop = 10.0; // natural convection top + sides
@@ -264,40 +265,122 @@
     }
   }
 
+  // Voss-McCartney 1/f Pink Noise Generator for natural flame flicker
+  function createPinkNoise() {
+    const octaves = 6;
+    const rows = new Float32Array(octaves);
+    for (let i = 0; i < octaves; i++) rows[i] = Math.random() * 2 - 1;
+    return { rows, counter: 0, val: 0, smooth: 0 };
+  }
+  const pinkX = createPinkNoise();
+  const pinkY = createPinkNoise();
+  const pinkS = createPinkNoise();
+
+  function nextPink(pn, lerp = 0.25) {
+    pn.counter = (pn.counter + 1) & 63;
+    let c = pn.counter;
+    let sum = 0;
+    for (let i = 0; i < pn.rows.length; i++) {
+      if ((c & 1) === 1 || pn.counter === 0) {
+        pn.rows[i] = Math.random() * 2 - 1;
+      }
+      sum += pn.rows[i];
+      c >>= 1;
+    }
+    pn.val = sum / pn.rows.length;
+    pn.smooth += (pn.val - pn.smooth) * lerp;
+    return pn.smooth;
+  }
+
   function stepJetParticles(dt) {
     if (!state.running) return;
     state.phase += dt;
+    nextPink(pinkX, 0.22);
+    nextPink(pinkY, 0.28);
+    nextPink(pinkS, 0.18);
     state.streamlines.forEach(s => {
       s.phase = (s.phase + dt * (0.45 + state.uJet * 0.08)) % 1;
     });
   }
 
-  // Thermal colormap (Cool Aerogel Blue -> Cyan -> Yellow -> Orange -> White-Hot Red)
-  function tempToColor(T_C, alpha = 1) {
-    const t = Math.max(0, Math.min(1, (T_C - 22) / Math.max(200, state.tFlame - 22)));
+  function getFieldMaxTemp() {
+    let tmax = T_AMB + 50;
+    for (let i = 0; i < state.T.length; i++) {
+      if (state.T[i] > tmax) tmax = state.T[i];
+    }
+    return tmax;
+  }
+
+  // Thermal colormap (Cool Aerogel Blue -> Cyan -> Green -> Yellow -> Orange -> Hot Red)
+  function tempToColor(T_C, alpha = 1, tMaxScale = null) {
+    const maxT = tMaxScale || getFieldMaxTemp();
+    const t = Math.max(0, Math.min(1, (T_C - T_AMB) / Math.max(40, maxT - T_AMB)));
     let r, g, b;
-    if (t < 0.25) {
-      const u = t / 0.25;
-      r = Math.round(56 + u * 20);
-      g = Math.round(189 + u * 45);
-      b = Math.round(248 - u * 40);
-    } else if (t < 0.55) {
-      const u = (t - 0.25) / 0.30;
-      r = Math.round(76 + u * 179);
-      g = Math.round(234 - u * 30);
-      b = Math.round(208 - u * 165);
-    } else if (t < 0.82) {
-      const u = (t - 0.55) / 0.27;
-      r = 255;
-      g = Math.round(204 - u * 124);
-      b = Math.round(43 - u * 30);
+    if (t < 0.20) {
+      const u = t / 0.20;
+      r = Math.round(56 - u * 10);
+      g = Math.round(189 + u * 35);
+      b = Math.round(248 - u * 45);
+    } else if (t < 0.45) {
+      const u = (t - 0.20) / 0.25;
+      r = Math.round(46 + u * 188);
+      g = Math.round(224 + u * 12);
+      b = Math.round(203 - u * 165);
+    } else if (t < 0.72) {
+      const u = (t - 0.45) / 0.27;
+      r = Math.round(234 + u * 21);
+      g = Math.round(236 - u * 126);
+      b = Math.round(38 - u * 24);
     } else {
-      const u = (t - 0.82) / 0.18;
-      r = Math.round(255 - u * 30);
-      g = Math.round(80 - u * 55);
-      b = Math.round(13 + u * 12);
+      const u = (t - 0.72) / 0.28;
+      r = Math.round(255 - u * 25);
+      g = Math.round(110 - u * 85);
+      b = Math.round(14 + u * 10);
     }
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  function drawCallout(ctx, tx, ty, lx, ly, text, color = '#1a2118', bg = 'rgba(255, 253, 246, 0.94)') {
+    ctx.save();
+    // Leader line with arrow tip at target (tx, ty)
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(lx, ly);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+
+    const ang = Math.atan2(ty - ly, tx - lx);
+    ctx.beginPath();
+    ctx.moveTo(tx, ty);
+    ctx.lineTo(tx - 7 * Math.cos(ang - 0.4), ty - 7 * Math.sin(ang - 0.4));
+    ctx.lineTo(tx - 7 * Math.cos(ang + 0.4), ty - 7 * Math.sin(ang + 0.4));
+    ctx.closePath();
+    ctx.fill();
+
+    // Label pill
+    ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const padX = 7;
+    const bw = tw + padX * 2;
+    const bh = 20;
+    const bx = lx >= tx ? lx : lx - bw;
+    const by = ly - bh / 2;
+
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1a2118';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, bx + padX, ly + 0.5);
+    ctx.restore();
   }
 
   // 3D Projection helper
@@ -323,56 +406,60 @@
 
   function drawFlower3D(ctx, cx, cy, scale, Lz, T_top) {
     const wilt = Math.max(0, Math.min(1, (T_top - 55) / 90)); // 0=fresh, 1=wilted
-    // Cohesive flower resting on top of the aerogel slab
-    const blossomPos = project3D(-0.004, 0.0, Lz + 0.009 - wilt * 0.004, cx, cy, scale);
-    const calyxPos = project3D(0.005, 0.002, Lz + 0.003, cx, cy, scale);
-    const stemEnd = project3D(0.036, 0.008, Lz + 0.002, cx, cy, scale);
-    const leafMid = project3D(0.020, -0.005, Lz + 0.004, cx, cy, scale);
+    // Anchor calyx directly on top surface; derive blossom center in screen space from calyx so they NEVER detach
+    const calyx = project3D(0.002, 0.0, Lz + 0.003, cx, cy, scale);
+    const stemEnd = project3D(0.038, 0.004, Lz + 0.002, cx, cy, scale);
+    const leafCtrl = project3D(0.020, -0.005, Lz + 0.004, cx, cy, scale);
+
+    const bx = calyx.sx - 18;
+    const by = calyx.sy - (11 - wilt * 5);
 
     ctx.save();
-    // Soft shadow on aerogel top
+    // Soft shadow under flower & stem
     ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
     ctx.beginPath();
-    ctx.ellipse(blossomPos.sx + 4, blossomPos.sy + 11, 24, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(bx + 10, calyx.sy + 5, 38, 12, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Connected green stem & leaf
-    ctx.strokeStyle = wilt > 0.6 ? '#78716c' : '#3f6212';
-    ctx.lineWidth = 4.2;
+    // Green stem starting directly from calyx
+    ctx.strokeStyle = wilt > 0.65 ? '#78716c' : '#3f6212';
+    ctx.lineWidth = 6.0;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(calyxPos.sx, calyxPos.sy);
+    ctx.moveTo(calyx.sx, calyx.sy);
     ctx.quadraticCurveTo(
-      (calyxPos.sx + stemEnd.sx) * 0.5,
-      calyxPos.sy + 3,
-      stemEnd.sx,
+      (calyx.sx + stemEnd.sx) * 0.5,
+      (calyx.sy + stemEnd.sy) * 0.5 + 4,
+      stemEnd.sx + 14,
       stemEnd.sy
     );
     ctx.stroke();
 
     // Leaf attached to stem
-    ctx.fillStyle = wilt > 0.6 ? '#78716c' : '#4d7c0f';
+    ctx.fillStyle = wilt > 0.65 ? '#78716c' : '#4d7c0f';
     ctx.beginPath();
-    ctx.moveTo(calyxPos.sx + 6, calyxPos.sy + 1);
-    ctx.quadraticCurveTo(leafMid.sx + 6, leafMid.sy - 9, stemEnd.sx - 6, stemEnd.sy - 2);
-    ctx.quadraticCurveTo(leafMid.sx, leafMid.sy + 5, calyxPos.sx + 6, calyxPos.sy + 1);
+    ctx.moveTo(calyx.sx + 10, calyx.sy);
+    ctx.quadraticCurveTo(leafCtrl.sx + 12, leafCtrl.sy - 15, stemEnd.sx + 4, stemEnd.sy - 3);
+    ctx.quadraticCurveTo(leafCtrl.sx + 4, leafCtrl.sy + 8, calyx.sx + 10, calyx.sy);
     ctx.fill();
 
-    // Calyx cup connecting stem to petals
-    ctx.fillStyle = wilt > 0.6 ? '#57534e' : '#65a30d';
+    // Receptacle / Calyx bridging stem (calyx) directly into flower base (bx, by)
+    ctx.fillStyle = wilt > 0.65 ? '#57534e' : '#65a30d';
     ctx.beginPath();
-    ctx.ellipse(calyxPos.sx, calyxPos.sy, 7, 5, -0.2, 0, Math.PI * 2);
+    ctx.moveTo(calyx.sx + 3, calyx.sy + 4);
+    ctx.lineTo(calyx.sx + 3, calyx.sy - 4);
+    ctx.lineTo(bx + 6, by - 8);
+    ctx.lineTo(bx + 6, by + 9);
+    ctx.closePath();
     ctx.fill();
 
-    // Layered vibrant red petals (back & front layers)
-    const bx = blossomPos.sx;
-    const by = blossomPos.sy;
-    const petalAngles = [-2.5, -1.7, -0.9, -0.1, 0.7, 1.5, 2.3];
+    // Layered vibrant red petals centered around (bx, by), overlapping calyx
+    const petalAngles = [-2.6, -1.9, -1.2, -0.4, 0.5, 1.3, 2.2];
     petalAngles.forEach((ang, idx) => {
-      const len = (idx % 2 === 0 ? 22 : 19) * (1 - wilt * 0.25);
-      const wid = (idx % 2 === 0 ? 12 : 10) * (1 - wilt * 0.2);
-      const px = bx + Math.cos(ang) * len * 0.52;
-      const py = by + Math.sin(ang) * len * 0.36 - (1 - wilt) * 4;
+      const len = (idx % 2 === 0 ? 34 : 29) * (1 - wilt * 0.22);
+      const wid = (idx % 2 === 0 ? 20 : 17) * (1 - wilt * 0.18);
+      const px = bx + Math.cos(ang) * len * 0.45;
+      const py = by + Math.sin(ang) * len * 0.34;
 
       const pGrad = ctx.createRadialGradient(bx, by, 2, px, py, len);
       if (wilt > 0.65) {
@@ -426,9 +513,11 @@
     ctx.fillStyle = '#475569';
     ctx.fillRect(nozTop.sx - 10, nozTop.sy - 2, 20, 7);
 
-    // Realistic flickering Bunsen jet flame (outer sheath + inner blue cone + impinging radial spread)
-    const flick = Math.sin(state.phase * 18) * 1.6 + Math.cos(state.phase * 27) * 1.1;
-    const jetSpread = 22 + state.uJet * 3.5;
+    // 1/f fluctuation (pink noise) for natural non-periodic Bunsen jet flame flicker
+    const flickX = pinkX.smooth * 5.5;
+    const flickY = pinkY.smooth * 8.0;
+    const flickSpread = pinkS.smooth * 4.5;
+    const jetSpread = 22 + state.uJet * 3.5 + flickSpread;
 
     // 1. Soft outer flame glow & radial impingement sheet
     const outerGrad = ctx.createLinearGradient(nozTop.sx, nozTop.sy, imp.sx, imp.sy);
@@ -439,14 +528,14 @@
     ctx.fillStyle = outerGrad;
     ctx.beginPath();
     ctx.moveTo(nozTop.sx - 8, nozTop.sy);
-    ctx.quadraticCurveTo(nozTop.sx - 11, (nozTop.sy + imp.sy) * 0.5, imp.sx - jetSpread, imp.sy + 2);
-    ctx.lineTo(imp.sx + jetSpread, imp.sy + 2);
-    ctx.quadraticCurveTo(nozTop.sx + 11, (nozTop.sy + imp.sy) * 0.5, nozTop.sx + 8, nozTop.sy);
+    ctx.quadraticCurveTo(nozTop.sx - 11 + flickX * 0.45, (nozTop.sy + imp.sy) * 0.5, imp.sx - jetSpread + flickX * 0.3, imp.sy + 2);
+    ctx.lineTo(imp.sx + jetSpread + flickX * 0.3, imp.sy + 2);
+    ctx.quadraticCurveTo(nozTop.sx + 11 + flickX * 0.45, (nozTop.sy + imp.sy) * 0.5, nozTop.sx + 8, nozTop.sy);
     ctx.closePath();
     ctx.fill();
 
-    // 2. Crisp inner blue Bunsen cone
-    const innerTipY = nozTop.sy - (nozTop.sy - imp.sy) * (0.62 + (state.uJet / 16)) + flick;
+    // 2. Crisp inner blue Bunsen cone (1/f flicker)
+    const innerTipY = nozTop.sy - (nozTop.sy - imp.sy) * (0.62 + (state.uJet / 16)) + flickY;
     const innerGrad = ctx.createLinearGradient(nozTop.sx, nozTop.sy, nozTop.sx, innerTipY);
     innerGrad.addColorStop(0, 'rgba(29, 78, 216, 0.95)');
     innerGrad.addColorStop(0.6, 'rgba(59, 130, 246, 0.90)');
@@ -454,8 +543,8 @@
     ctx.fillStyle = innerGrad;
     ctx.beginPath();
     ctx.moveTo(nozTop.sx - 6, nozTop.sy);
-    ctx.quadraticCurveTo(nozTop.sx - 2, (nozTop.sy + innerTipY) * 0.5, nozTop.sx + flick * 0.4, innerTipY);
-    ctx.quadraticCurveTo(nozTop.sx + 2, (nozTop.sy + innerTipY) * 0.5, nozTop.sx + 6, nozTop.sy);
+    ctx.quadraticCurveTo(nozTop.sx - 2 + flickX * 0.35, (nozTop.sy + innerTipY) * 0.5, nozTop.sx + flickX * 0.85, innerTipY);
+    ctx.quadraticCurveTo(nozTop.sx + 2 + flickX * 0.35, (nozTop.sy + innerTipY) * 0.5, nozTop.sx + 6, nozTop.sy);
     ctx.closePath();
     ctx.fill();
 
@@ -512,6 +601,7 @@
     // 2. 3D Aerogel / Material Block Cells
     const quads = [];
     const sliceJ = state.sliceYIdx;
+    const tMaxScale = getFieldMaxTemp();
 
     if (state.viewMode === 'slice') {
       // Draw Y = sliceJ vertical internal slice + semi-transparent bottom
@@ -532,7 +622,7 @@
             project3D(x1, y0, z1, cx, cy, scale),
             project3D(x0, y0, z1, cx, cy, scale)
           ];
-          quads.push({ pts, depth: pts[0].depth, color: tempToColor(Tavg, 0.96) });
+          quads.push({ pts, depth: pts[0].depth, color: tempToColor(Tavg, 0.96, tMaxScale) });
         }
       }
       for (let j = 0; j < NY - 1; j++) {
@@ -548,19 +638,19 @@
             project3D(x1, y1, 0, cx, cy, scale),
             project3D(x0, y1, 0, cx, cy, scale)
           ];
-          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, 0.55) });
+          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, 0.55, tMaxScale) });
         }
       }
     } else {
       // Translucent outer shell + internal 3D thermal layers so the hot bottom & internal gradient shine through!
       const isCfd = state.viewMode === 'cfd';
-      const shellAlpha = isCfd ? 0.25 : (state.material === 'aerogel' ? 0.34 : 0.65);
+      const shellAlpha = isCfd ? 0.22 : (state.material === 'aerogel' ? 0.30 : 0.62);
 
-      // Internal horizontal thermal layers (k = 0 bottom, k = 2, k = 5) so 3D heat dome is visible inside!
+      // Internal horizontal thermal layers (k = 0 bottom, k = 2, k = 4, k = 7) so 3D heat dome is visible inside!
       const internalKs = [0, 2, 4, 7];
       internalKs.forEach(kLayer => {
         const zLayer = (kLayer / (NZ - 1)) * Lz;
-        const layerAlpha = kLayer === 0 ? 0.85 : 0.42;
+        const layerAlpha = kLayer === 0 ? 0.88 : 0.45;
         for (let j = 0; j < NY - 1; j++) {
           for (let i = 0; i < NX - 1; i++) {
             const x0 = (i / (NX - 1) - 0.5) * LX;
@@ -568,15 +658,14 @@
             const y0 = (j / (NY - 1) - 0.5) * LY;
             const y1 = ((j + 1) / (NY - 1) - 0.5) * LY;
             const Tavg = state.T[idx(i, j, kLayer)];
-            // Skip cool cells in middle internal layers so aerogel stays clear blue except where heated
-            if (kLayer > 0 && Tavg < 42 && state.material === 'aerogel') continue;
+            if (kLayer > 0 && Tavg < 40 && state.material === 'aerogel') continue;
             const pts = [
               project3D(x0, y0, zLayer, cx, cy, scale),
               project3D(x1, y0, zLayer, cx, cy, scale),
               project3D(x1, y1, zLayer, cx, cy, scale),
               project3D(x0, y1, zLayer, cx, cy, scale)
             ];
-            quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, layerAlpha) });
+            quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, layerAlpha, tMaxScale) });
           }
         }
       });
@@ -595,7 +684,7 @@
             project3D(x1, y1, Lz, cx, cy, scale),
             project3D(x0, y1, Lz, cx, cy, scale)
           ];
-          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, shellAlpha) });
+          quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, shellAlpha, tMaxScale) });
         }
       }
 
@@ -621,7 +710,7 @@
                 project3D(x1, sp.val, z1, cx, cy, scale),
                 project3D(x0, sp.val, z1, cx, cy, scale)
               ];
-              quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, shellAlpha) });
+              quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, shellAlpha, tMaxScale) });
             }
           }
         } else {
@@ -638,7 +727,7 @@
                 project3D(sp.val, y1, z1, cx, cy, scale),
                 project3D(sp.val, y0, z1, cx, cy, scale)
               ];
-              quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, shellAlpha) });
+              quads.push({ pts, depth: (pts[0].depth + pts[2].depth) * 0.5, color: tempToColor(Tavg, shellAlpha, tMaxScale) });
             }
           }
         }
@@ -684,14 +773,29 @@
     });
 
     // 3. Flower on top center
-    const TtopCenter = state.T[idx(Math.floor(NX / 2), Math.floor(NY / 2), NZ - 1)];
+    const ci = Math.floor(NX / 2);
+    const cj = Math.floor(NY / 2);
+    const TtopCenter = state.T[idx(ci, cj, NZ - 1)];
+    const TmidCenter = state.T[idx(ci, cj, Math.floor(NZ / 2))];
+    const TbotCenter = state.T[idx(ci, cj, 0)];
     drawFlower3D(ctx, cx, cy, scale, Lz, TtopCenter);
 
-    // 4. Colorbar Legend on right
+    // 4. Leader lines & numeric callouts directly on the 3D diagram
+    const ptTop = project3D(-0.012, 0, Lz, cx, cy, scale);
+    const ptMid = project3D(0, 0, Lz * 0.5, cx, cy, scale);
+    const ptBot = project3D(0, 0, 0, cx, cy, scale);
+    const ptJet = project3D(0, 0, -0.028, cx, cy, scale);
+
+    drawCallout(ctx, ptTop.sx, ptTop.sy, 175, 86, `上面(花) T_top = ${TtopCenter.toFixed(1)} ℃`, '#0369a1');
+    drawCallout(ctx, ptMid.sx, ptMid.sy, 610, 145, `内部中心 T_mid = ${TmidCenter.toFixed(1)} ℃`, '#d97706');
+    drawCallout(ctx, ptBot.sx, ptBot.sy, 610, 268, `下面よどみ点 T_bot = ${TbotCenter.toFixed(1)} ℃`, '#dc2626');
+    drawCallout(ctx, ptJet.sx, ptJet.sy, 175, 345, `噴流CFD: ${state.tFlame}℃ / ${state.uJet.toFixed(1)} m/s`, '#2563eb');
+
+    // 5. Auto-scaled Colorbar Legend on right
     const barX = W - 46, barY = 34, barW = 14, barH = H - 72;
     for (let y = 0; y < barH; y++) {
-      const Tbar = T_AMB + ((barH - y) / barH) * (state.tFlame - T_AMB);
-      ctx.fillStyle = tempToColor(Tbar, 1);
+      const Tbar = T_AMB + ((barH - y) / barH) * (tMaxScale - T_AMB);
+      ctx.fillStyle = tempToColor(Tbar, 1, tMaxScale);
       ctx.fillRect(barX, barY + y, barW, 2);
     }
     ctx.strokeStyle = '#64748b';
@@ -699,8 +803,8 @@
     ctx.font = '700 10px monospace';
     ctx.fillStyle = '#1a2118';
     ctx.textAlign = 'right';
-    ctx.fillText(`${state.tFlame}℃`, barX - 4, barY + 8);
-    ctx.fillText(`${Math.round((state.tFlame + T_AMB) * 0.5)}℃`, barX - 4, barY + barH * 0.5 + 3);
+    ctx.fillText(`${Math.round(tMaxScale)}℃`, barX - 4, barY + 8);
+    ctx.fillText(`${Math.round((tMaxScale + T_AMB) * 0.5)}℃`, barX - 4, barY + barH * 0.5 + 3);
     ctx.fillText(`${T_AMB}℃`, barX - 4, barY + barH);
 
     // Labels
@@ -748,14 +852,15 @@
     ctx.closePath();
     ctx.fill();
 
-    // Aerogel X-Z cells
+    // Aerogel X-Z cells (using auto-scaled colorbar)
+    const tMaxScale = getFieldMaxTemp();
     const j = state.sliceYIdx;
     const cw = slabW / (NX - 1);
     const ch = slabH / (NZ - 1);
     for (let k = 0; k < NZ - 1; k++) {
       for (let i = 0; i < NX - 1; i++) {
         const Tcell = state.T[idx(i, j, k)];
-        ctx.fillStyle = tempToColor(Tcell, 0.95);
+        ctx.fillStyle = tempToColor(Tcell, 0.96, tMaxScale);
         const cx = slabX + i * cw;
         const cy = slabBotY - (k + 1) * ch;
         ctx.fillRect(cx, cy, cw + 0.8, ch + 0.8);
@@ -764,6 +869,14 @@
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 1.6;
     ctx.strokeRect(slabX, slabTopY, slabW, slabH);
+
+    // Callouts with leader lines on X-Z section
+    const ci = Math.floor(NX / 2);
+    const cj = Math.floor(NY / 2);
+    const TbotC = state.T[idx(ci, cj, 0)];
+    const TtopC = state.T[idx(ci, cj, NZ - 1)];
+    drawCallout(ctx, midX, slabTopY + 2, midX + 95, slabTopY - 22, `上面 T_top = ${TtopC.toFixed(1)} ℃`, '#0369a1');
+    drawCallout(ctx, midX, slabBotY - 2, midX + 95, slabBotY + 28, `下面 T_bot = ${TbotC.toFixed(1)} ℃`, '#dc2626');
 
     // Axis labels for X-Z slice
     ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
@@ -783,8 +896,6 @@
     ctx.strokeRect(pX, pY, pW, pH);
 
     ctx.beginPath();
-    const ci = Math.floor(NX / 2);
-    const cj = Math.floor(NY / 2);
     for (let k = 0; k < NZ; k++) {
       const Tk = state.T[idx(ci, cj, k)];
       const px = pX + ((Tk - T_AMB) / Math.max(100, state.tFlame - T_AMB)) * pW;
