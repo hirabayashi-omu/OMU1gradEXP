@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>㉒ スターリングエンジン</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=20261212light">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="sim-header">
+            <div class="sim-header-left">
+                <h1>㉒ スターリングエンジン</h1>
+                <div class="sim-header-sub">低温度差・動く膜（ディスプレーサ）式 動特性・P-V線図リアルタイムシミュレータ</div>
+            </div>
+            <div class="sim-header-actions">
+                <button type="button" class="btn btn-primary" id="btn-toggle-run" onclick="StirlingApp.toggleRun()">⏸ 一時停止</button>
+                <button type="button" class="btn btn-accent" onclick="StirlingApp.kickStart()">👉 手動アシスト起動</button>
+                <button type="button" class="btn" onclick="StirlingApp.reset()">🔄 リセット</button>
+                <button type="button" class="btn" onclick="StirlingApp.openTheory()">📖 基礎理論</button>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <!-- 左コントロールパネル -->
+            <aside class="control-panel">
+                <div class="ctrl-card">
+                    <div class="ctrl-card-title">🔥❄️ 熱源・温度差条件</div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label">
+                            <span>高温側（下板）温度 T<sub>h</sub></span>
+                            <span class="ctrl-val" id="lbl-th" style="color: var(--hot);">90 ℃</span>
+                        </div>
+                        <input type="range" id="sl-th" min="25" max="150" step="1" value="90" style="accent-color: #dc2626;">
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label">
+                            <span>低温側（上板）温度 T<sub>c</sub></span>
+                            <span class="ctrl-val" id="lbl-tc" style="color: var(--cold);">20 ℃</span>
+                        </div>
+                        <input type="range" id="sl-tc" min="0" max="35" step="1" value="20" style="accent-color: #0284c7;">
+                    </div>
+                    <div class="delta-t-banner" id="val-dt-banner">ΔT = 70 K (自力運転域)</div>
+                </div>
+
+                <div class="ctrl-card">
+                    <div class="ctrl-card-title">⚙️ 作動ガス・再生器特性</div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label"><span>作動ガス種別</span></div>
+                        <div class="pill-group">
+                            <button type="button" class="pill-btn gas-btn is-active" onclick="StirlingApp.setGas('air', this)">空気 (Air)</button>
+                            <button type="button" class="pill-btn gas-btn" onclick="StirlingApp.setGas('helium', this)">ヘリウム (He)</button>
+                        </div>
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label">
+                            <span>再生器温度効率 E</span>
+                            <span class="ctrl-val" id="lbl-regen">65 %</span>
+                        </div>
+                        <input type="range" id="sl-regen" min="0" max="90" step="5" value="65">
+                    </div>
+                </div>
+
+                <div class="ctrl-card">
+                    <div class="ctrl-card-title">🎡 機械要素・外部負荷</div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label">
+                            <span>フライホイール慣性モーメント I</span>
+                            <span class="ctrl-val" id="lbl-flywheel">1.0 x</span>
+                        </div>
+                        <input type="range" id="sl-flywheel" min="0.5" max="2.2" step="0.1" value="1.0">
+                    </div>
+                    <div class="ctrl-row">
+                        <div class="ctrl-label">
+                            <span>発電機 / 外部負荷トルク</span>
+                            <span class="ctrl-val" id="lbl-load">15 %</span>
+                        </div>
+                        <input type="range" id="sl-load" min="0" max="100" step="5" value="15" style="accent-color: #d97706;">
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 右メイン可視化エリア -->
+            <main class="visual-stack">
+                <div class="kpi-strip">
+                    <div class="kpi-card">
+                        <div class="kpi-label">エンジン回転数 n</div>
+                        <div class="kpi-value" id="kpi-rpm" style="color: var(--accent-dark);">0 rpm</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">温度差 ΔT</div>
+                        <div class="kpi-value" id="kpi-dt" style="color: var(--hot);">70 K</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">系内ガス圧力 p</div>
+                        <div class="kpi-value" id="kpi-pressure" style="color: var(--cold);">101.33 kPa</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">図示出力 L<sub>i</sub></div>
+                        <div class="kpi-value" id="kpi-power" style="color: #b45309;">0.0 mW</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-label">機械効率 η<sub>m</sub></div>
+                        <div class="kpi-value" id="kpi-etam">82.0 %</div>
+                    </div>
+                </div>
+
+                <div class="canvas-grid">
+                    <section class="stage-card">
+                        <div class="stage-title">
+                            <span>🔧 断面機構アニメーション（動く膜・フライホイール連動）</span>
+                            <span class="stage-badge">位相差 90°</span>
+                        </div>
+                        <canvas id="engine-canvas" class="sim-canvas" width="560" height="440"></canvas>
+                    </section>
+
+                    <div class="charts-col">
+                        <section class="stage-card">
+                            <div class="stage-title">
+                                <span>📊 P-V線図（指圧線図）</span>
+                                <span class="stage-badge">面積 ＝ 1サイクルの仕事</span>
+                            </div>
+                            <canvas id="pv-canvas" class="sim-canvas" width="460" height="220"></canvas>
+                        </section>
+
+                        <section class="stage-card">
+                            <div class="stage-title">
+                                <span>📈 回転数 動特性応答</span>
+                                <span class="stage-badge">I dω/dt = Torq<sub>s</sub> − Torq<sub>L</sub></span>
+                            </div>
+                            <canvas id="time-canvas" class="sim-canvas" width="460" height="175"></canvas>
+                        </section>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- 基礎理論モーダル -->
+    <div id="theory-modal" class="modal-backdrop" onclick="if(event.target===this) StirlingApp.closeTheory()">
+        <div class="modal-box">
+            <button type="button" class="modal-close" onclick="StirlingApp.closeTheory()" aria-label="閉じる">&times;</button>
+            <h2 style="font-size: 1.1rem; color: #254d1f;">📖 スターリングエンジンの基礎理論</h2>
+            <p style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">
+                参考: 塚原茂司・平田宏一・土屋一雄 (2008)「排熱回収形スターリングエンジンの動特性シミュレーション」
+            </p>
+
+            <div class="theory-section">
+                <h3>1. 動く膜（ディスプレーサ）による熱交換サイクル</h3>
+                低温度差スターリングエンジンでは、高温板（下）と低温板（上）の間を「動く膜（ディスプレーサ）」が往復し、作動ガスを熱い空間と冷たい空間へ交互に移動させます。パワーピストンとは位相差 90° で連動し、膨張時の高圧と圧縮時の低圧の差から正味の仕事を取り出します。
+            </div>
+
+            <div class="theory-section">
+                <h3>2. 4室モデルと系内圧力・再生器温度効率</h3>
+                エンジン内部を高温室（e）・加熱壁（h）・再生器（r）・低温室（c）に分け、理想気体の状態方程式と総質量保存から各クランク角 θ における系内ガス圧力 p(θ) を算出します。
+                <div class="eq-box">T<sub>rh</sub> = T<sub>c</sub> + E (T<sub>h</sub> − T<sub>c</sub>)　／　M = Σ (p · V<sub>i</sub>) / (R · T<sub>i</sub>) = const.</div>
+                再生器温度効率 E が高いほど熱回収が促進され、圧力振幅と出力が向上します。
+            </div>
+
+            <div class="theory-section">
+                <h3>3. エンジンの運動方程式と各種損失</h3>
+                フライホイールを含む回転慣性モーメント I に対して、図示トルク Torq<sub>I</sub>、流動損失（図示効率 η<sub>i</sub>）、回転数に応じた機械摩擦損失（機械効率 η<sub>m</sub>）、および外部負荷トルク Torq<sub>L</sub> の釣り合いから角速度 ω が時間発展します。
+                <div class="eq-box">I · (dω / dt) = η<sub>i</sub> · η<sub>m</sub> · Torq<sub>p</sub> − Torq<sub>f</sub> − Torq<sub>L</sub></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="stirling_engine.js?v=20261212light"></script>
+</body>
+</html>

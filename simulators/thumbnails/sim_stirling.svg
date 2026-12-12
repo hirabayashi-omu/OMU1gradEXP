@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4f8f1"/>
+      <stop offset="100%" stop-color="#e5efe0"/>
+    </linearGradient>
+    <radialGradient id="fw" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#d45555"/>
+      <stop offset="70%" stop-color="#a62e2e"/>
+      <stop offset="100%" stop-color="#761b1b"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="380" fill="url(#bg)"/>
+  <g stroke="rgba(90,159,77,0.12)" stroke-width="1">
+    <path d="M0 60 H640 M0 120 H640 M0 180 H640 M0 240 H640 M0 300 H640"/>
+    <path d="M80 0 V380 M160 0 V380 M240 0 V380 M320 0 V380 M400 0 V380 M480 0 V380 M560 0 V380"/>
+  </g>
+  <!-- Frame -->
+  <polygon points="270,248 304,132 336,132 370,248" fill="#282d27"/>
+  <!-- Red Flywheel -->
+  <circle cx="320" cy="132" r="96" fill="url(#fw)" stroke="#5c1515" stroke-width="4"/>
+  <circle cx="320" cy="132" r="22" fill="#1e2420" stroke="#94a3b8" stroke-width="2"/>
+  <!-- Cylinder Box -->
+  <rect x="135" y="238" width="370" height="12" fill="#3b5f82" stroke="#1e293b" stroke-width="2"/>
+  <rect x="135" y="330" width="370" height="12" fill="#c94a38" stroke="#1e293b" stroke-width="2"/>
+  <rect x="145" y="250" width="350" height="80" fill="#eef4f9"/>
+  <rect x="145" y="250" width="26" height="80" fill="#f4a9c4" stroke="#831843" stroke-width="1.5"/>
+  <rect x="469" y="250" width="26" height="80" fill="#f4a9c4" stroke="#831843" stroke-width="1.5"/>
+  <!-- Moving Membrane -->
+  <rect x="184" y="284" width="272" height="14" rx="4" fill="#c5c799" stroke="#3f4222" stroke-width="2"/>
+  <rect x="178" y="278" width="284" height="26" rx="5" fill="none" stroke="#dc2626" stroke-width="2" stroke-dasharray="5,3"/>
+  <!-- Piston & Rod -->
+  <rect x="294" y="220" width="52" height="18" fill="#eab308" stroke="#713f12" stroke-width="1.5"/>
+  <line x1="320" y1="226" x2="320" y2="112" stroke="#0ea5e9" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="320" cy="112" r="6" fill="#fffdf6" stroke="#0f172a" stroke-width="2"/>
+  <!-- Label -->
+  <rect x="415" y="279" width="70" height="24" rx="6" fill="#fffdf6" stroke="#dc2626" stroke-width="1.5"/>
+  <text x="450" y="295" font-family="Noto Sans JP, sans-serif" font-size="12" font-weight="bold" fill="#b91c1c" text-anchor="middle">動く膜</text>
+</svg>

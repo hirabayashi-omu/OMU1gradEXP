@@ -349,7 +349,7 @@
                         <div class="sim-hub-hero">
                             <div class="sim-hub-title-row">
                                 <h2 class="sim-hub-title">🔬 Mコース体験シミュレータ <span style="font-size: 0.65em; font-weight: 600; color: var(--accent-primary); display: inline-block; margin-left: 0.4rem;">～エネルギーと機械の知識をさまざまなものづくりに活かす～</span></h2>
-                                <span class="badge-tag" style="font-size: 0.8rem; padding: 4px 12px;">全 21 アプリ搭載</span>
+                                <span class="badge-tag" style="font-size: 0.8rem; padding: 4px 12px;">全 22 アプリ搭載</span>
                             </div>
                             <p class="sim-hub-subtitle">
                                 大阪公立大学高専 エネルギー機械コースの各専門科目（機械設計・エネルギー・計測制御・応用専門）と連動した、最先端の工学シミュレータ群です。気になるトピックのカードをクリックしてシミュレータを起動できます。
@@ -357,9 +357,9 @@
 
                             <!-- 分野フィルターバー -->
                             <div class="sim-hub-filter-bar">
-                                <button class="sim-hub-tab-btn active" data-filter="all" onclick="if(window.filterSimHub)window.filterSimHub('all', this)">🌟 すべて (21)</button>
+                                <button class="sim-hub-tab-btn active" data-filter="all" onclick="if(window.filterSimHub)window.filterSimHub('all', this)">🌟 すべて (22)</button>
                                 <button class="sim-hub-tab-btn" data-filter="thermal" onclick="if(window.filterSimHub)window.filterSimHub('thermal', this)">🔥 熱/流体×機械 (4)</button>
-                                <button class="sim-hub-tab-btn" data-filter="power" onclick="if(window.filterSimHub)window.filterSimHub('power', this)">⚡ 機械×動力 (9)</button>
+                                <button class="sim-hub-tab-btn" data-filter="power" onclick="if(window.filterSimHub)window.filterSimHub('power', this)">⚡ 機械×動力 (10)</button>
                                 <button class="sim-hub-tab-btn" data-filter="water" onclick="if(window.filterSimHub)window.filterSimHub('water', this)">💧 化学/バイオ×機械 (8)</button>
                             </div>
                         </div>
@@ -1047,6 +1047,38 @@
                                 </div>
                             </div>
 
+                            <!-- 22. スターリングエンジン -->
+                            <div class="sim-hub-card" data-category="power" onclick="switchView('sim-stirling')">
+                                <div class="sim-hub-card-thumb">
+                                    <img src="simulators/thumbnails/sim_stirling.svg" alt="低温度差スターリングエンジン（動く膜式）" loading="lazy">
+                                    <span class="sim-hub-thumb-cat">機械×動力</span>
+                                    <div class="sim-hub-thumb-hover">
+                                        <span class="sim-hub-hover-launch">起動する 🚀</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="sim-hub-card-header">
+                                        <div class="sim-hub-card-icon">🎡</div>
+                                        <div class="sim-hub-card-title-area">
+                                            <h3 class="sim-hub-card-title">㉒ スターリングエンジン</h3>
+                                            <span class="sim-hub-card-subject">熱力学 / 伝熱工学 / エネルギー変換工学 / 機械力学 / 数値計算 / 熱力学入門</span>
+                                        </div>
+                                    </div>
+                                    <p class="sim-hub-card-desc">
+                                        高温板と低温板の間を「動く膜（ディスプレーサ）」が往復して赤いフライホイールを回す低温度差スターリングエンジン。4室モデルと運動方程式に基づき、P-V線図や回転数の動特性を体感できます。
+                                    </p>
+                                    <div class="sim-hub-card-tags">
+                                        <span class="sim-hub-tag">#スターリングエンジン</span>
+                                        <span class="sim-hub-tag">#P-V線図</span>
+                                        <span class="sim-hub-tag">#動特性シミュレーション</span>
+                                    </div>
+                                </div>
+                                <div class="sim-hub-card-footer">
+                                    <span class="sim-hub-category-badge">機械×動力</span>
+                                    <button class="sim-hub-launch-btn">起動する 🚀</button>
+                                </div>
+                            </div>
+
 
                         </div>
                     </div>
@@ -1147,6 +1179,9 @@
                 </section>
                 <section id="sim-pid-control-view" class="view-section" style="padding: 0; overflow: hidden; height: calc(100vh - 60px);">
                     <iframe data-src="./simulators/pid_control_simulator/index.html?v=20261212light" src="" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
+                </section>
+                <section id="sim-stirling-view" class="view-section" style="padding: 0; overflow: hidden; height: calc(100vh - 60px);">
+                    <iframe data-src="./simulators/stirling_engine/index.html?v=20261212light" src="" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
                 </section>
 
 
