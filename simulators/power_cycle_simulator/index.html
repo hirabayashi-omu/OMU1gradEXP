@@ -8,6 +8,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css?v=20261212light">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 </head>
 <body>
     <div class="app-shell">
@@ -149,25 +152,59 @@
     <div id="theory-modal" class="modal-backdrop" onclick="if(event.target===this) PowerCycleApp.closeTheory()">
         <div class="modal-box">
             <button type="button" class="modal-close" onclick="PowerCycleApp.closeTheory()" aria-label="閉じる">&times;</button>
-            <h2 style="font-size: 1.1rem; color: #254d1f;">📖 熱力学発電サイクルの基礎理論</h2>
+            <h2 style="font-size: 1.1rem; color: #254d1f;">📖 熱力学発電サイクルの基礎理論（詳細数式）</h2>
+            <p style="font-size: 0.76rem; color: var(--text-muted); margin-top: 4px;">
+                参考: 電気の神髄「熱力学サイクル」各理論に基づく熱効率・状態変化の定式化
+            </p>
 
             <div class="theory-section">
-                <h3>1. カルノーサイクル（熱効率の理論上限）</h3>
-                高温熱源 T<sub>H</sub> と低温熱源 T<sub>L</sub> の間で動作する可逆機関の理論最大効率は η<sub>Carnot</sub> = 1 − T<sub>L</sub> / T<sub>H</sub> で決まります。熱効率を高めるには「受熱温度を高く、放熱温度を低く」することが基本です。
+                <h3>1. カルノーサイクル（Carnot Cycle：理論上限）</h3>
+                高温熱源 $T_H$（$\mathrm{K}$）から熱量 $Q_1$ を受け取り、低温熱源 $T_L$（$\mathrm{K}$）へ熱量 $Q_2$ を放出する可逆サイクル（等温膨張→断熱膨張→等温圧縮→断熱圧縮）です。エントロピー変化 $\Delta S = 0$ より $\frac{Q_1}{T_H} = \frac{Q_2}{T_L}$ が成り立ち、理論熱効率 $\eta_{\mathrm{Carnot}}$ は動作温度のみに依存します。
+                <div style="margin: 6px 0;">
+                    $$\eta_{\mathrm{Carnot}} = \frac{W}{Q_1} = \frac{Q_1 - Q_2}{Q_1} = 1 - \frac{T_L}{T_H}$$
+                </div>
             </div>
 
             <div class="theory-section">
-                <h3>2. ランキンサイクルと再熱・再生サイクル</h3>
-                汽力発電の基本となる水蒸気のサイクルです。ボイラでの等圧加熱、蒸気タービンでの断熱膨張、復水器での等圧凝縮、給水ポンプでの断熱圧縮から成ります。さらに高圧タービン排気を再加熱する「再熱」と、抽気で給水を予熱する「再生」を組み合わせることで平均受熱温度が上がり効率が向上します。
+                <h3>2. ランキンサイクル（Rankine Cycle：汽力発電の基本）</h3>
+                水と水蒸気を作動流体とし、<strong>1→2：給水ポンプ（断熱圧縮）</strong>、<strong>2→3：ボイラ（等圧加熱・蒸発・過熱）</strong>、<strong>3→4：蒸気タービン（断熱膨張）</strong>、<strong>4→1：復水器（等圧凝縮）</strong>の4行程から成ります。各点における比エンタルピーを $h_1, h_2, h_3, h_4$（$\mathrm{kJ/kg}$）とすると、受熱量・仕事・熱効率は次式で表されます。
+                <div style="margin: 6px 0;">
+                    $$q_{\mathrm{in}} = h_3 - h_2, \qquad w_T = h_3 - h_4, \qquad w_P = h_2 - h_1 = v_1(P_2 - P_1)$$
+                    $$\eta_{\mathrm{Rankine}} = \frac{w_T - w_P}{q_{\mathrm{in}}} = \frac{(h_3 - h_4) - (h_2 - h_1)}{h_3 - h_2}$$
+                </div>
+                ボイラ圧力・主蒸気温度を高くし、復水器圧力（真空度）を下げるほど平均受熱温度が上昇し、熱効率が向上します。
             </div>
 
             <div class="theory-section">
-                <h3>3. ブレイトンサイクルとコンバインドサイクル発電</h3>
-                ガスタービン（空気圧縮機→燃焼器→ガスタービン）は1300℃以上の超高温域を使える反面、排ガス温度が高いため単体効率には限界があります。そこでガスタービンの高温排熱を排熱回収ボイラ（HRSG）で回収して蒸気を発生させ、蒸気タービン（ランキンサイクル）を回すのが「コンバインドサイクル発電」で、極めて高い総合熱効率と海水温排水の大幅削減を実現します。
+                <h3>3. 再熱サイクル・再生サイクル（高効率汽力発電）</h3>
+                <p><strong>再熱サイクル（Reheat）</strong>：高圧タービン出口蒸気（$h_4$）を再熱器で再び加熱（$h_5$）してから低圧タービンへ送ることで、タービン出口の湿り度を低減しつつ仕事量を増大させます。</p>
+                <p style="margin-top:4px;"><strong>再生サイクル（Regenerative）</strong>：タービン途中から抽気率 $m$ の蒸気を抜き出し、給水加熱器でボイラ給水を予熱（$h_2 \to h_2'$）することで外部投入熱量を削減します。</p>
+                <div style="margin: 6px 0;">
+                    $$\eta_{\mathrm{reheat+regen}} = \frac{(h_3 - h_4) + (1 - m)(h_5 - h_6) - w_P}{(h_3 - h_2') + (1 - m)(h_5 - h_4)}$$
+                </div>
+            </div>
+
+            <div class="theory-section">
+                <h3>4. ブレイトンサイクル（Brayton Cycle：ガスタービン発電）</h3>
+                空気・燃焼ガスを理想気体（比熱比 $\kappa = c_p / c_v$）として扱う開放/閉鎖サイクル（<strong>1→2：圧縮機（断熱圧縮）</strong>、<strong>2→3：燃焼器（等圧加熱）</strong>、<strong>3→4：ガスタービン（断熱膨張）</strong>）です。圧力比を $r_p = P_2 / P_1$ とし、圧縮機断熱効率 $\eta_C$・タービン断熱効率 $\eta_T$ を考慮すると各点温度は次式で求まります。
+                <div style="margin: 6px 0;">
+                    $$T_{2s} = T_1 \, r_p^{\frac{\kappa - 1}{\kappa}}, \quad T_2 = T_1 + \frac{T_{2s} - T_1}{\eta_C}, \qquad T_{4s} = T_3 \, r_p^{-\frac{\kappa - 1}{\kappa}}, \quad T_4 = T_3 - \eta_T(T_3 - T_{4s})$$
+                    $$\eta_{\mathrm{Brayton,ideal}} = 1 - \frac{1}{r_p^{\frac{\kappa - 1}{\kappa}}}, \qquad \eta_{\mathrm{Brayton}} = \frac{(T_3 - T_4) - (T_2 - T_1)}{T_3 - T_2}$$
+                </div>
+            </div>
+
+            <div class="theory-section">
+                <h3>5. コンバインドサイクル発電（Combined Cycle：CCGT）</h3>
+                高温域を担うガスタービン（ブレイトンサイクル、熱効率 $\eta_B$）の高温排ガスを、排熱回収ボイラ（HRSG：回収率 $\eta_{\mathrm{HRSG}}$）に導いて蒸気を発生させ、低温域の蒸気タービン（ランキンサイクル、熱効率 $\eta_R$）を駆動します。総合熱効率 $\eta_{\mathrm{CC}}$ と海水への温排水比率 $q_{\mathrm{sea}}$ は次式で表されます。
+                <div style="margin: 6px 0;">
+                    $$\eta_{\mathrm{CC}} = \frac{W_{\mathrm{GT}} + W_{\mathrm{ST}}}{Q_{\mathrm{in}}} = \eta_B + (1 - \eta_B)\,\eta_{\mathrm{HRSG}}\,\eta_R$$
+                    $$q_{\mathrm{sea}} = \frac{Q_{\mathrm{sea}}}{Q_{\mathrm{in}}} = (1 - \eta_B)\,\eta_{\mathrm{HRSG}}\,(1 - \eta_R)$$
+                </div>
+                ガスタービン側ですでに仕事を取り出しているため、蒸気タービン単独（汽力発電）に比べて復水器での海水温排水負荷 $Q_{\mathrm{sea}}$ が大幅に減少します。
             </div>
         </div>
     </div>
 
-    <script src="power_cycle.js?v=20261212v2"></script>
+    <script src="power_cycle.js?v=20261212v3"></script>
 </body>
 </html>

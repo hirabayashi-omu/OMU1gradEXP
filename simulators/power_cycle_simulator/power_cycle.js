@@ -392,27 +392,17 @@
             ctx.fillText('蒸気ドラム', 162, 102);
 
             // HRSG内の蛇行熱交換コイル（左: 給水青コイル, 右: 蒸気ピンクコイル）
-            const drawCoil = (x0, y0, w, h, color) => {
-                ctx.save();
-                ctx.strokeStyle = color;
-                ctx.lineWidth = 3;
-                ctx.lineJoin = 'round';
-                ctx.beginPath();
-                ctx.moveTo(x0, y0);
-                for (let k = 0; k < 4; k++) {
-                    const cx0 = x0 + (k * w) / 3;
-                    ctx.lineTo(cx0, k % 2 === 0 ? y0 + h : y0);
-                    if (k < 3) ctx.lineTo(x0 + ((k + 1) * w) / 3, k % 2 === 0 ? y0 + h : y0);
-                }
-                ctx.stroke();
-                ctx.restore();
-            };
-            drawCoil(138, 146, 44, 82, '#0284c7');
-            drawCoil(242, 146, 44, 82, '#ec4899');
+            // 青: 左下(138, 228)から入り、蛇行して右上(182, 146)から蒸気ドラムへ
+            drawPipe([
+                [138, 228], [138, 150], [153, 150], [153, 224],
+                [168, 224], [168, 150], [182, 150], [182, 108], [198, 108]
+            ], '#0284c7', 3, 1.0, '#bae6fd');
 
-            // 給水ドラム接続 & 蒸気ドラム接続
-            drawPipe([[138, 146], [138, 108], [198, 108]], '#0284c7', 3, 0.9, '#bae6fd');
-            drawPipe([[226, 108], [242, 108], [242, 146]], '#ec4899', 3, 1.1, '#ffffff');
+            // ピンク: 蒸気ドラム(226, 108)から出て左上(242, 146)へ入り、蛇行して右上(286, 146)へ抜ける
+            drawPipe([
+                [226, 108], [242, 108], [242, 224], [257, 224],
+                [257, 150], [272, 150], [272, 224], [286, 224], [286, 146]
+            ], '#ec4899', 3, 1.2, '#ffffff');
 
             // ガスタービンからの太い赤矢印「排ガス」
             ctx.fillStyle = '#dc2626';
@@ -539,8 +529,8 @@
             ctx.fillText('送電線へ', 852, 210);
 
             // 9. 地下配管 & ポンプ（給水ポンプ・海水ポンプ）
-            // 給水ライン（復水器 -> 給水ポンプ -> HRSG給水コイル下）
-            drawPipe([[584, 250], [182, 286], [138, 286], [138, 228]], '#0284c7', 3.2, 1.0, '#bae6fd');
+            // 給水ライン（復水器左 -> 真下に降りて地下を水平に通り、給水ポンプを経てHRSG左下の(138, 228)へ）
+            drawPipe([[584, 250], [560, 250], [560, 284], [138, 284], [138, 228]], '#0284c7', 3.2, 1.0, '#bae6fd');
             const drawPumpIcon = (px, py, dir, label, lblYOffset) => {
                 ctx.save();
                 ctx.fillStyle = '#ffffff';
@@ -562,10 +552,12 @@
                 ctx.restore();
             };
 
-            // 海水取水・冷却・放水ライン
-            drawPipe([[58, 326], [670, 326], [670, 234], [608, 234]], '#0284c7', 3, 1.0, '#ffffff');
-            drawCoil(608, 238, 60, 32, '#0284c7');
-            drawPipe([[668, 270], [668, 356], [58, 356]], '#0284c7', 3, 1.0, '#bae6fd');
+            // 海水取水・復水器内冷却蛇行コイル・放水ライン（1本の連続した綺麗なループ）
+            drawPipe([
+                [58, 326], [672, 326], [672, 246],
+                [604, 246], [604, 259], [672, 259], [672, 272], [604, 272],
+                [604, 356], [58, 356]
+            ], '#0284c7', 3, 1.0, '#ffffff');
 
             drawPumpIcon(205, 284, -1, '給水ポンプ', 4);
             drawPumpIcon(228, 326, 1, '海水ポンプ', 4);
@@ -793,7 +785,19 @@
         },
         openTheory() {
             const m = document.getElementById('theory-modal');
-            if (m) m.style.display = 'flex';
+            if (m) {
+                m.style.display = 'flex';
+                if (typeof window.renderMathInElement === 'function' && !m.dataset.katexDone) {
+                    window.renderMathInElement(m, {
+                        delimiters: [
+                            { left: '$$', right: '$$', display: true },
+                            { left: '$', right: '$', display: false }
+                        ],
+                        throwOnError: false
+                    });
+                    m.dataset.katexDone = '1';
+                }
+            }
         },
         closeTheory() {
             const m = document.getElementById('theory-modal');
