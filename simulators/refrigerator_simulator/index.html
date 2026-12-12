@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>㉖ 冷凍機（蒸気圧縮サイクル・p-h線図）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <link rel="stylesheet" href="style.css?v=20261213">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>❄️ ㉖ 冷凍機（蒸気圧縮サイクル・p-h線図）</h1>
+        <p>蒸発器・ターボ式圧縮機・凝縮器・減圧機構のプロセスフローと p-h 線図（モリエル線図）を連動して熱力学的原理を体感</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnPlayPause" class="btn btn-primary">⏸ 停止</button>
+        <button id="btnReset" class="btn">🔄 リセット</button>
+        <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <div class="left-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🏭 冷凍機プロセスフロー図（蒸発器・圧縮機・凝縮器・減圧機構・冷却塔）</span>
+            <span id="copBadge" class="badge-pill">COP = --</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="pfdCanvas" width="820" height="350"></canvas>
+          </div>
+
+          <div class="stage-tabs">
+            <button class="stage-tab active" data-stage="all">
+              <span class="stage-tab-num">ALL</span>
+              <span class="stage-tab-name">全体サイクル</span>
+            </button>
+            <button class="stage-tab" data-stage="comp">
+              <span class="stage-tab-num">① → ②</span>
+              <span class="stage-tab-name">圧縮行程</span>
+            </button>
+            <button class="stage-tab" data-stage="cond">
+              <span class="stage-tab-num">② → ③</span>
+              <span class="stage-tab-name">凝縮行程</span>
+            </button>
+            <button class="stage-tab" data-stage="exp">
+              <span class="stage-tab-num">③ → ④</span>
+              <span class="stage-tab-name">膨張行程</span>
+            </button>
+            <button class="stage-tab" data-stage="evap">
+              <span class="stage-tab-num">④ → ①</span>
+              <span class="stage-tab-name">蒸発行程</span>
+            </button>
+          </div>
+
+          <div class="stage-detail">
+            <div id="stageDetailTitle" class="stage-detail-title">全体サイクル</div>
+            <p id="stageDesc" class="stage-desc"></p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📈 p-h 線図（圧力 − 比エンタルピー線図 / モリエル線図）</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="phCanvas" width="820" height="330"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-stack">
+        <div class="card">
+          <div class="card-title"><span>🧪 冷媒の種類</span></div>
+          <div class="ref-grid">
+            <button class="ref-btn active" data-ref="R134a">
+              <span class="ref-name">R-134a</span>
+              <span class="ref-sub">ターボ冷凍機標準</span>
+            </button>
+            <button class="ref-btn" data-ref="R32">
+              <span class="ref-name">R-32</span>
+              <span class="ref-sub">高圧・低GWP冷媒</span>
+            </button>
+            <button class="ref-btn" data-ref="NH3">
+              <span class="ref-name">NH₃（アンモニア）</span>
+              <span class="ref-sub">大潜熱・自然冷媒</span>
+            </button>
+            <button class="ref-btn" data-ref="R1234ze">
+              <span class="ref-name">R-1234ze</span>
+              <span class="ref-sub">次世代HFO冷媒</span>
+            </button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>蒸発温度 $T_{\text{evap}}$</span>
+              <span id="tEvapVal" class="control-val">2 ℃</span>
+            </div>
+            <input id="tEvapSlider" type="range" min="-15" max="15" step="1" value="2">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>凝縮温度 $T_{\text{cond}}$</span>
+              <span id="tCondVal" class="control-val">40 ℃</span>
+            </div>
+            <input id="tCondSlider" type="range" min="25" max="55" step="1" value="40">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>過熱度 $\Delta T_{\text{sh}}$（蒸発器出口）</span>
+              <span id="shVal" class="control-val">5 K</span>
+            </div>
+            <input id="shSlider" type="range" min="0" max="15" step="1" value="5">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>過冷却度 $\Delta T_{\text{sc}}$（凝縮器出口）</span>
+              <span id="scVal" class="control-val">4 K</span>
+            </div>
+            <input id="scSlider" type="range" min="0" max="12" step="1" value="4">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>圧縮機断熱効率 $\eta_c$</span>
+              <span id="etaVal" class="control-val">78 %</span>
+            </div>
+            <input id="etaSlider" type="range" min="60" max="95" step="1" value="78">
+          </div>
+          <div class="control-group">
+            <div class="control-label">
+              <span>冷凍能力（冷水負荷）$Q_L$</span>
+              <span id="loadVal" class="control-val">200 kW</span>
+            </div>
+            <input id="loadSlider" type="range" min="50" max="500" step="10" value="200">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title"><span>📊 熱力学性能 KPI</span></div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">成績係数 $\mathrm{COP}_R$</div>
+              <div id="kpiCop" class="kpi-value">--</div>
+              <div id="kpiCopMax" class="kpi-sub">逆カルノー上限 --</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">圧縮機動力 $W$</div>
+              <div id="kpiWork" class="kpi-value">-- kW</div>
+              <div class="kpi-sub">投入機械仕事</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">凝縮器放熱量 $Q_H$</div>
+              <div id="kpiQh" class="kpi-value">-- kW</div>
+              <div class="kpi-sub">$Q_L + W$</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">圧力比 $P_2/P_1$</div>
+              <div id="kpiPr" class="kpi-value">--</div>
+              <div class="kpi-sub">ヘッド（圧力差）</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Theory Modal -->
+  <div id="theoryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📖 冷凍機の熱力学的原理（蒸気圧縮冷凍サイクル）</h2>
+        <button id="btnCloseTheory" class="btn">✕ 閉じる</button>
+      </div>
+
+      <div class="theory-section">
+        <h3>1. 熱力学第一法則と成績係数 (COP)</h3>
+        <p>冷凍機は外部から仕事 $W$ を加えて低温熱源（冷水）から熱 $Q_L$ を汲み上げ、高温熱源（冷却水・外気）へ $Q_H = Q_L + W$ を放出します。性能は比エンタルピー差を用いて次式で定義されます。</p>
+        <div class="formula-box">
+          $$\mathrm{COP}_R = \frac{Q_L}{W} = \frac{h_1 - h_4}{h_2 - h_1}, \qquad Q_H = \dot{m}(h_2 - h_3) = Q_L + W$$
+        </div>
+      </div>
+
+      <div class="theory-section">
+        <h3>2. 逆カルノーサイクルによる理論上限</h3>
+        <p>蒸発温度 $T_L$ [K] と凝縮温度 $T_H$ [K] の間で動作する理想冷凍機の成績係数（逆カルノーCOP）は、温度差（リフト）が小さいほど高くなります。</p>
+        <div class="formula-box">
+          $$\mathrm{COP}_{\max} = \frac{T_L}{T_H - T_L}$$
+        </div>
+      </div>
+
+      <div class="theory-section">
+        <h3>3. 等エンタルピー膨張と過冷却効果</h3>
+        <p>減圧機構（膨張弁）では断熱かつ仕事を行わないため、絞り前後で比エンタルピーが保存されます（$h_3 = h_4$）。凝縮器出口で過冷却（$\Delta T_{\text{sc}}$）を大きくすると $h_4$ が左へ移動し、蒸発行程の冷却熱量 $h_1 - h_4$ が増大します。</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="refrigerator.js?v=20261213"></script>
+</body>
+</html>
