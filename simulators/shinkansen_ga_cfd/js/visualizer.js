@@ -428,7 +428,7 @@ export class CFDVisualizer {
         const H = canvas.height;
 
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = '#0b1120';
+        ctx.fillStyle = '#fffdf6';
         ctx.fillRect(0, 0, W, H);
 
         const padL = 52;
@@ -439,7 +439,7 @@ export class CFDVisualizer {
         const plotH = H - padT - padB;
 
         if (!history || history.length === 0) {
-            ctx.fillStyle = '#64748b';
+            ctx.fillStyle = '#6b7a68';
             ctx.font = '12px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('世代別 Cd 推移グラフ（GA実行後に描画されます）', W / 2, H / 2);
@@ -459,7 +459,7 @@ export class CFDVisualizer {
         const toY = (v) => padT + (1 - (v - yMin) / (yMax - yMin)) * plotH;
 
         // グリッド
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.strokeStyle = 'rgba(26, 33, 24, 0.1)';
         ctx.lineWidth = 1;
         for (let k = 0; k <= 4; k++) {
             const y = padT + (k / 4) * plotH;
@@ -469,7 +469,7 @@ export class CFDVisualizer {
             ctx.stroke();
 
             const val = lerp(yMax, yMin, k / 4);
-            ctx.fillStyle = '#94a3b8';
+            ctx.fillStyle = '#4a5748';
             ctx.font = '10px monospace';
             ctx.textAlign = 'right';
             ctx.fillText(val.toFixed(3), padL - 6, y + 3);
@@ -479,7 +479,7 @@ export class CFDVisualizer {
         const baseCd = history[0].baselineCd;
         ctx.save();
         ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = '#fbbf24';
+        ctx.strokeStyle = '#d97706';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(padL, toY(baseCd));
@@ -490,7 +490,7 @@ export class CFDVisualizer {
         // 平均 Cd
         ctx.save();
         ctx.setLineDash([3, 3]);
-        ctx.strokeStyle = '#94a3b8';
+        ctx.strokeStyle = '#6b7a68';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         history.forEach((h, i) => {
@@ -503,7 +503,7 @@ export class CFDVisualizer {
         ctx.restore();
 
         // 最良 Cd
-        ctx.strokeStyle = '#38bdf8';
+        ctx.strokeStyle = '#0284c7';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         history.forEach((h, i) => {
@@ -516,14 +516,14 @@ export class CFDVisualizer {
 
         // ドット
         for (let i = 0; i < history.length; i++) {
-            ctx.fillStyle = '#38bdf8';
+            ctx.fillStyle = '#0284c7';
             ctx.beginPath();
             ctx.arc(toX(i), toY(history[i].bestCd), 3, 0, Math.PI * 2);
             ctx.fill();
         }
 
         // X軸ラベル
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#4a5748';
         ctx.font = '10px monospace';
         ctx.textAlign = 'center';
         ctx.fillText('0', padL, padT + plotH + 16);
@@ -531,11 +531,11 @@ export class CFDVisualizer {
 
         // 凡例
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#0284c7';
         ctx.fillText('● 最良 Cd', padL + 8, padT + 12);
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#4a5748';
         ctx.fillText('-- 平均 Cd', padL + 80, padT + 12);
-        ctx.fillStyle = '#fbbf24';
+        ctx.fillStyle = '#d97706';
         ctx.fillText(`-- DXF基準 (${baseCd.toFixed(4)})`, padL + 155, padT + 12);
     }
 }

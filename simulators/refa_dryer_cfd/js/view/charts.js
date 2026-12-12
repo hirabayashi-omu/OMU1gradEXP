@@ -54,7 +54,7 @@ class SimulationCharts {
     const graphH = h - padTop - padBottom;
 
     // 背景グリッド
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.1)';
     ctx.lineWidth = 1;
 
     // Y軸グリッド (20℃ ~ 100℃)
@@ -67,7 +67,7 @@ class SimulationCharts {
       ctx.lineTo(padLeft + graphW, y);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '10px "Inter", sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText(`${t}℃`, padLeft - 6, y + 3);
@@ -82,15 +82,15 @@ class SimulationCharts {
       ctx.lineTo(x, padTop + graphH);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '10px "Inter", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`${d}cm`, x, h - 8);
     }
 
-    // 60℃ ReFa境界ライン（黄色ハイライト）
+    // 60℃ ReFa境界ライン（アンバーハイライト）
     const y60 = padTop + graphH * (1 - (60 - tMin) / (tMax - tMin));
-    ctx.strokeStyle = 'rgba(234, 179, 8, 0.7)';
+    ctx.strokeStyle = 'rgba(217, 119, 6, 0.8)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -98,14 +98,14 @@ class SimulationCharts {
     ctx.lineTo(padLeft + graphW, y60);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = 'rgba(234, 179, 8, 0.9)';
+    ctx.fillStyle = '#b45309';
     ctx.textAlign = 'left';
     ctx.fillText('毛髪適温限界 (60℃)', padLeft + 6, y60 - 4);
 
     // ターゲット位置マーカー
     const xTarget = padLeft + graphW * (targetDistCm / dMax);
     if (xTarget <= padLeft + graphW) {
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+      ctx.strokeStyle = 'rgba(2, 132, 199, 0.8)';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([2, 2]);
       ctx.beginPath();
@@ -113,7 +113,7 @@ class SimulationCharts {
       ctx.lineTo(xTarget, padTop + graphH);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.9)';
+      ctx.fillStyle = '#0284c7';
       ctx.textAlign = 'center';
       ctx.fillText('受熱面', xTarget, padTop + 10);
     }
@@ -128,12 +128,12 @@ class SimulationCharts {
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
-      ctx.strokeStyle = '#ff6b6b';
+      ctx.strokeStyle = '#dc2626';
       ctx.lineWidth = 2.5;
       ctx.stroke();
 
       // グロー効果
-      ctx.strokeStyle = 'rgba(255, 107, 107, 0.3)';
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.2)';
       ctx.lineWidth = 5.0;
       ctx.stroke();
     }
@@ -158,7 +158,7 @@ class SimulationCharts {
     const graphH = h - padTop - padBottom;
 
     // グリッド
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.1)';
     ctx.lineWidth = 1;
     const tMin = 20;
     const tMax = 90;
@@ -169,7 +169,7 @@ class SimulationCharts {
       ctx.lineTo(padLeft + graphW, y);
       ctx.stroke();
 
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '10px "Inter", sans-serif';
       ctx.textAlign = 'right';
       ctx.fillText(`${t}℃`, padLeft - 6, y + 3);
@@ -177,7 +177,7 @@ class SimulationCharts {
 
     // 制限温度ライン (60℃または50℃)
     const yLimit = padTop + graphH * (1 - (targetLimitTemp - tMin) / (tMax - tMin));
-    ctx.strokeStyle = 'rgba(234, 179, 8, 0.6)';
+    ctx.strokeStyle = 'rgba(217, 119, 6, 0.75)';
     ctx.lineWidth = 1.5;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
@@ -215,7 +215,7 @@ class SimulationCharts {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = '#38bdf8';
+    ctx.strokeStyle = '#0284c7';
     ctx.lineWidth = 2.2;
     ctx.stroke();
 
@@ -228,17 +228,17 @@ class SimulationCharts {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = '#f43f5e';
+    ctx.strokeStyle = '#dc2626';
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
     // 凡例
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.font = '10px "Inter", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('■ 髪表面温度', padLeft + 6, padTop + 10);
 
-    ctx.fillStyle = '#f43f5e';
+    ctx.fillStyle = '#dc2626';
     ctx.fillText('■ 吹出温風温度', padLeft + 85, padTop + 10);
   }
 }

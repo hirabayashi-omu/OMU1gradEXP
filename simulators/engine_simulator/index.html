@@ -29,15 +29,15 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     :root {
-      --bg-dark: #080915;
-      --card-bg: rgba(18, 22, 42, 0.75);
-      --card-border: rgba(79, 195, 247, 0.18);
-      --accent-cyan: #00e5ff;
-      --accent-orange: #ff6d00;
-      --accent-red: #ff3d00;
-      --accent-green: #76ff03;
-      --text-main: #e8eaf6;
-      --text-sub: #9fa8da;
+      --bg-dark: #f4f8f1;
+      --card-bg: #fffdf6;
+      --card-border: rgba(90, 159, 77, 0.22);
+      --accent-cyan: #5a9f4d;
+      --accent-orange: #d97706;
+      --accent-red: #dc2626;
+      --accent-green: #15803d;
+      --text-main: #1a2118;
+      --text-sub: #4a5748;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -64,22 +64,22 @@
       font-family: 'Orbitron', sans-serif;
       font-size: 1.5rem;
       letter-spacing: 2px;
-      color: var(--accent-cyan);
-      text-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+      color: #3a833d;
     }
     .subtitle { font-size: 0.82rem; color: var(--text-sub); margin-top: 4px; }
     .rpm-badge {
-      background: rgba(0, 229, 255, 0.1);
-      border: 1px solid var(--accent-cyan);
+      background: #fffdf6;
+      border: 1px solid var(--card-border);
       border-radius: 8px;
       padding: 6px 14px;
       text-align: right;
+      box-shadow: 0 2px 8px rgba(40,45,39,0.06);
     }
     .rpm-val {
       font-family: 'Orbitron', sans-serif;
       font-size: 1.3rem;
       font-weight: 800;
-      color: #ffffff;
+      color: #1a2118;
     }
     .rpm-lbl { font-size: 0.68rem; color: var(--text-sub); letter-spacing: 1px; }
 
@@ -97,8 +97,7 @@
       border: 1px solid var(--card-border);
       border-radius: 12px;
       padding: 16px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(40,45,39,0.08);
     }
     .card-title {
       font-family: 'Orbitron', sans-serif;
@@ -172,8 +171,8 @@
       display: flex;
       flex-direction: column;
       gap: 3px;
-      background: rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(79, 195, 247, 0.15);
+      background: #f9f6ee;
+      border: 1px solid #d8e4d3;
       border-radius: 6px;
       padding: 5px 8px;
       margin-top: 2px;
@@ -187,17 +186,17 @@
     .piston-bar-track {
       position: relative;
       height: 10px;
-      background: rgba(255, 255, 255, 0.08);
+      background: #e2ece0;
       border-radius: 5px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid #d8e4d3;
       display: flex;
       align-items: center;
     }
     .piston-bar-label {
       position: absolute;
       font-size: 0.55rem;
-      color: rgba(255, 255, 255, 0.45);
+      color: #4a5748;
       pointer-events: none;
       z-index: 1;
       line-height: 1;
@@ -242,8 +241,7 @@
       width: 100%;
       max-width: 1440px;
       margin-top: 4px;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-      backdrop-filter: blur(8px);
+      box-shadow: 0 6px 20px rgba(40, 45, 39, 0.08);
     }
     .ctrl-bar .btn {
       flex: 1;
@@ -272,12 +270,12 @@
       border-left-color: var(--accent-orange);
       background: rgba(255, 109, 0, 0.08);
     }
-    .stroke-title { font-weight: 700; color: #ffffff; margin-bottom: 6px; }
+    .stroke-title { font-weight: 700; color: #1a2118; margin-bottom: 6px; }
     .stroke-desc { font-size: 0.85rem; color: var(--text-sub); line-height: 1.5; }
     .btn {
-      background: rgba(0, 229, 255, 0.15);
-      border: 1px solid var(--accent-cyan);
-      color: var(--accent-cyan);
+      background: #e8f5e4;
+      border: 1px solid #5a9f4d;
+      color: #3a833d;
       padding: 10px 24px;
       border-radius: 6px;
       font-weight: 700;
@@ -285,9 +283,9 @@
       transition: all 0.2s;
     }
     .btn:hover {
-      background: var(--accent-cyan);
-      color: #000;
-      box-shadow: 0 0 16px rgba(0, 229, 255, 0.6);
+      background: #5a9f4d;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(90, 159, 77, 0.3);
     }
     .slider-box {
       flex: 1;
@@ -314,7 +312,7 @@
       width: 100%;
       accent-color: var(--accent-cyan);
       height: 8px;
-      background: rgba(255, 255, 255, 0.15);
+      background: #e2ece0;
       border-radius: 4px;
       cursor: pointer;
     }
@@ -326,7 +324,7 @@
       box-sizing: border-box;
       font-family: 'Orbitron', 'Roboto', sans-serif;
       font-size: 0.68rem;
-      color: rgba(255, 255, 255, 0.55);
+      color: #4a5748;
       user-select: none;
     }
     .slider-ticks span {
@@ -344,11 +342,10 @@
       transform: translateX(-50%);
       width: 1px;
       height: 4px;
-      background: rgba(255, 255, 255, 0.35);
+      background: #94a3b8;
     }
     .slider-ticks span:hover {
-      color: var(--accent-cyan);
-      text-shadow: 0 0 8px var(--accent-cyan);
+      color: #3a833d;
     }
     .stats-row { display: flex; justify-content: space-around; margin-top: 10px; }
     .stat-item { text-align: center; }
@@ -363,9 +360,9 @@
       max-width: 1440px;
       margin-bottom: 20px;
       padding: 16px 20px;
-      background: linear-gradient(180deg, rgba(14, 18, 38, 0.92) 0%, rgba(8, 10, 22, 0.95) 100%);
-      border: 1px solid rgba(0, 229, 255, 0.25);
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      background: #fffdf6;
+      border: 1px solid rgba(90, 159, 77, 0.22);
+      box-shadow: 0 6px 20px rgba(40, 45, 39, 0.08);
       transition: all 0.3s ease;
     }
     .cluster-header {
@@ -374,7 +371,7 @@
       align-items: center;
       margin-bottom: 12px;
       padding-bottom: 8px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      border-bottom: 1px solid #d8e4d3;
     }
     .keyboard-hints {
       display: flex;
@@ -432,9 +429,8 @@
       font-size: 0.70rem;
       font-weight: 700;
       letter-spacing: 1px;
-      color: var(--accent-cyan);
+      color: #7dd3fc;
       margin-bottom: 2px;
-      text-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
     }
     .gauge-canvas {
       width: 195px;
@@ -599,17 +595,17 @@
     .view-tabs {
       display: flex;
       gap: 3px;
-      background: rgba(0, 0, 0, 0.45);
+      background: #eef4ea;
       padding: 2px 4px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid #d8e4d3;
       align-items: center;
       flex-wrap: nowrap;
     }
     .view-tab-btn {
       background: transparent;
       border: 1px solid transparent;
-      color: var(--text-sub);
+      color: #4a5748;
       border-radius: 4px;
       padding: 3px 7px;
       font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
@@ -625,14 +621,13 @@
       line-height: 1.2;
     }
     .view-tab-btn:hover {
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.08);
+      color: #1a2118;
+      background: rgba(90, 159, 77, 0.12);
     }
     .view-tab-btn.active {
-      background: rgba(0, 229, 255, 0.22);
-      border-color: var(--accent-cyan);
-      color: var(--accent-cyan);
-      box-shadow: 0 0 8px rgba(0, 229, 255, 0.4);
+      background: #5a9f4d;
+      border-color: #5a9f4d;
+      color: #ffffff;
     }
     .view-tab-btn.mini {
       font-size: 0.62rem;
@@ -661,9 +656,9 @@
       box-shadow: 0 0 10px rgba(118, 255, 3, 0.5);
     }
     .btn-swap {
-      background: rgba(0, 229, 255, 0.15);
-      border: 1px solid var(--accent-cyan);
-      color: var(--accent-cyan);
+      background: #e8f5e4;
+      border: 1px solid #5a9f4d;
+      color: #3a833d;
       border-radius: 6px;
       padding: 3px 8px;
       font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
@@ -679,15 +674,15 @@
       flex-shrink: 0;
     }
     .btn-swap:hover {
-      background: var(--accent-cyan);
-      color: #000;
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
+      background: #5a9f4d;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(90, 159, 77, 0.35);
     }
 
     /* トランスミッションHUD */
     .transmission-hud {
-      background: radial-gradient(circle at 50% 50%, rgba(20, 26, 54, 0.7) 0%, rgba(10, 12, 26, 0.95) 100%);
-      border: 1px solid rgba(79, 195, 247, 0.2);
+      background: #f9f6ee;
+      border: 1px solid #d8e4d3;
       border-radius: 12px;
       padding: 10px 14px;
       height: 250px;
@@ -701,7 +696,7 @@
       font-family: 'Orbitron', sans-serif;
       font-size: 0.72rem;
       font-weight: 700;
-      color: #ffd740;
+      color: #b45309;
       letter-spacing: 1px;
       display: flex;
       align-items: center;
@@ -713,8 +708,8 @@
       gap: 6px;
     }
     .gear-pill {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #fffdf6;
+      border: 1px solid #d8e4d3;
       border-radius: 6px;
       padding: 6px 2px;
       display: flex;
@@ -724,33 +719,33 @@
       cursor: pointer;
     }
     .gear-pill:hover {
-      background: rgba(0, 229, 255, 0.1);
-      border-color: var(--accent-cyan);
+      background: #e8f5e4;
+      border-color: #5a9f4d;
     }
     .gear-pill.active {
-      background: linear-gradient(180deg, rgba(0, 229, 255, 0.3) 0%, rgba(0, 150, 200, 0.15) 100%);
-      border: 1px solid var(--accent-cyan);
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.5), inset 0 0 6px rgba(0, 229, 255, 0.3);
+      background: #5a9f4d;
+      border: 1px solid #3a833d;
+      box-shadow: 0 2px 8px rgba(90, 159, 77, 0.3);
       transform: translateY(-2px);
     }
     .gear-pill.active.neutral {
-      background: linear-gradient(180deg, rgba(118, 255, 3, 0.3) 0%, rgba(80, 180, 0, 0.15) 100%);
-      border-color: var(--accent-green);
-      box-shadow: 0 0 12px rgba(118, 255, 3, 0.5);
+      background: #3a833d;
+      border-color: #2d6e30;
+      box-shadow: 0 2px 8px rgba(58, 131, 61, 0.3);
     }
     .gp-name {
       font-family: 'Orbitron', sans-serif;
       font-size: 0.85rem;
       font-weight: 800;
-      color: #ffffff;
+      color: #1a2118;
     }
     .gear-pill.active .gp-name {
-      color: var(--accent-cyan);
-      text-shadow: 0 0 8px var(--accent-cyan);
+      color: #ffffff;
+      text-shadow: none;
     }
     .gear-pill.active.neutral .gp-name {
-      color: var(--accent-green);
-      text-shadow: 0 0 8px var(--accent-green);
+      color: #ffffff;
+      text-shadow: none;
     }
     .gp-val {
       font-family: 'Orbitron', monospace;
@@ -775,9 +770,9 @@
       width: 130px;
     }
     .shift-btn {
-      background: rgba(0, 229, 255, 0.12);
-      border: 1px solid rgba(0, 229, 255, 0.4);
-      color: var(--accent-cyan);
+      background: #eef4ea;
+      border: 1px solid #5a9f4d;
+      color: #3a833d;
       font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
       font-size: 0.75rem;
       font-weight: 700;
@@ -791,9 +786,9 @@
       gap: 4px;
     }
     .shift-btn:hover {
-      background: var(--accent-cyan);
-      color: #000;
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
+      background: #5a9f4d;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(90, 159, 77, 0.35);
     }
     .shift-btn:active {
       transform: scale(0.96);
@@ -844,20 +839,20 @@
       font-weight: 800;
       letter-spacing: 1px;
     }
-    .accel-pedal-btn .pedal-title { color: #ffab40; }
-    .brake-pedal-btn .pedal-title { color: #ff5252; }
+    .accel-pedal-btn .pedal-title { color: #c2410c; }
+    .brake-pedal-btn .pedal-title { color: #dc2626; }
     .pedal-sub {
       font-family: 'Orbitron', monospace;
       font-size: 0.62rem;
-      color: rgba(255, 255, 255, 0.7);
+      color: #4a5748;
       margin-top: 2px;
     }
 
     .th-preset-btn {
       flex: 1;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: rgba(255, 255, 255, 0.7);
+      background: #fffdf6;
+      border: 1px solid #d8e4d3;
+      color: #4a5748;
       border-radius: 4px;
       font-family: 'Orbitron', monospace;
       font-size: 0.60rem;
@@ -867,19 +862,18 @@
       text-align: center;
     }
     .th-preset-btn:hover {
-      background: rgba(255, 109, 0, 0.25);
+      background: #ffedd5;
       border-color: var(--accent-orange);
-      color: #ffffff;
-      box-shadow: 0 0 8px rgba(255, 109, 0, 0.4);
+      color: #c2410c;
     }
     .throttle-bar-wrap {
       display: flex;
       flex-direction: column;
       gap: 4px;
-      background: rgba(0, 0, 0, 0.4);
+      background: #eef4ea;
       padding: 6px 10px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      border: 1px solid #d8e4d3;
     }
     .throttle-bar-label {
       display: flex;
@@ -897,7 +891,7 @@
     }
     .throttle-bar-track {
       height: 10px;
-      background: rgba(255, 255, 255, 0.1);
+      background: #d8e4d3;
       border-radius: 5px;
       overflow: hidden;
       position: relative;
@@ -912,9 +906,9 @@
        📱 縦長スマホモード (1段目メーター＆前面展望特化 / 1300px)
        ============================================================ */
     .btn-smartphone-mode {
-      background: linear-gradient(135deg, rgba(0, 229, 255, 0.15), rgba(118, 255, 3, 0.15));
-      border: 1px solid var(--accent-cyan);
-      color: #ffffff;
+      background: #e8f5e4;
+      border: 1px solid #5a9f4d;
+      color: #3a833d;
       padding: 6px 14px;
       border-radius: 8px;
       font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
@@ -925,18 +919,15 @@
       align-items: center;
       gap: 6px;
       transition: all 0.2s ease;
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
     }
     .btn-smartphone-mode:hover {
-      background: var(--accent-cyan);
-      color: #000000;
-      box-shadow: 0 0 20px rgba(0, 229, 255, 0.7);
+      background: #5a9f4d;
+      color: #ffffff;
     }
     .btn-smartphone-mode.active {
-      background: linear-gradient(135deg, #00e5ff, #76ff03);
-      color: #000000;
-      border-color: #76ff03;
-      box-shadow: 0 0 20px rgba(118, 255, 3, 0.6);
+      background: #5a9f4d;
+      color: #ffffff;
+      border-color: #3a833d;
     }
 
     /* ============================================================
@@ -1296,9 +1287,9 @@
     }
     /* サウンド (Web Audio API) 切替ボタン */
     .btn-sound-toggle {
-      background: rgba(255, 171, 0, 0.15);
-      border: 1px solid #ffab00;
-      color: #ffd740;
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      color: #b45309;
       border-radius: 6px;
       padding: 3px 10px;
       font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
@@ -1311,13 +1302,11 @@
       transition: all 0.2s ease;
     }
     .btn-sound-toggle:hover {
-      background: rgba(255, 171, 0, 0.3);
-      box-shadow: 0 0 12px rgba(255, 171, 0, 0.5);
+      background: #fde68a;
     }
     .btn-sound-toggle.active {
-      background: #ffab00;
-      color: #000000;
-      box-shadow: 0 0 16px rgba(255, 171, 0, 0.8);
+      background: #d97706;
+      color: #ffffff;
     }
 
     /* ⌨️ 本物のフローティングウィンドウ (ドラッグ移動・背後操作可能・最小化対応) */
@@ -1328,10 +1317,10 @@
       width: 480px;
       max-width: calc(100vw - 32px);
       max-height: 80vh;
-      background: linear-gradient(145deg, rgba(12, 18, 36, 0.92), rgba(6, 9, 20, 0.95));
-      border: 1px solid rgba(0, 229, 255, 0.6);
+      background: rgba(255, 253, 246, 0.98);
+      border: 1px solid #d8e4d3;
       border-radius: 12px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 229, 255, 0.25);
+      box-shadow: 0 12px 40px rgba(40, 45, 39, 0.22);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       z-index: 99999;
@@ -1349,8 +1338,8 @@
       justify-content: space-between;
       align-items: center;
       padding: 10px 14px;
-      background: rgba(0, 229, 255, 0.08);
-      border-bottom: 1px solid rgba(0, 229, 255, 0.3);
+      background: #eef4ea;
+      border-bottom: 1px solid #d8e4d3;
       border-radius: 11px 11px 0 0;
       cursor: grab;
       user-select: none;
@@ -1363,7 +1352,7 @@
       font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
       font-size: 0.82rem;
       font-weight: 800;
-      color: #00e5ff;
+      color: #3a833d;
       letter-spacing: 1px;
       display: flex;
       align-items: center;
@@ -1376,9 +1365,9 @@
       align-items: center;
     }
     .floating-btn {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      color: #cfd8dc;
+      background: #fffdf6;
+      border: 1px solid #d8e4d3;
+      color: #4a5748;
       font-size: 0.72rem;
       font-weight: bold;
       width: 24px;
@@ -1391,15 +1380,14 @@
       transition: all 0.15s ease;
     }
     .floating-btn:hover {
-      background: rgba(0, 229, 255, 0.3);
-      color: #fff;
-      border-color: #00e5ff;
+      background: #e8f5e4;
+      color: #1a2118;
+      border-color: #5a9f4d;
     }
     .floating-btn.close:hover {
-      background: #ff1744;
+      background: #dc2626;
       color: #fff;
-      border-color: #ff1744;
-      box-shadow: 0 0 10px rgba(255, 23, 68, 0.6);
+      border-color: #dc2626;
     }
     .floating-body {
       padding: 12px 14px;
@@ -1416,8 +1404,8 @@
       height: auto !important;
     }
     .shortcut-category {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: #f9f6ee;
+      border: 1px solid #d8e4d3;
       border-radius: 8px;
       padding: 8px 10px;
     }
@@ -1425,10 +1413,10 @@
       font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
       font-size: 0.72rem;
       font-weight: 700;
-      color: #ffd740;
+      color: #b45309;
       letter-spacing: 0.5px;
       margin-bottom: 6px;
-      border-bottom: 1px solid rgba(255, 215, 64, 0.2);
+      border-bottom: 1px solid rgba(180, 83, 9, 0.2);
       padding-bottom: 3px;
       display: flex;
       align-items: center;
@@ -1447,7 +1435,7 @@
       font-size: 0.75rem;
     }
     .shortcut-desc {
-      color: #cfd8dc;
+      color: #1a2118;
       font-family: 'Noto Sans JP', sans-serif;
     }
     .shortcut-keys {
@@ -1456,22 +1444,21 @@
       align-items: center;
     }
     .kbd-badge {
-      background: #0b1120;
-      border: 1px solid rgba(0, 229, 255, 0.5);
-      color: #00e5ff;
+      background: #fffdf6;
+      border: 1px solid #5a9f4d;
+      color: #3a833d;
       font-family: 'Orbitron', monospace;
       font-size: 0.68rem;
       font-weight: 700;
       padding: 1px 6px;
       border-radius: 4px;
-      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
       white-space: nowrap;
     }
 
     .btn-shortcuts-toggle {
-      background: rgba(0, 229, 255, 0.12);
-      border: 1px solid rgba(0, 229, 255, 0.5);
-      color: #00e5ff;
+      background: #e8f5e4;
+      border: 1px solid #5a9f4d;
+      color: #3a833d;
       border-radius: 6px;
       padding: 3px 10px;
       font-family: 'Orbitron', 'Noto Sans JP', sans-serif;
@@ -1484,8 +1471,8 @@
       transition: all 0.2s ease;
     }
     .btn-shortcuts-toggle:hover {
-      background: rgba(0, 229, 255, 0.25);
-      box-shadow: 0 0 12px rgba(0, 229, 255, 0.6);
+      background: #5a9f4d;
+      color: #ffffff;
     }
   </style>
 </head>
@@ -1516,9 +1503,9 @@
       <button class="btn-shortcuts-toggle" id="btnOpenShortcuts" onclick="openShortcutsModal()" title="操作一覧 [?] / [K]">⌨️ 操作一覧</button>
       <button class="btn-sound-toggle" id="btnToggleSound" onclick="toggleEngineSound()" title="2st排気音 [M]">🔊 音</button>
       <button class="btn-smartphone-mode" id="btnToggleSmartphoneMode" onclick="toggleSmartphoneMode()" title="スマホ簡易 / PCフル切替 [P]">📱 簡易</button>
-      <div class="rpm-badge" id="oilTempBadge" style="border-color:#ff9800; box-shadow:0 0 16px rgba(255,152,0,0.25);">
-        <div class="rpm-val" id="oilTempDisplay" style="color:#ffb74d;">65.0<span style="font-size:16px; margin-left:2px;">℃</span></div>
-        <div class="rpm-lbl" id="oilTempLabel" style="color:#ffe082;">OIL TEMP</div>
+      <div class="rpm-badge" id="oilTempBadge" style="border-color:rgba(217,119,6,0.4);">
+        <div class="rpm-val" id="oilTempDisplay" style="color:#d97706;">65.0<span style="font-size:16px; margin-left:2px;">℃</span></div>
+        <div class="rpm-lbl" id="oilTempLabel" style="color:#b45309;">OIL TEMP</div>
       </div>
       <div class="rpm-badge">
         <div class="rpm-val" id="rpmDisplay">1,000</div>
@@ -1594,7 +1581,7 @@
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn-sound-toggle" id="btnToggleSoundHud" onclick="toggleEngineSound()" title="2ストローク排気音サウンド切替">🔊 音</button>
             <button class="btn-gyro-steer active" id="btnGyroSteer" onclick="toggleGyroSteer()" title="スマホ傾き操作">📱 傾き</button>
-            <button id="btnToggleAT" onclick="toggleATMode()" style="background:rgba(105,240,174,0.18); border:1px solid #69f0ae; color:#69f0ae; border-radius:6px; padding:2px 10px; font-family:'Orbitron',sans-serif; font-size:11px; font-weight:bold; cursor:pointer; letter-spacing:1px;">AT</button>
+            <button id="btnToggleAT" onclick="toggleATMode()" style="background:#e8f5e4; border:1px solid #5a9f4d; color:#15803d; border-radius:6px; padding:2px 10px; font-family:'Orbitron',sans-serif; font-size:11px; font-weight:bold; cursor:pointer; letter-spacing:1px;">AT</button>
           </div>
         </div>
         
@@ -1646,9 +1633,9 @@
 
         <div class="throttle-bar-wrap">
           <div class="throttle-bar-label">
-            <span>スロットル: <strong id="throttleValTxt">0%</strong> | <strong id="oilTempHudTxt" style="color:#ffb74d;">🌡️ 65.0℃</strong> <span id="thermalFadeTag" style="font-size:0.68rem; color:#ff5252; font-weight:700;"></span><span id="shiftWarningTag" style="font-size:0.68rem; color:#ff1744; font-weight:700; margin-left:4px;"></span></span>
+            <span>スロットル: <strong id="throttleValTxt">0%</strong> | <strong id="oilTempHudTxt" style="color:#d97706;">🌡️ 65.0℃</strong> <span id="thermalFadeTag" style="font-size:0.68rem; color:#dc2626; font-weight:700;"></span><span id="shiftWarningTag" style="font-size:0.68rem; color:#dc2626; font-weight:700; margin-left:4px;"></span></span>
             <div style="display:flex; gap:6px; align-items:center;">
-              <button id="btnThrottleHold" onclick="toggleThrottleHold()" style="background:rgba(255,109,0,0.22); border:1px solid #ff9100; color:#ffab40; font-size:0.62rem; font-weight:700; padding:1px 6px; border-radius:4px; cursor:pointer;" title="スロットル開度を保持/バネ復帰切替 (キー: H)">🔒 保持: ON</button>
+              <button id="btnThrottleHold" onclick="toggleThrottleHold()" style="background:#ffedd5; border:1px solid #d97706; color:#c2410c; font-size:0.62rem; font-weight:700; padding:1px 6px; border-radius:4px; cursor:pointer;" title="スロットル開度を保持/バネ復帰切替 (キー: H)">🔒 保持: ON</button>
               <span id="speedValTxt" style="font-family:'Orbitron',monospace; color:var(--accent-cyan); font-weight:700;">0.0 km/h</span>
             </div>
           </div>
@@ -1708,7 +1695,7 @@
           <div class="piston-pos-container">
             <div class="piston-pos-header">
               <span>ピストン位置: <strong id="pistonPosName" style="color:var(--accent-cyan);">上死点 (TDC)</strong></span>
-              <span id="timingAngleText" style="font-family:'Orbitron',sans-serif; color:#ffd740;">0°</span>
+              <span id="timingAngleText" style="font-family:'Orbitron',sans-serif; color:#b45309;">0°</span>
             </div>
             <div class="piston-bar-track">
               <div class="piston-bar-label left">TDC</div>
@@ -1727,7 +1714,7 @@
           </div>
           <div style="display:flex; justify-content:space-between; margin-top:4px; font-size:0.72rem; color:var(--text-sub);">
             <div>理論熱効率: <span id="etaDisplay" style="color:var(--accent-cyan); font-weight:700;">59.4</span>%</div>
-            <div>圧縮比: <span id="crDisplay" style="color:#ffffff;">9.5</span>:1</div>
+            <div>圧縮比: <span id="crDisplay" style="color:#1a2118; font-weight:700;">9.5</span>:1</div>
           </div>
         </div>
       </div>
@@ -3367,25 +3354,25 @@ const perfChart = new Chart(chartCtx2, {
       {
         label: '出力 (PS)',
         data: powerPoints,
-        borderColor: '#69f0ae',
-        backgroundColor: 'rgba(105,240,174,0.07)',
-        borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#69f0ae',
+        borderColor: '#15803d',
+        backgroundColor: 'rgba(21,128,61,0.08)',
+        borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#15803d',
         tension: 0.4, yAxisID: 'y-power', fill: false,
       },
       {
         label: 'トルク (N·m)',
         data: torqPoints,
-        borderColor: '#ffd740',
-        backgroundColor: 'rgba(255,215,64,0.07)',
-        borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#ffd740',
+        borderColor: '#d97706',
+        backgroundColor: 'rgba(217,119,6,0.08)',
+        borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#d97706',
         tension: 0.4, yAxisID: 'y-torque', fill: false,
       },
       {
         label: '燃料消費率 (g/PS·h)',
         data: bsfcPoints,
-        borderColor: '#ff5252',
-        backgroundColor: 'rgba(255,82,82,0.07)',
-        borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#ff5252',
+        borderColor: '#dc2626',
+        backgroundColor: 'rgba(220,38,38,0.08)',
+        borderWidth: 2.5, pointRadius: 3, pointBackgroundColor: '#dc2626',
         tension: 0.4, yAxisID: 'y-bsfc', fill: false,
       },
     ]
@@ -3396,34 +3383,34 @@ const perfChart = new Chart(chartCtx2, {
     animation: false,
     plugins: {
       legend: {
-        labels: { color: '#9fa8da', font: { family: "'Noto Sans JP',sans-serif", size: 11 }, boxWidth: 14, padding: 8 }
+        labels: { color: '#4a5748', font: { family: "'Noto Sans JP',sans-serif", size: 11 }, boxWidth: 14, padding: 8 }
       },
       tooltip: {
-        backgroundColor: 'rgba(26,26,53,0.95)',
-        borderColor: 'rgba(79,195,247,0.4)',
-        borderWidth: 1, titleColor: '#e8eaf6', bodyColor: '#9fa8da',
+        backgroundColor: 'rgba(255,253,246,0.96)',
+        borderColor: 'rgba(90,159,77,0.35)',
+        borderWidth: 1, titleColor: '#1a2118', bodyColor: '#4a5748',
       }
     },
     scales: {
       x: {
         type: 'linear',
-        title: { display: true, text: 'エンジン回転数 (x1,000 RPM)', color: '#9fa8da', font: { size: 11 } },
-        grid: { color: 'rgba(255,255,255,0.05)' },
-        ticks: { color: '#9fa8da', font: { size: 10 } },
+        title: { display: true, text: 'エンジン回転数 (x1,000 RPM)', color: '#4a5748', font: { size: 11 } },
+        grid: { color: 'rgba(26,33,24,0.08)' },
+        ticks: { color: '#4a5748', font: { size: 10 } },
         min: 1, max: 10,
       },
       'y-power': {
         type: 'linear', position: 'left',
-        title: { display: true, text: '出力 (PS)', color: '#69f0ae', font: { size: 10 } },
-        grid: { color: 'rgba(255,255,255,0.05)' },
-        ticks: { color: '#69f0ae', font: { size: 9 } },
+        title: { display: true, text: '出力 (PS)', color: '#15803d', font: { size: 10 } },
+        grid: { color: 'rgba(26,33,24,0.08)' },
+        ticks: { color: '#15803d', font: { size: 9 } },
         min: 0, max: 60,
       },
       'y-torque': {
         type: 'linear', position: 'right',
-        title: { display: true, text: 'トルク (N·m)', color: '#ffd740', font: { size: 10 } },
+        title: { display: true, text: 'トルク (N·m)', color: '#d97706', font: { size: 10 } },
         grid: { drawOnChartArea: false },
-        ticks: { color: '#ffd740', font: { size: 9 } },
+        ticks: { color: '#d97706', font: { size: 9 } },
         min: 0, max: 60,
       },
       'y-bsfc': {
@@ -3529,7 +3516,7 @@ const pvChart = new Chart(pvCtx, {
       {
         label: '1->2 圧縮工程',
         data: initOttoSegs.segCompression,
-        borderColor: '#76ff03',
+        borderColor: '#15803d',
         borderWidth: 2.8, pointRadius: 0, tension: 0.2, fill: false,
       },
       {
@@ -3553,8 +3540,8 @@ const pvChart = new Chart(pvCtx, {
       {
         label: '現在状態',
         data: [getRealEnginePV(0, currentRPM)],
-        borderColor: '#ffffff',
-        backgroundColor: '#00e5ff',
+        borderColor: '#1a2118',
+        backgroundColor: '#5a9f4d',
         pointRadius: 6.5, pointHoverRadius: 8.5, showLine: false,
       }
     ]
@@ -3565,27 +3552,27 @@ const pvChart = new Chart(pvCtx, {
     animation: false,
     plugins: {
       legend: {
-        labels: { color: '#9fa8da', font: { family: "'Noto Sans JP',sans-serif", size: 10 }, boxWidth: 12, padding: 6 }
+        labels: { color: '#4a5748', font: { family: "'Noto Sans JP',sans-serif", size: 10 }, boxWidth: 12, padding: 6 }
       },
       tooltip: {
-        backgroundColor: 'rgba(26,26,53,0.95)',
-        borderColor: 'rgba(79,195,247,0.4)',
-        borderWidth: 1, titleColor: '#e8eaf6', bodyColor: '#9fa8da',
+        backgroundColor: 'rgba(255,253,246,0.96)',
+        borderColor: 'rgba(90,159,77,0.35)',
+        borderWidth: 1, titleColor: '#1a2118', bodyColor: '#4a5748',
       }
     },
     scales: {
       x: {
         type: 'linear',
-        title: { display: true, text: '体積 V (L)', color: '#9fa8da', font: { size: 11 } },
-        grid: { color: 'rgba(255,255,255,0.05)' },
-        ticks: { color: '#9fa8da', font: { size: 10 }, callback: v => v.toFixed(2) },
+        title: { display: true, text: '体積 V (L)', color: '#4a5748', font: { size: 11 } },
+        grid: { color: 'rgba(26,33,24,0.08)' },
+        ticks: { color: '#4a5748', font: { size: 10 }, callback: v => v.toFixed(2) },
         min: 0, max: 0.42,
       },
       y: {
         type: 'linear',
-        title: { display: true, text: '圧力 P (MPa)', color: '#9fa8da', font: { size: 11 } },
-        grid: { color: 'rgba(255,255,255,0.05)' },
-        ticks: { color: '#9fa8da', font: { size: 10 } },
+        title: { display: true, text: '圧力 P (MPa)', color: '#4a5748', font: { size: 11 } },
+        grid: { color: 'rgba(26,33,24,0.08)' },
+        ticks: { color: '#4a5748', font: { size: 10 } },
         min: 0, max: 18,
       }
     }
@@ -3708,7 +3695,7 @@ function drawTimingDiagram(angle, spark) {
 
   // 掃気ポート開閉の放射ガイド線 (中心からRmidまで)
   tctx.save();
-  tctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+  tctx.strokeStyle = 'rgba(26, 33, 24, 0.45)';
   tctx.lineWidth = 1.0;
   // 掃気開
   tctx.beginPath();
@@ -3726,9 +3713,9 @@ function drawTimingDiagram(angle, spark) {
   tctx.save();
   tctx.beginPath();
   tctx.arc(tcx, tcy, Rin, 0, Math.PI * 2);
-  tctx.fillStyle = '#0a0d1e';
+  tctx.fillStyle = '#fffdf6';
   tctx.fill();
-  tctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+  tctx.strokeStyle = '#d8e4d3';
   tctx.lineWidth = 1;
   tctx.stroke();
   tctx.restore();
@@ -3738,7 +3725,7 @@ function drawTimingDiagram(angle, spark) {
   // ----------------------------------------------------
   tctx.save();
   tctx.setLineDash([3, 3]);
-  tctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+  tctx.strokeStyle = 'rgba(26, 33, 24, 0.35)';
   tctx.lineWidth = 1.0;
   tctx.beginPath();
   tctx.moveTo(tcx, tcy - Rout - 8);
@@ -3751,7 +3738,7 @@ function drawTimingDiagram(angle, spark) {
   tctx.textBaseline = 'middle';
 
   // 上死点 (TDC) ラベル
-  tctx.fillStyle = '#ffffff';
+  tctx.fillStyle = '#1a2118';
   tctx.fillText('上死点', tcx, tcy - Rout - 11);
 
   // 下死点 (BDC) ラベル
@@ -3799,14 +3786,14 @@ function drawTimingDiagram(angle, spark) {
   const exOpenX = tcx + Rout * Math.cos(toRad(DEG_EX_OPEN));
   const exOpenY = tcy + Rout * Math.sin(toRad(DEG_EX_OPEN));
   tctx.save();
-  tctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+  tctx.strokeStyle = 'rgba(26, 33, 24, 0.5)';
   tctx.lineWidth = 0.8;
   tctx.beginPath();
   tctx.moveTo(exOpenX, exOpenY);
   tctx.lineTo(exOpenX + 16, exOpenY + 8);
   tctx.lineTo(exOpenX + 42, exOpenY + 8);
   tctx.stroke();
-  tctx.fillStyle = '#ff8a80';
+  tctx.fillStyle = '#c62828';
   tctx.textAlign = 'left';
   tctx.textBaseline = 'bottom';
   tctx.fillText('排気ポート開', exOpenX + 18, exOpenY + 6);
@@ -3816,14 +3803,14 @@ function drawTimingDiagram(angle, spark) {
   const scOpenX = tcx + Rmid * Math.cos(toRad(DEG_SC_OPEN));
   const scOpenY = tcy + Rmid * Math.sin(toRad(DEG_SC_OPEN));
   tctx.save();
-  tctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+  tctx.strokeStyle = 'rgba(26, 33, 24, 0.5)';
   tctx.lineWidth = 0.8;
   tctx.beginPath();
   tctx.moveTo(scOpenX, scOpenY);
   tctx.lineTo(scOpenX + 20, scOpenY + 20);
   tctx.lineTo(scOpenX + 42, scOpenY + 20);
   tctx.stroke();
-  tctx.fillStyle = '#ffee58';
+  tctx.fillStyle = '#b45309';
   tctx.textAlign = 'left';
   tctx.textBaseline = 'bottom';
   tctx.fillText('掃気ポート開', scOpenX + 18, scOpenY + 18);
@@ -3833,14 +3820,14 @@ function drawTimingDiagram(angle, spark) {
   const exCloseX = tcx + Rout * Math.cos(toRad(DEG_EX_CLOSE));
   const exCloseY = tcy + Rout * Math.sin(toRad(DEG_EX_CLOSE));
   tctx.save();
-  tctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+  tctx.strokeStyle = 'rgba(26, 33, 24, 0.5)';
   tctx.lineWidth = 0.8;
   tctx.beginPath();
   tctx.moveTo(exCloseX, exCloseY);
   tctx.lineTo(exCloseX - 16, exCloseY + 8);
   tctx.lineTo(exCloseX - 42, exCloseY + 8);
   tctx.stroke();
-  tctx.fillStyle = '#ff8a80';
+  tctx.fillStyle = '#c62828';
   tctx.textAlign = 'right';
   tctx.textBaseline = 'bottom';
   tctx.fillText('排気ポート閉', exCloseX - 18, exCloseY + 6);
@@ -3850,14 +3837,14 @@ function drawTimingDiagram(angle, spark) {
   const scCloseX = tcx + Rmid * Math.cos(toRad(DEG_SC_CLOSE));
   const scCloseY = tcy + Rmid * Math.sin(toRad(DEG_SC_CLOSE));
   tctx.save();
-  tctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+  tctx.strokeStyle = 'rgba(26, 33, 24, 0.5)';
   tctx.lineWidth = 0.8;
   tctx.beginPath();
   tctx.moveTo(scCloseX, scCloseY);
   tctx.lineTo(scCloseX - 20, scCloseY + 20);
   tctx.lineTo(scCloseX - 42, scCloseY + 20);
   tctx.stroke();
-  tctx.fillStyle = '#ffee58';
+  tctx.fillStyle = '#b45309';
   tctx.textAlign = 'right';
   tctx.textBaseline = 'bottom';
   tctx.fillText('掃気ポート閉', scCloseX - 18, scCloseY + 18);
@@ -3867,7 +3854,7 @@ function drawTimingDiagram(angle, spark) {
   // 5. 中央の時計回り回転矢印 ↻
   // ----------------------------------------------------
   tctx.save();
-  tctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+  tctx.strokeStyle = 'rgba(26, 33, 24, 0.75)';
   tctx.lineWidth = 1.8;
   tctx.beginPath();
   tctx.arc(tcx, tcy, 18, toRad(210), toRad(30), false);
@@ -3877,7 +3864,7 @@ function drawTimingDiagram(angle, spark) {
   const tipRad = toRad(30);
   const tipX = tcx + 18 * Math.cos(tipRad);
   const tipY = tcy + 18 * Math.sin(tipRad);
-  tctx.fillStyle = '#ffffff';
+  tctx.fillStyle = '#1a2118';
   tctx.beginPath();
   tctx.moveTo(tipX + 4, tipY - 2);
   tctx.lineTo(tipX - 1, tipY + 6);
@@ -4122,8 +4109,8 @@ function updateATButtons() {
   const btn2 = document.getElementById('btnToggleAT3D');
   const btn3 = document.getElementById('btnToggleATBar');
   const txt = isAutoTransmission ? 'MODE: AT (自動)' : 'MODE: MT (手動)';
-  const col = isAutoTransmission ? '#69f0ae' : '#00e5ff';
-  const bg  = isAutoTransmission ? 'rgba(105,240,174,0.18)' : 'rgba(0,229,255,0.15)';
+  const col = isAutoTransmission ? '#15803d' : '#0369a1';
+  const bg  = isAutoTransmission ? '#e8f5e4' : '#e0f2fe';
 
   if (btn1) {
     btn1.textContent = txt;
@@ -5846,26 +5833,26 @@ function animate(timestamp) {
     if (otBadge && otLabel && tfTag) {
       if (oilTemperature <= 95.0) {
         otLabel.textContent = 'OIL TEMP (適正)';
-        otLabel.style.color = '#69f0ae';
-        otBadge.style.borderColor = '#00e676';
-        otBadge.style.boxShadow = '0 0 16px rgba(0,230,118,0.25)';
+        otLabel.style.color = '#15803d';
+        otBadge.style.borderColor = '#5a9f4d';
+        otBadge.style.boxShadow = '0 2px 8px rgba(90,159,77,0.18)';
         tfTag.textContent = ''; // 暖気中や適正時は空文字にして1行固定を維持
       } else if (oilTemperature <= 112.0) {
         otLabel.textContent = 'OIL TEMP (高温・熱ダレ)';
-        otLabel.style.color = '#ffd740';
-        otBadge.style.borderColor = '#ffb300';
-        otBadge.style.boxShadow = '0 0 16px rgba(255,179,0,0.35)';
+        otLabel.style.color = '#b45309';
+        otBadge.style.borderColor = '#d97706';
+        otBadge.style.boxShadow = '0 2px 10px rgba(217,119,6,0.22)';
         const lossPercent = ((1 - thermalEfficiency) * 100).toFixed(0);
         tfTag.textContent = `[-${lossPercent}%]`;
-        tfTag.style.color = '#ffd740';
+        tfTag.style.color = '#b45309';
       } else {
         otLabel.textContent = '⚠️ OIL TEMP (過熱・熱ダレ！)';
-        otLabel.style.color = '#ff5252';
-        otBadge.style.borderColor = '#ff1744';
-        otBadge.style.boxShadow = '0 0 20px rgba(255,23,68,0.6)';
+        otLabel.style.color = '#dc2626';
+        otBadge.style.borderColor = '#dc2626';
+        otBadge.style.boxShadow = '0 2px 12px rgba(220,38,38,0.28)';
         const lossPercent = ((1 - thermalEfficiency) * 100).toFixed(0);
         tfTag.textContent = `[⚠️-${lossPercent}%]`;
-        tfTag.style.color = '#ff5252';
+        tfTag.style.color = '#dc2626';
       }
     }
 
@@ -6241,9 +6228,9 @@ function updateThrottleHoldUI() {
   const btn = document.getElementById('btnThrottleHold');
   if (btn) {
     btn.textContent = window.isThrottleHoldMode ? '🔒 保持: ON' : '🔄 ばね: 戻る';
-    btn.style.borderColor = window.isThrottleHoldMode ? '#ff9100' : '#78909c';
-    btn.style.color = window.isThrottleHoldMode ? '#ffab40' : '#cfd8dc';
-    btn.style.background = window.isThrottleHoldMode ? 'rgba(255,109,0,0.22)' : 'rgba(255,255,255,0.06)';
+    btn.style.borderColor = window.isThrottleHoldMode ? '#d97706' : '#94a3b8';
+    btn.style.color = window.isThrottleHoldMode ? '#c2410c' : '#4a5748';
+    btn.style.background = window.isThrottleHoldMode ? '#ffedd5' : '#fffdf6';
   }
 }
 

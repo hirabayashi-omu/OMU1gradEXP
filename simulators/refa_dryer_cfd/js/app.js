@@ -285,7 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // ステータスHUD
       document.getElementById('hud-blow-temp').textContent = `${Math.round(cfdResult.currentBlowTemp)}℃`;
       document.getElementById('hud-target-temp').textContent = `${Math.round(thermalResult.maxTemp * 10) / 10}℃`;
-      document.getElementById('hud-target-temp').style.color = (thermalResult.maxTemp >= targetLimit) ? '#eab308' : '#38bdf8';
+      document.getElementById('hud-target-temp').style.color = (thermalResult.maxTemp >= targetLimit) ? '#d97706' : '#0284c7';
       
       const sensingBadge = document.getElementById('hud-sensing-badge');
       if (cfd.sensingMode === 'off') {

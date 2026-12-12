@@ -48,7 +48,7 @@
         <div class="input-group" style="margin-top: 8px;">
           <div class="param-row">
             <span id="labelSetpoint">目標温度 (T_ref):</span>
-            <span id="valSetpoint" class="param-val" style="color: #38bdf8;">65.0 °C</span>
+            <span id="valSetpoint" class="param-val" style="color: #3a833d;">65.0 °C</span>
           </div>
           <input type="range" id="inputSetpoint" min="25" max="95" step="0.5" value="65.0">
         </div>
@@ -92,9 +92,9 @@
         <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border-glass); display: flex; flex-direction: column; gap: 6px;">
           <div class="param-row">
             <span class="input-label" style="margin:0;">アクチュエータ飽和 (最大操作量):</span>
-            <span id="valSaturation" class="param-val" style="color:#ef4444;">100 %</span>
+            <span id="valSaturation" class="param-val" style="color:#dc2626;">100 %</span>
           </div>
-          <input type="range" id="inputSaturation" min="10" max="150" step="5" value="100" style="accent-color:#ef4444;">
+          <input type="range" id="inputSaturation" min="10" max="150" step="5" value="100" style="accent-color:#dc2626;">
 
           <label style="display: flex; align-items: center; gap: 8px; font-size: 0.75rem; color: var(--text-secondary); cursor: pointer; margin-top: 4px;">
             <input type="checkbox" id="toggleAntiWindup" checked style="accent-color: var(--accent-i); width:14px; height:14px;">
@@ -146,7 +146,7 @@
         <canvas id="simCanvas"></canvas>
         <div class="canvas-hud">
           <div class="hud-item" id="hudInstruction"><strong>外乱ボタン</strong>でプロセスの外乱抑制性能を検証できます</div>
-          <div class="hud-item" id="hudControlStatus">状態: <strong id="metricStatus" style="color:#4ade80;">安定整定</strong></div>
+          <div class="hud-item" id="hudControlStatus">状態: <strong id="metricStatus" style="color:#059669;">安定整定</strong></div>
         </div>
       </div>
 

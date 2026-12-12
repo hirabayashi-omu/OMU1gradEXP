@@ -8,13 +8,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0a0f1e;
-      --surface: #111827;
-      --surface2: #1a2236;
-      --border: rgba(99,179,255,0.18);
-      --text: #e2e8f0;
-      --text-dim: #94a3b8;
-      --glow: 0 0 24px rgba(99,102,241,0.4);
+      --bg: #f4f8f1;
+      --surface: #fffdf6;
+      --surface2: #f9f6ee;
+      --border: rgba(90, 159, 77, 0.22);
+      --text: #1a2118;
+      --text-dim: #4a5748;
+      --glow: 0 6px 20px rgba(40, 45, 39, 0.08);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -63,11 +63,11 @@
       transition: all 0.25s;
     }
     .tab-btn.active {
-      background: linear-gradient(135deg, #6366f1, #818cf8);
+      background: #5a9f4d;
       color: #fff;
-      box-shadow: 0 4px 15px rgba(99,102,241,0.35);
+      box-shadow: 0 4px 12px rgba(90, 159, 77, 0.28);
     }
-    .tab-btn:not(.active):hover { background: var(--surface2); color: var(--text); }
+    .tab-btn:not(.active):hover { background: #e8f5e4; color: var(--text); }
 
     .tab-content { display: none; width: 100%; max-width: 1100px; }
     .tab-content.active { display: grid; gap: 20px; }
@@ -78,7 +78,7 @@
       border: 1px solid var(--border);
       border-radius: 20px;
       padding: 20px;
-      box-shadow: 0 8px 32px rgba(0,0,0,0.4), var(--glow);
+      box-shadow: var(--glow);
     }
     canvas {
       width: 100%;
@@ -107,17 +107,17 @@
       transition: all 0.2s;
     }
     .btn-primary {
-      background: linear-gradient(135deg, #6366f1, #818cf8);
+      background: #5a9f4d;
       color: #fff;
-      box-shadow: 0 4px 15px rgba(99,102,241,0.35);
+      box-shadow: 0 4px 12px rgba(90, 159, 77, 0.28);
     }
-    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99,102,241,0.5); }
+    .btn-primary:hover { transform: translateY(-2px); background: #4a8a3e; box-shadow: 0 6px 16px rgba(90, 159, 77, 0.35); }
     .btn-secondary {
       background: var(--surface2);
       color: var(--text);
       border: 1px solid var(--border);
     }
-    .btn-secondary:hover { background: #233047; }
+    .btn-secondary:hover { background: #e8f5e4; }
     .speed-wrap {
       display: flex;
       align-items: center;
@@ -129,7 +129,7 @@
       border-radius: 50px;
       border: 1px solid var(--border);
     }
-    .speed-wrap input { width: 90px; accent-color: #818cf8; }
+    .speed-wrap input { width: 90px; accent-color: #5a9f4d; }
 
     /* ── 凡例 ── */
     .legend {
@@ -201,9 +201,9 @@
   <div class="canvas-card">
     <canvas id="afc-canvas" width="940" height="520"></canvas>
     <div class="controls">
-      <div class="speed-wrap" style="border-color:#a78bfa;background:rgba(167,139,250,0.05); margin-right:auto;">
-        <span style="color:#a78bfa; font-weight:bold;">電池タイプ</span>
-        <select id="fc-type-select" style="background:#111827; color:#fff; border:1px solid rgba(167,139,250,0.5); border-radius:8px; padding:4px 8px; outline:none; font-family:inherit; font-size:0.9rem; cursor:pointer;">
+      <div class="speed-wrap" style="border-color:rgba(124,58,237,0.35);background:rgba(124,58,237,0.06); margin-right:auto;">
+        <span style="color:#6d28d9; font-weight:bold;">電池タイプ</span>
+        <select id="fc-type-select" style="background:#fffdf6; color:#1a2118; border:1px solid rgba(124,58,237,0.4); border-radius:8px; padding:4px 8px; outline:none; font-family:inherit; font-size:0.9rem; cursor:pointer;">
           <option value="AFC">AFC（アルカリ形）</option>
           <option value="PEFC">PEFC（固体高分子形）</option>
           <option value="MCFC">MCFC（溶融炭酸塩形）</option>
@@ -212,42 +212,42 @@
       </div>
       <button class="btn btn-primary" id="afc-btn-play">▶ 連続再生</button>
       <button class="btn btn-secondary" id="afc-btn-pause">⏸ 一時停止</button>
-      <div class="speed-wrap" style="border-color:#67e8f9;background:rgba(103,232,249,0.05);">
-        <span style="color:#67e8f9;">動作温度 (T)</span>
+      <div class="speed-wrap" style="border-color:rgba(2,132,199,0.35);background:rgba(2,132,199,0.06);">
+        <span style="color:#0369a1;">動作温度 (T)</span>
         <input type="range" id="temp-slider" min="0" max="100" step="1" value="25" />
-        <span id="temp-label" style="color:#67e8f9;font-weight:bold;width:45px;display:inline-block;">25 ℃</span>
+        <span id="temp-label" style="color:#0369a1;font-weight:bold;width:45px;display:inline-block;">25 ℃</span>
       </div>
     </div>
     <div class="controls" style="margin-top:10px;">
-      <div class="speed-wrap" style="border-color:#f87171;background:rgba(248,113,113,0.05);">
-        <span style="color:#f87171;">アノード反応効率</span>
+      <div class="speed-wrap" style="border-color:rgba(220,38,38,0.35);background:rgba(220,38,38,0.06);">
+        <span style="color:#dc2626;">アノード反応効率</span>
         <input type="range" id="eff-anode" min="10" max="100" step="1" value="80" />
-        <span id="eff-anode-label" style="color:#f87171;font-weight:bold;width:40px;display:inline-block;">80%</span>
+        <span id="eff-anode-label" style="color:#dc2626;font-weight:bold;width:40px;display:inline-block;">80%</span>
       </div>
-      <div class="speed-wrap" style="border-color:#34d399;background:rgba(52,211,153,0.05);">
-        <span style="color:#34d399;">イオン拡散効率</span>
+      <div class="speed-wrap" style="border-color:rgba(5,150,105,0.35);background:rgba(5,150,105,0.06);">
+        <span style="color:#059669;">イオン拡散効率</span>
         <input type="range" id="eff-ion" min="10" max="100" step="1" value="80" />
-        <span id="eff-ion-label" style="color:#34d399;font-weight:bold;width:40px;display:inline-block;">80%</span>
+        <span id="eff-ion-label" style="color:#059669;font-weight:bold;width:40px;display:inline-block;">80%</span>
       </div>
-      <div class="speed-wrap" style="border-color:#60a5fa;background:rgba(96,165,250,0.05);">
-        <span style="color:#60a5fa;">カソード反応効率</span>
+      <div class="speed-wrap" style="border-color:rgba(37,99,235,0.35);background:rgba(37,99,235,0.06);">
+        <span style="color:#2563eb;">カソード反応効率</span>
         <input type="range" id="eff-cathode" min="10" max="100" step="1" value="80" />
-        <span id="eff-cathode-label" style="color:#60a5fa;font-weight:bold;width:40px;display:inline-block;">80%</span>
+        <span id="eff-cathode-label" style="color:#2563eb;font-weight:bold;width:40px;display:inline-block;">80%</span>
       </div>
     </div>
   </div>
   <div class="reaction-card" id="afc-reaction-card">
-    <div class="reaction-item" style="border-color:#f87171;">
-      <div class="eq-label" style="color:#f87171;">負極（−）酸化反応</div>
-      <div id="afc-eq-anode" style="color:#e2e8f0;">H₂ + 2 OH⁻ → 2 H₂O + 2 e⁻</div>
+    <div class="reaction-item" style="border-color:#dc2626;">
+      <div class="eq-label" style="color:#dc2626;">負極（−）酸化反応</div>
+      <div id="afc-eq-anode" style="color:#1a2118;">H₂ + 2 OH⁻ → 2 H₂O + 2 e⁻</div>
     </div>
-    <div class="reaction-item" style="border-color:#60a5fa;">
-      <div class="eq-label" style="color:#60a5fa;">正極（+）還元反応</div>
-      <div id="afc-eq-cathode" style="color:#e2e8f0;">O₂ + 2 H₂O + 4 e⁻ → 4 OH⁻</div>
+    <div class="reaction-item" style="border-color:#2563eb;">
+      <div class="eq-label" style="color:#2563eb;">正極（+）還元反応</div>
+      <div id="afc-eq-cathode" style="color:#1a2118;">O₂ + 2 H₂O + 4 e⁻ → 4 OH⁻</div>
     </div>
-    <div class="reaction-item" style="border-color:#34d399;">
-      <div class="eq-label" style="color:#34d399;">総反応</div>
-      <div id="afc-eq-total" style="color:#e2e8f0;">2 H₂ + O₂ → 2 H₂O</div>
+    <div class="reaction-item" style="border-color:#059669;">
+      <div class="eq-label" style="color:#059669;">総反応</div>
+      <div id="afc-eq-total" style="color:#1a2118;">2 H₂ + O₂ → 2 H₂O</div>
     </div>
   </div>
   <div class="legend" id="afc-legend">
@@ -266,32 +266,32 @@
     <div class="controls">
       <button class="btn btn-primary" id="el-btn-play">▶ 連続再生</button>
       <button class="btn btn-secondary" id="el-btn-pause">⏸ 一時停止</button>
-      <div class="speed-wrap" style="border-color:#34d399;background:rgba(52,211,153,0.05); margin-right:auto;">
-        <span style="color:#34d399; font-weight:bold;">電解液タイプ</span>
-        <select id="el-type-select" style="background:#111827; color:#fff; border:1px solid rgba(52,211,153,0.5); border-radius:8px; padding:4px 8px; outline:none; font-family:inherit; font-size:0.9rem; cursor:pointer;">
+      <div class="speed-wrap" style="border-color:rgba(5,150,105,0.35);background:rgba(5,150,105,0.06); margin-right:auto;">
+        <span style="color:#059669; font-weight:bold;">電解液タイプ</span>
+        <select id="el-type-select" style="background:#fffdf6; color:#1a2118; border:1px solid rgba(5,150,105,0.4); border-radius:8px; padding:4px 8px; outline:none; font-family:inherit; font-size:0.9rem; cursor:pointer;">
           <option value="alkaline">アルカリ性（KOH水溶液など）</option>
           <option value="acidic">酸性（PEM・希硫酸など）</option>
         </select>
       </div>
-      <div class="speed-wrap" style="border-color:#f9a8d4;background:rgba(249,168,212,0.05);">
-        <span style="color:#f9a8d4;">印加電圧</span>
+      <div class="speed-wrap" style="border-color:rgba(219,39,119,0.35);background:rgba(219,39,119,0.06);">
+        <span style="color:#be185d;">印加電圧</span>
         <input type="range" id="el-voltage" min="130" max="1200" step="1" value="180" />
-        <span id="el-voltage-label" style="color:#f9a8d4;font-weight:bold;width:55px;display:inline-block;">1.80 V</span>
+        <span id="el-voltage-label" style="color:#be185d;font-weight:bold;width:55px;display:inline-block;">1.80 V</span>
       </div>
     </div>
   </div>
   <div class="reaction-card">
-    <div class="reaction-item" style="border-color:#60a5fa;">
-      <div class="eq-label" style="color:#60a5fa;">陰極（−）還元反応</div>
-      <div id="el-eq-cathode" style="color:#e2e8f0;">2 H₂O + 2 e⁻ → H₂ + 2 OH⁻</div>
+    <div class="reaction-item" style="border-color:#2563eb;">
+      <div class="eq-label" style="color:#2563eb;">陰極（−）還元反応</div>
+      <div id="el-eq-cathode" style="color:#1a2118;">2 H₂O + 2 e⁻ → H₂ + 2 OH⁻</div>
     </div>
-    <div class="reaction-item" style="border-color:#f87171;">
-      <div class="eq-label" style="color:#f87171;">陽極（+）酸化反応</div>
-      <div id="el-eq-anode" style="color:#e2e8f0;">4 OH⁻ → O₂ + 2 H₂O + 4 e⁻</div>
+    <div class="reaction-item" style="border-color:#dc2626;">
+      <div class="eq-label" style="color:#dc2626;">陽極（+）酸化反応</div>
+      <div id="el-eq-anode" style="color:#1a2118;">4 OH⁻ → O₂ + 2 H₂O + 4 e⁻</div>
     </div>
-    <div class="reaction-item" style="border-color:#34d399;">
-      <div class="eq-label" style="color:#34d399;">総反応</div>
-      <div id="el-eq-total" style="color:#e2e8f0;">2 H₂O → 2 H₂ + O₂</div>
+    <div class="reaction-item" style="border-color:#059669;">
+      <div class="eq-label" style="color:#059669;">総反応</div>
+      <div id="el-eq-total" style="color:#1a2118;">2 H₂O → 2 H₂ + O₂</div>
     </div>
   </div>
   <div class="legend" id="el-legend">

@@ -354,14 +354,14 @@ function setupPipeChart() {
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            color: '#cbd5e1',
+            color: '#4a5748',
             scales: {
-                x: { title: { display: true, text: '加熱端からの距離 (cm)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.1)' } },
-                y: { title: { display: true, text: '融解時間 (sec)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.1)' }, min: 0 }
+                x: { title: { display: true, text: '加熱端からの距離 (cm)', color: '#4a5748' }, ticks: { color: '#4a5748' }, grid: { color: 'rgba(90,159,77,0.14)' } },
+                y: { title: { display: true, text: '融解時間 (sec)', color: '#4a5748' }, ticks: { color: '#4a5748' }, grid: { color: 'rgba(90,159,77,0.14)' }, min: 0 }
             },
             plugins: {
-                legend: { labels: { color: '#cbd5e1' } },
-                title: { display: true, text: '図：加熱端からの距離(cm)とパラフィン融解時間の関係', color: '#f8fafc' }
+                legend: { labels: { color: '#1a2118' } },
+                title: { display: true, text: '図：加熱端からの距離(cm)とパラフィン融解時間の関係', color: '#1a2118' }
             }
         }
     });
@@ -1028,21 +1028,21 @@ function setupStockCPUChart() {
                 { label: 'CPU表面温度 (T_cpu)', borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', data: [], tension: 0.2, borderWidth: 2.5 },
                 { label: `${coreStructureType === 'copper_core' ? '銅コア' : 'コア部'} (T_core)`, borderColor: '#f59e0b', backgroundColor: 'transparent', data: [], tension: 0.2, borderWidth: 2 },
                 { label: `${matName}フィン外周 (T_fin)`, borderColor: '#10b981', backgroundColor: 'transparent', data: [], tension: 0.2, borderWidth: 1.8 },
-                { label: '排気空気温度 (T_air)', borderColor: '#38bdf8', backgroundColor: 'transparent', data: [], tension: 0.2, borderWidth: 1.5 },
+                { label: '排気空気温度 (T_air)', borderColor: '#0284c7', backgroundColor: 'transparent', data: [], tension: 0.2, borderWidth: 1.5 },
                 { label: '許容上限温度 (95℃)', borderColor: '#dc2626', borderDash: [6, 4], pointRadius: 0, data: [], fill: false, borderWidth: 1.5 }
             ]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            color: '#cbd5e1',
+            color: '#4a5748',
             scales: {
-                x: { title: { display: true, text: '経過時間 (s)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.1)' } },
-                y: { title: { display: true, text: '温度 (℃)', color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.1)' }, min: 15, max: 105 }
+                x: { title: { display: true, text: '経過時間 (s)', color: '#4a5748' }, ticks: { color: '#4a5748' }, grid: { color: 'rgba(90,159,77,0.14)' } },
+                y: { title: { display: true, text: '温度 (℃)', color: '#4a5748' }, ticks: { color: '#4a5748' }, grid: { color: 'rgba(90,159,77,0.14)' }, min: 15, max: 105 }
             },
             plugins: {
-                legend: { labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 10 } } },
-                title: { display: true, text: `📊 標準CPUクーラー過渡熱応答 (${matName}ヒートシンク)`, color: '#f8fafc' }
+                legend: { labels: { color: '#1a2118', boxWidth: 12, font: { size: 10 } } },
+                title: { display: true, text: `📊 標準CPUクーラー過渡熱応答 (${matName}ヒートシンク)`, color: '#1a2118' }
             }
         }
     });
@@ -1286,11 +1286,11 @@ function switchMode(mode) {
 
     if (mode === 'pipe') {
         tabPipe.classList.add('active');
-        tabPipe.style.background = '#3b82f6';
+        tabPipe.style.background = '#5a9f4d';
         tabPipe.style.color = '#ffffff';
         tabCpu.classList.remove('active');
         tabCpu.style.background = 'transparent';
-        tabCpu.style.color = '#94a3b8';
+        tabCpu.style.color = '#4a5748';
 
         panelPipe.style.display = 'block';
         panelCpu.style.display = 'none';
@@ -1306,11 +1306,11 @@ function switchMode(mode) {
         setupPipesAndChart();
     } else {
         tabCpu.classList.add('active');
-        tabCpu.style.background = '#3b82f6';
+        tabCpu.style.background = '#5a9f4d';
         tabCpu.style.color = '#ffffff';
         tabPipe.classList.remove('active');
         tabPipe.style.background = 'transparent';
-        tabPipe.style.color = '#94a3b8';
+        tabPipe.style.color = '#4a5748';
 
         panelPipe.style.display = 'none';
         panelCpu.style.display = 'block';
@@ -1336,10 +1336,12 @@ document.querySelectorAll('.btn-structure-mode').forEach(btn => {
     btn.addEventListener('click', () => {
         document.querySelectorAll('.btn-structure-mode').forEach(b => {
             b.classList.remove('active');
-            b.style.background = '#334155';
+            b.style.background = '#eef4ea';
+            b.style.color = '#1a2118';
         });
         btn.classList.add('active');
-        btn.style.background = '#2563eb';
+        btn.style.background = '#5a9f4d';
+        btn.style.color = '#ffffff';
         structureMode = btn.dataset.mode;
 
         const explodedBox = document.getElementById('exploded-slider-box');
@@ -1408,8 +1410,12 @@ if (cpuPowerSlider) {
 }
 document.querySelectorAll('.btn-tdp-preset').forEach(btn => {
     btn.addEventListener('click', () => {
-        document.querySelectorAll('.btn-tdp-preset').forEach(b => b.style.background = '#334155');
-        btn.style.background = '#2563eb';
+        document.querySelectorAll('.btn-tdp-preset').forEach(b => {
+            b.style.background = '#eef4ea';
+            b.style.color = '#1a2118';
+        });
+        btn.style.background = '#5a9f4d';
+        btn.style.color = '#ffffff';
         cpuTDP = parseFloat(btn.dataset.tdp);
         cpuPowerSlider.value = cpuTDP;
         cpuPowerVal.textContent = `${cpuTDP} W`;
@@ -1427,8 +1433,12 @@ if (fanSpeedSlider) {
 }
 document.querySelectorAll('.btn-fan-preset').forEach(btn => {
     btn.addEventListener('click', () => {
-        document.querySelectorAll('.btn-fan-preset').forEach(b => b.style.background = '#334155');
-        btn.style.background = '#2563eb';
+        document.querySelectorAll('.btn-fan-preset').forEach(b => {
+            b.style.background = '#eef4ea';
+            b.style.color = '#1a2118';
+        });
+        btn.style.background = '#5a9f4d';
+        btn.style.color = '#ffffff';
         fanRPM = parseInt(btn.dataset.rpm, 10);
         fanSpeedSlider.value = fanRPM;
         fanSpeedVal.textContent = `-${fanRPM} RPM`;

@@ -190,85 +190,85 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentMode === 'needle') {
       hud1_lbl.textContent = '侵入深さ';
       hud1_val.textContent = `${matEngine.needleDepth.toFixed(2)} mm`;
-      hud1_val.style.color = '#38bdf8';
+      hud1_val.style.color = '#0284c7';
 
       hud2_lbl.textContent = '針入度';
       hud2_val.textContent = `${(matEngine.needleDepth * 10).toFixed(0)} (0.1mm)`;
-      hud2_val.style.color = '#ffd700';
+      hud2_val.style.color = '#b45309';
 
       hud3_lbl.textContent = '応力 (σ)';
       hud3_val.textContent = `${matEngine.needleCompStress.toFixed(2)} MPa`;
-      hud3_val.style.color = '#ec4899';
+      hud3_val.style.color = '#db2777';
 
       hud4_lbl.textContent = '荷重 (F)';
       hud4_val.textContent = `${matEngine.needleCurrentForce.toFixed(2)} N`;
-      hud4_val.style.color = '#f59e0b';
+      hud4_val.style.color = '#d97706';
 
       hud5_lbl.textContent = '降伏応力';
       hud5_val.textContent = `${(mat.yieldStressMPa || 0.35).toFixed(2)} MPa`;
-      hud5_val.style.color = '#10b981';
+      hud5_val.style.color = '#059669';
 
       hud6_lbl.textContent = '状態';
       hud6_val.textContent = matEngine.needleIsRunning ? '⚡ 測定中 (↓)' : (matEngine.needleDepth > 0 ? '✅ 完了' : '🟢 待機中');
-      hud6_val.style.color = matEngine.needleIsRunning ? '#f59e0b' : '#10b981';
+      hud6_val.style.color = matEngine.needleIsRunning ? '#d97706' : '#059669';
 
     } else if (currentMode === 'food') {
       hud1_lbl.textContent = '弾性率 (E)';
       hud1_val.textContent = `${mat.E.toFixed(1)} MPa`;
-      hud1_val.style.color = '#38bdf8';
+      hud1_val.style.color = '#0284c7';
 
       hud2_lbl.textContent = '降伏応力';
       hud2_val.textContent = `${(mat.yieldStressMPa || 0.3).toFixed(2)} MPa`;
-      hud2_val.style.color = '#ffd700';
+      hud2_val.style.color = '#b45309';
 
       hud3_lbl.textContent = '応力 (σ)';
       hud3_val.textContent = `${matEngine.foodCompStress.toFixed(2)} MPa`;
-      hud3_val.style.color = '#ec4899';
+      hud3_val.style.color = '#db2777';
 
       hud4_lbl.textContent = '荷重 (F)';
       hud4_val.textContent = `${matEngine.foodCompForce.toFixed(2)} N`;
-      hud4_val.style.color = '#f59e0b';
+      hud4_val.style.color = '#d97706';
 
       hud5_lbl.textContent = 'ひずみ (ε)';
       hud5_val.textContent = `${matEngine.foodCompStrain.toFixed(1)} %`;
-      hud5_val.style.color = '#10b981';
+      hud5_val.style.color = '#059669';
 
       hud6_lbl.textContent = '状態';
       hud6_val.textContent = matEngine.foodIsRunning ? '⚡ 圧縮中 (↓)' : (matEngine.foodCompDepth > 0 ? '✅ 完了' : '🟢 待機中');
-      hud6_val.style.color = matEngine.foodIsRunning ? '#f59e0b' : '#10b981';
+      hud6_val.style.color = matEngine.foodIsRunning ? '#d97706' : '#059669';
 
     } else {
       hud1_lbl.textContent = '弾性率 (E)';
       hud1_val.textContent = `${mat.E} MPa`;
-      hud1_val.style.color = '#38bdf8';
+      hud1_val.style.color = '#0284c7';
 
       hud2_lbl.textContent = '降伏強度';
       hud2_val.textContent = `${mat.sigma_y || mat.yieldStressMPa || 1.0} MPa`;
-      hud2_val.style.color = '#ffd700';
+      hud2_val.style.color = '#b45309';
 
       hud3_lbl.textContent = '応力 (σ)';
       hud3_val.textContent = `${matEngine.currentStress.toFixed(2)} MPa`;
-      hud3_val.style.color = '#ec4899';
+      hud3_val.style.color = '#db2777';
 
       hud4_lbl.textContent = '荷重 (F)';
       hud4_val.textContent = `${matEngine.currentForce.toFixed(2)} kN`;
-      hud4_val.style.color = '#f59e0b';
+      hud4_val.style.color = '#d97706';
 
       hud5_lbl.textContent = 'ひずみ (ε)';
       hud5_val.textContent = `${(matEngine.currentStrain * 100).toFixed(1)} %`;
-      hud5_val.style.color = '#10b981';
+      hud5_val.style.color = '#059669';
 
       hud6_lbl.textContent = '状態';
       const isTensile = (matEngine.testMode === 'tensile');
       if (matEngine.isFractured) {
         hud6_val.textContent = '💥 破断';
-        hud6_val.style.color = '#ef4444';
+        hud6_val.style.color = '#dc2626';
       } else if (matEngine.isRunning) {
         hud6_val.textContent = isTensile ? '⚡ 引張中 (↑)' : '⚡ 圧縮中 (↓)';
-        hud6_val.style.color = '#f59e0b';
+        hud6_val.style.color = '#d97706';
       } else {
         hud6_val.textContent = '🟢 待機中';
-        hud6_val.style.color = '#10b981';
+        hud6_val.style.color = '#059669';
       }
     }
   }

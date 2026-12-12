@@ -66,7 +66,7 @@ export class MultiObjectiveVisualizer {
         const H = canvas.height;
 
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = '#0b1120';
+        ctx.fillStyle = '#fffdf6';
         ctx.fillRect(0, 0, W, H);
         this.plottedParetoPoints = [];
 
@@ -79,7 +79,7 @@ export class MultiObjectiveVisualizer {
 
         const validPop = (allPop || []).filter((p) => Number.isFinite(p.cd) && p.cd < 50);
         if (validPop.length === 0) {
-            ctx.fillStyle = '#64748b';
+            ctx.fillStyle = '#6b7a68';
             ctx.font = '13px sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText('パレート最適フロント（「NSGA-II 多目的最適化開始」後にリアルタイム描画されます）', W / 2, H / 2);
@@ -106,7 +106,7 @@ export class MultiObjectiveVisualizer {
         const toY = (cd) => padT + (1 - (cd - yMin) / (yMax - yMin)) * plotH;
 
         // グリッド
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        ctx.strokeStyle = 'rgba(26, 33, 24, 0.1)';
         ctx.lineWidth = 1;
         for (let k = 0; k <= 4; k++) {
             const y = padT + (k / 4) * plotH;
@@ -116,7 +116,7 @@ export class MultiObjectiveVisualizer {
             ctx.stroke();
 
             const val = lerp(yMax, yMin, k / 4);
-            ctx.fillStyle = '#94a3b8';
+            ctx.fillStyle = '#4a5748';
             ctx.font = '10px monospace';
             ctx.textAlign = 'right';
             ctx.fillText(val.toFixed(3), padL - 6, y + 3);
@@ -129,7 +129,7 @@ export class MultiObjectiveVisualizer {
             ctx.lineTo(x, padT + plotH);
             ctx.stroke();
 
-            ctx.fillStyle = s === 65 ? '#34d399' : '#94a3b8';
+            ctx.fillStyle = s === 65 ? '#059669' : '#4a5748';
             ctx.font = '10px monospace';
             ctx.textAlign = 'center';
             ctx.fillText(`${s}席`, x, padT + plotH + 16);
@@ -138,7 +138,7 @@ export class MultiObjectiveVisualizer {
         // 劣解 (Rank > 0)
         for (const ind of validPop) {
             if (ind.rank === 0) continue;
-            ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+            ctx.fillStyle = 'rgba(107, 122, 104, 0.4)';
             ctx.beginPath();
             ctx.arc(toX(ind.effectiveSeats), toY(ind.cd), 3, 0, Math.PI * 2);
             ctx.fill();
@@ -147,7 +147,7 @@ export class MultiObjectiveVisualizer {
         // パレートフロント線
         const sortedFront = [...(paretoFront || [])].filter((p) => Number.isFinite(p.cd)).sort((a, b) => a.effectiveSeats - b.effectiveSeats);
         if (sortedFront.length > 1) {
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+            ctx.strokeStyle = 'rgba(2, 132, 199, 0.85)';
             ctx.lineWidth = 2;
             ctx.beginPath();
             sortedFront.forEach((ind, idx) => {
@@ -165,13 +165,13 @@ export class MultiObjectiveVisualizer {
             const py = toY(ind.cd);
             this.plottedParetoPoints.push({ x: px, y: py, ind });
 
-            ctx.fillStyle = '#38bdf8';
+            ctx.fillStyle = '#0284c7';
             ctx.beginPath();
             ctx.arc(px, py, 5, 0, Math.PI * 2);
             ctx.fill();
 
             if (selectedInd && selectedInd.id === ind.id) {
-                ctx.strokeStyle = '#ffffff';
+                ctx.strokeStyle = '#1a2118';
                 ctx.lineWidth = 2.2;
                 ctx.beginPath();
                 ctx.arc(px, py, 8.5, 0, Math.PI * 2);
@@ -183,7 +183,7 @@ export class MultiObjectiveVisualizer {
         if (baselineInd && Number.isFinite(baselineInd.cd)) {
             const bx = toX(baselineInd.effectiveSeats);
             const by = toY(baselineInd.cd);
-            ctx.fillStyle = '#fbbf24';
+            ctx.fillStyle = '#d97706';
             ctx.beginPath();
             ctx.moveTo(bx, by - 7);
             ctx.lineTo(bx + 7, by);
@@ -191,23 +191,23 @@ export class MultiObjectiveVisualizer {
             ctx.lineTo(bx - 7, by);
             ctx.closePath();
             ctx.fill();
-            ctx.strokeStyle = '#0b1120';
+            ctx.strokeStyle = '#fffdf6';
             ctx.lineWidth = 1.2;
             ctx.stroke();
         }
 
         // 軸タイトル & 凡例
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#4a5748';
         ctx.font = '11px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText('先頭車 客室確保座席数 [席] (右ほど高定員・高快適性)', padL + plotW / 2, H - 4);
 
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = '#0284c7';
         ctx.fillText('● パレート最適解 (クリックで形状表示)', padL + 6, padT - 10);
-        ctx.fillStyle = '#fbbf24';
+        ctx.fillStyle = '#d97706';
         ctx.fillText('◆ N700基準 (65席)', padL + 235, padT - 10);
-        ctx.fillStyle = '#34d399';
+        ctx.fillStyle = '#059669';
         ctx.textAlign = 'right';
         ctx.fillText('↘ 右下方向が理想 (低抗力 × 高座席数)', padL + plotW, padT - 10);
     }

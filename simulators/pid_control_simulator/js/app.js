@@ -492,13 +492,13 @@
 
       if (this.pid.isSaturated) {
         this.metricStatus.textContent = '⚠️ 出力飽和中';
-        this.metricStatus.style.color = '#ef4444';
+        this.metricStatus.style.color = '#dc2626';
       } else if (m.isSettled) {
         this.metricStatus.textContent = '🟢 安定整定';
-        this.metricStatus.style.color = '#4ade80';
+        this.metricStatus.style.color = '#059669';
       } else {
         this.metricStatus.textContent = '🔵 過渡応答中';
-        this.metricStatus.style.color = '#38bdf8';
+        this.metricStatus.style.color = '#0284c7';
       }
     }
   }

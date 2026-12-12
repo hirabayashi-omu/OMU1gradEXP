@@ -47,12 +47,12 @@
       <div id="group-manual-af" class="input-group" style="opacity: 0.4;">
         <div class="param-row">
           <span>🎯 手動目標空燃比 (A/F):</span>
-          <span id="val-af" class="param-val-num" style="color: #38bdf8;">14.70</span>
+          <span id="val-af" class="param-val-num" style="color: #0284c7;">14.70</span>
         </div>
-        <input type="range" id="slider-af" min="11.0" max="18.0" step="0.05" value="14.70" disabled style="accent-color: #38bdf8;">
-        <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #94a3b8;">
+        <input type="range" id="slider-af" min="11.0" max="18.0" step="0.05" value="14.70" disabled style="accent-color: #0284c7;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #4a5748;">
           <span>11.0 (過濃リッチ)</span>
-          <span style="color: #10b981; font-weight: bold;">14.7 (理論)</span>
+          <span style="color: #059669; font-weight: bold;">14.7 (理論)</span>
           <span>18.0 (希薄リーン)</span>
         </div>
       </div>
@@ -62,15 +62,15 @@
         <span class="panel-section-title">⚙️ エンジン運転状態</span>
         <div class="param-row" style="margin-top: 4px;">
           <span>回転数 (Engine RPM):</span>
-          <span id="val-rpm" class="param-val-num" style="color: #f59e0b;">2000 RPM</span>
+          <span id="val-rpm" class="param-val-num" style="color: #d97706;">2000 RPM</span>
         </div>
-        <input type="range" id="slider-rpm" min="800" max="6000" step="100" value="2000" style="accent-color: #f59e0b;">
+        <input type="range" id="slider-rpm" min="800" max="6000" step="100" value="2000" style="accent-color: #d97706;">
 
         <div class="param-row" style="margin-top: 4px;">
           <span>スロットル開度 (負荷):</span>
-          <span id="val-throttle" class="param-val-num" style="color: #f59e0b;">30 %</span>
+          <span id="val-throttle" class="param-val-num" style="color: #d97706;">30 %</span>
         </div>
-        <input type="range" id="slider-throttle" min="10" max="100" step="5" value="30" style="accent-color: #f59e0b;">
+        <input type="range" id="slider-throttle" min="10" max="100" step="5" value="30" style="accent-color: #d97706;">
       </div>
 
       <!-- 4. 排気・環境条件 (EGR & 触媒温度) -->
@@ -78,16 +78,16 @@
         <span class="panel-section-title">♻️ 排気再循環 ＆ 触媒温度</span>
         <div class="param-row" style="margin-top: 4px;">
           <span>EGR率 (NOx低減):</span>
-          <span id="val-egr" class="param-val-num" style="color: #10b981;">0 %</span>
+          <span id="val-egr" class="param-val-num" style="color: #059669;">0 %</span>
         </div>
-        <input type="range" id="slider-egr" min="0" max="25" step="1" value="0" style="accent-color: #10b981;">
+        <input type="range" id="slider-egr" min="0" max="25" step="1" value="0" style="accent-color: #059669;">
 
         <div class="param-row" style="margin-top: 4px;">
           <span>触媒床温度 (活性度):</span>
-          <span id="val-cat-temp" class="param-val-num" style="color: #ef4444;">40 ℃ (冷間始動)</span>
+          <span id="val-cat-temp" class="param-val-num" style="color: #dc2626;">40 ℃ (冷間始動)</span>
         </div>
-        <input type="range" id="slider-cat-temp" min="20" max="750" step="10" value="40" style="accent-color: #ef4444;">
-        <div style="font-size: 0.68rem; color: #94a3b8; margin-top: 2px;">
+        <input type="range" id="slider-cat-temp" min="20" max="750" step="10" value="40" style="accent-color: #dc2626;">
+        <div style="font-size: 0.68rem; color: #4a5748; margin-top: 2px;">
           ※ 起動時は冷間始動(40℃)。運転により自然暖機（300℃突破で活性化）
         </div>
       </div>
@@ -112,34 +112,34 @@
         <!-- 1. 実測A/F -->
         <div class="diag-card">
           <div class="diag-header">シリンダー供給 空燃比 (A/F)</div>
-          <div id="diag-af-val" class="diag-val" style="color: #10b981;">14.70</div>
+          <div id="diag-af-val" class="diag-val" style="color: #059669;">14.70</div>
           <div id="diag-lambda-val" class="diag-sub">λ = 1.000 (ストイキ)</div>
         </div>
 
         <!-- 2. O2センサ起電力 -->
         <div class="diag-card">
           <div class="diag-header">ジルコニア O₂センサ 起電力</div>
-          <div id="diag-o2-val" class="diag-val" style="color: #38bdf8;">0.50 V</div>
+          <div id="diag-o2-val" class="diag-val" style="color: #0284c7;">0.50 V</div>
           <div id="diag-o2-status" class="diag-sub">ストイキオメトリ (目標)</div>
         </div>
 
         <!-- 3. 三元触媒 総合浄化率 -->
         <div class="diag-card">
           <div class="diag-header">三元触媒 総合浄化率 (η_avg)</div>
-          <div id="diag-purif-avg" class="diag-val" style="color: #10b981;">98.2%</div>
+          <div id="diag-purif-avg" class="diag-val" style="color: #059669;">98.2%</div>
           <div class="diag-sub">
-            <span id="diag-nox-purif" style="color: #c084fc;">NOx: 98.2%</span> |
-            <span id="diag-co-purif" style="color: #f59e0b;">CO: 98.5%</span> |
-            <span id="diag-hc-purif" style="color: #f43f5e;">HC: 97.8%</span>
+            <span id="diag-nox-purif" style="color: #7c3aed;">NOx: 98.2%</span> |
+            <span id="diag-co-purif" style="color: #d97706;">CO: 98.5%</span> |
+            <span id="diag-hc-purif" style="color: #e11d48;">HC: 97.8%</span>
           </div>
         </div>
 
         <!-- 4. 排出ガス濃度 (触媒後) -->
         <div class="diag-card">
           <div class="diag-header">マフラー出口 排ガス濃度</div>
-          <div id="diag-nox-out" class="diag-sub" style="color: #c084fc; font-weight: bold; font-size: 0.78rem;">NOx: 21.6 ppm</div>
-          <div id="diag-co-out" class="diag-sub" style="color: #f59e0b; font-weight: bold; font-size: 0.78rem;">CO: 0.007 %</div>
-          <div id="diag-hc-out" class="diag-sub" style="color: #f43f5e; font-weight: bold; font-size: 0.78rem;">HC: 5.5 ppm</div>
+          <div id="diag-nox-out" class="diag-sub" style="color: #7c3aed; font-weight: bold; font-size: 0.78rem;">NOx: 21.6 ppm</div>
+          <div id="diag-co-out" class="diag-sub" style="color: #d97706; font-weight: bold; font-size: 0.78rem;">CO: 0.007 %</div>
+          <div id="diag-hc-out" class="diag-sub" style="color: #e11d48; font-weight: bold; font-size: 0.78rem;">HC: 5.5 ppm</div>
         </div>
       </div>
     </section>

@@ -53,10 +53,10 @@
       <div class="input-group">
         <div class="param-row">
           <span>レバー比 (RL = LA / LB):</span>
-          <span id="valLeverRatio" class="param-val-num" style="color: #ffd700;">0.50</span>
+          <span id="valLeverRatio" class="param-val-num" style="color: #b45309;">0.50</span>
         </div>
         <div class="param-slider-wrapper">
-          <input type="range" id="inputLeverRatio" min="0.30" max="1.00" value="0.50" step="0.05" style="flex:1; accent-color: #ffd700;">
+          <input type="range" id="inputLeverRatio" min="0.30" max="1.00" value="0.50" step="0.05" style="flex:1; accent-color: #d97706;">
         </div>
         <div class="param-note" id="leverRatioFormula">
           💡 <strong>レバー比 (RL):</strong> ホイール中心変位に対するスプリング・ダンパー伸縮量の比率。<br>
@@ -69,10 +69,10 @@
       <div class="input-group">
         <div class="param-row">
           <span>スプリング単体バネ定数 (Ks):</span>
-          <span id="valKs" class="param-val-num" style="color: #ec4899;">50.0 N/mm (50,000 N/m)</span>
+          <span id="valKs" class="param-val-num" style="color: #db2777;">50.0 N/mm (50,000 N/m)</span>
         </div>
         <div class="param-slider-wrapper">
-          <input type="range" id="inputKs" min="10000" max="100000" value="50000" step="2000" style="flex:1; accent-color: #ec4899;">
+          <input type="range" id="inputKs" min="10000" max="100000" value="50000" step="2000" style="flex:1; accent-color: #db2777;">
         </div>
       </div>
 
@@ -80,10 +80,10 @@
       <div class="input-group">
         <div class="param-row">
           <span>ショックアブソーバー減衰 (Cs):</span>
-          <span id="valCs" class="param-val-num" style="color: #38bdf8;">3,500 N・s/m</span>
+          <span id="valCs" class="param-val-num" style="color: #0284c7;">3,500 N・s/m</span>
         </div>
         <div class="param-slider-wrapper">
-          <input type="range" id="inputCs" min="500" max="8000" value="3500" step="100" style="flex:1; accent-color: #38bdf8;">
+          <input type="range" id="inputCs" min="500" max="8000" value="3500" step="100" style="flex:1; accent-color: #0284c7;">
         </div>
       </div>
 
@@ -110,23 +110,23 @@
       </div>
 
       <!-- マックスウェルモデル用パラメータ (直列選択時) -->
-      <div id="maxwellParamsArea" style="display: none; background: rgba(30, 41, 59, 0.6); padding: 10px; border-radius: 8px; border: 1px solid rgba(245, 158, 11, 0.3);">
+      <div id="maxwellParamsArea" style="display: none; background: #f9f6ee; padding: 10px; border-radius: 8px; border: 1px solid rgba(217, 119, 6, 0.35);">
         <div class="input-group">
           <div class="param-row">
             <span>ゴム弾性率 G:</span>
-            <span id="valG" class="param-val-num" style="color: #ec4899;">40,000 N/m</span>
+            <span id="valG" class="param-val-num" style="color: #db2777;">40,000 N/m</span>
           </div>
           <div class="param-slider-wrapper">
-            <input type="range" id="inputG" min="10000" max="100000" value="40000" step="2000" style="flex:1; accent-color: #ec4899;">
+            <input type="range" id="inputG" min="10000" max="100000" value="40000" step="2000" style="flex:1; accent-color: #db2777;">
           </div>
         </div>
         <div class="input-group" style="margin-top: 6px;">
           <div class="param-row">
             <span>粘性率 η:</span>
-            <span id="valEta" class="param-val-num" style="color: #38bdf8;">25,000 N・s/m</span>
+            <span id="valEta" class="param-val-num" style="color: #0284c7;">25,000 N・s/m</span>
           </div>
           <div class="param-slider-wrapper">
-            <input type="range" id="inputEta" min="5000" max="60000" value="25000" step="1000" style="flex:1; accent-color: #38bdf8;">
+            <input type="range" id="inputEta" min="5000" max="60000" value="25000" step="1000" style="flex:1; accent-color: #0284c7;">
           </div>
         </div>
       </div>
@@ -147,10 +147,10 @@
       <div class="input-group">
         <div class="param-row">
           <span>走行車速 (V):</span>
-          <span id="valSpeed" class="param-val-num" style="color: #10b981;">50 km/h</span>
+          <span id="valSpeed" class="param-val-num" style="color: #059669;">50 km/h</span>
         </div>
         <div class="param-slider-wrapper">
-          <input type="range" id="inputSpeed" min="10" max="120" value="50" step="5" style="flex:1; accent-color: #10b981;">
+          <input type="range" id="inputSpeed" min="10" max="120" value="50" step="5" style="flex:1; accent-color: #059669;">
         </div>
       </div>
 
@@ -189,25 +189,25 @@
       <div class="diagnosis-grid">
         <div class="diag-card">
           <div class="diag-header">📐 ホイール位置バネ定数 (Kw)</div>
-          <div class="diag-val" id="diag_kw" style="color: #ffd700;">12.5 N/mm</div>
+          <div class="diag-val" id="diag_kw" style="color: #b45309;">12.5 N/mm</div>
           <div class="diag-sub">Kw = Ks × (RL)² (有効バネレート)</div>
         </div>
 
         <div class="diag-card">
           <div class="diag-header">🎯 車体固有周波数 (fn1)</div>
-          <div class="diag-val" id="diag_fn1" style="color: #ec4899;">1.25 Hz</div>
+          <div class="diag-val" id="diag_fn1" style="color: #db2777;">1.25 Hz</div>
           <div class="diag-sub">fn1 = (1/2π)√(Kw/ms)</div>
         </div>
 
         <div class="diag-card">
           <div class="diag-header">⚡ 減衰比 (ζ) / 緩和時間 (τ)</div>
-          <div class="diag-val" id="diag_zeta" style="color: #38bdf8;">0.35 (不足減衰)</div>
+          <div class="diag-val" id="diag_zeta" style="color: #0284c7;">0.35 (不足減衰)</div>
           <div class="diag-sub" id="diag_tau">緩和時間 τ = η/G: -- s</div>
         </div>
 
         <div class="diag-card">
           <div class="diag-header">🛋️ ISO 2631 乗り心地評価</div>
-          <div class="diag-val" id="diag_comfort" style="color: #10b981;">95 点 (極めて快適)</div>
+          <div class="diag-val" id="diag_comfort" style="color: #059669;">95 点 (極めて快適)</div>
           <div class="diag-sub" id="diag_rms">上下加速度 RMS: 0.42 m/s²</div>
         </div>
       </div>

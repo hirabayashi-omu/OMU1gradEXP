@@ -256,7 +256,7 @@ class EISPlots {
     ctx.clearRect(0, 0, width, height);
 
     // Background
-    ctx.fillStyle = '#0a101d';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
 
     const b = this.getNyquistBounds();
@@ -264,10 +264,10 @@ class EISPlots {
     const plotH = height - b.padT - b.padB;
 
     // Grid lines & Axis
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.14)';
     ctx.lineWidth = 1;
     ctx.font = '11px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#6b7a68';
 
     // X Grid (Z_real)
     const xStep = this.calcStep(b.maxX - b.minX, 6);
@@ -295,7 +295,7 @@ class EISPlots {
 
     // Zero line for Y (Z_imag = 0 real axis)
     const zeroY = this.mapVal(0, b.minY, b.maxY, height - b.padB, b.padT);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeStyle = 'rgba(26, 33, 24, 0.25)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(b.padL, zeroY);
@@ -304,7 +304,7 @@ class EISPlots {
 
     // Axis Labels
     ctx.font = '12px "Outfit", sans-serif';
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText("Z' 実部 (mΩ / Real Impedance)", width / 2 - 60, height - 12);
     
     ctx.save();
@@ -315,7 +315,7 @@ class EISPlots {
 
     // Title / Legend
     ctx.font = 'bold 13px "Outfit", sans-serif';
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.fillText('⚡ Cole-Cole (Nyquist) プロット', b.padL, 22);
 
     if (!this.spectrum || this.spectrum.length === 0) return;
@@ -346,10 +346,10 @@ class EISPlots {
         ctx.lineTo(px, py);
       }
 
-      ctx.strokeStyle = '#00f2fe';
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 3;
-      ctx.shadowColor = 'rgba(0, 242, 254, 0.4)';
-      ctx.shadowBlur = 8;
+      ctx.shadowColor = 'rgba(2, 132, 199, 0.25)';
+      ctx.shadowBlur = 6;
       ctx.stroke();
       ctx.shadowBlur = 0;
     }
@@ -371,15 +371,15 @@ class EISPlots {
 
       ctx.beginPath();
       ctx.arc(px, py, isKey ? 5 : 3, 0, Math.PI * 2);
-      ctx.fillStyle = isKey ? '#f59e0b' : '#38bdf8';
+      ctx.fillStyle = isKey ? '#d97706' : '#0284c7';
       ctx.fill();
-      ctx.strokeStyle = '#0f172a';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
       if (isKey) {
         ctx.font = 'bold 10px "JetBrains Mono", Consolas, monospace';
-        ctx.fillStyle = '#fbbf24';
+        ctx.fillStyle = '#b45309';
         const label = pt.f >= 1000 ? `${(pt.f / 1000).toFixed(0)}k` : `${pt.f.toFixed(pt.f < 1 ? 1 : 0)}Hz`;
         ctx.fillText(label, px + 6, py - 6);
       }
@@ -396,7 +396,7 @@ class EISPlots {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = '#059669';
       ctx.font = 'bold 10px "JetBrains Mono", Consolas, monospace';
       ctx.fillText(`R_Ω ≈ ${this.analysis.rOhmEst.toFixed(1)}mΩ`, rOhmX - 25, zeroY - 12);
     }
@@ -417,7 +417,7 @@ class EISPlots {
         ctx.stroke();
 
         ctx.font = 'bold 10px "JetBrains Mono", Consolas, monospace';
-        ctx.fillStyle = '#f472b6';
+        ctx.fillStyle = '#db2777';
         ctx.fillText(`頂点 f_max=${apexPt.f.toFixed(1)}Hz`, ax - 30, ay - 10);
       }
     }
@@ -565,18 +565,18 @@ class EISPlots {
     ctx.save();
     const legendX = b.padL + 10;
     const legendY = b.padT + 8;
-    ctx.fillStyle = 'rgba(11, 19, 38, 0.88)';
-    ctx.strokeStyle = '#334155';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.35)';
     ctx.lineWidth = 1;
     ctx.fillRect(legendX, legendY, 210, 48);
     ctx.strokeRect(legendX, legendY, 210, 48);
 
     ctx.font = 'bold 10px "Outfit", sans-serif';
-    ctx.fillStyle = '#f43f5e';
+    ctx.fillStyle = '#dc2626';
     ctx.fillText('🔴 もとの基準円弧 (正常運転時)', legendX + 10, legendY + 18);
 
     ctx.font = 'bold 10px "Outfit", sans-serif';
-    ctx.fillStyle = '#00f2fe';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText('⚡ 現在の測定曲線 (状態変化後)', legendX + 10, legendY + 36);
     ctx.restore();
   }
@@ -780,7 +780,7 @@ class EISPlots {
       const textW = this.measureFormattedText(ctx, label, font, 0.78);
       
       const badgeY = labelPos === 'top' ? midY - 14 : midY + 12;
-      ctx.fillStyle = 'rgba(8, 14, 28, 0.9)';
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
       ctx.fillRect(midX - textW / 2 - 4, badgeY - 10, textW + 8, 16);
       ctx.strokeStyle = color;
       ctx.lineWidth = 1;
@@ -859,7 +859,7 @@ class EISPlots {
       // 3. Label Badge if requested
       if (label) {
         ctx.save();
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+        ctx.fillStyle = 'rgba(255, 253, 246, 0.95)';
         ctx.strokeStyle = strokeColor;
         ctx.lineWidth = 1.5;
         const badgeW = Math.min(width - b.padL - b.padR, 440);
@@ -902,7 +902,7 @@ class EISPlots {
       const font = 'bold 9.5px "JetBrains Mono", Consolas, monospace';
       const tw = this.measureFormattedText(ctx, labelText, font, 0.78);
       const midX = (x1 + x2) / 2;
-      ctx.fillStyle = 'rgba(8, 14, 28, 0.85)';
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
       ctx.fillRect(midX - tw / 2 - 3, y - 7, tw + 6, 14);
       ctx.fillStyle = color;
       this.drawFormattedText(ctx, labelText, midX - tw / 2, y + 3, font, 0.78, 2.0);
@@ -1052,35 +1052,35 @@ class EISPlots {
       const legendX = width - b.padR - 225;
       const legendY = b.padT + 10;
       const legendH = theo.isAnodeWarburgActive ? 98 : 84;
-      ctx.fillStyle = 'rgba(11, 19, 38, 0.90)';
-      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
+      ctx.strokeStyle = '#5a9f4d';
       ctx.lineWidth = 1;
       ctx.fillRect(legendX, legendY, 215, legendH);
       ctx.strokeRect(legendX, legendY, 215, legendH);
 
       ctx.font = 'bold 10.5px "Outfit", sans-serif';
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#2d6e30';
       ctx.fillText('⚡ 電気素子ごとの要素円分解', legendX + 10, legendY + 16);
 
       const legFont = '9.5px "JetBrains Mono", monospace';
       let lY = legendY + 32;
       if (theo.baseOffset > 0) {
-        ctx.fillStyle = '#10b981';
+        ctx.fillStyle = '#059669';
         this.drawFormattedText(ctx, `-- 膜オーム抵抗 (R_{Ω}=${theo.baseOffset.toFixed(1)}mΩ)`, legendX + 10, lY, legFont, 0.78, 2.0);
         lY += 14;
       }
       if (theo.isAnodeActive) {
-        ctx.fillStyle = '#f59e0b';
+        ctx.fillStyle = '#b45309';
         const aTxt = theo.isAnodeWarburgActive ? `-- ①アノード(R_{ct,a}=${theo.rCtAnodePure.toFixed(1)}+W_{a}=${theo.rWarburgAnode.toFixed(0)}mΩ)` : `-- ①アノード半円 (R_{ct,a}=${theo.rCtAnode.toFixed(1)}mΩ)`;
         this.drawFormattedText(ctx, aTxt, legendX + 10, lY, legFont, 0.78, 2.0);
         lY += 14;
       }
       if (theo.isCathodeActive) {
-        ctx.fillStyle = '#00f2fe';
+        ctx.fillStyle = '#0284c7';
         ctx.fillText(`-- ②カソード主楕円弧 (R_ctc=${theo.rCtCathode.toFixed(0)}mΩ)`, legendX + 10, legendY + 60);
       }
       if (theo.isWarburgActive) {
-        ctx.fillStyle = '#c084fc';
+        ctx.fillStyle = '#7c3aed';
         ctx.fillText(`-- ③Warburg拡散 (R_W=${theo.rWarburg.toFixed(0)}mΩ)`, legendX + 10, legendY + 74);
       }
       ctx.restore();
@@ -1161,16 +1161,16 @@ class EISPlots {
     ctx.clearRect(0, 0, width, height);
 
     // Background
-    ctx.fillStyle = '#0a101d';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, width, height);
 
     const b = this.getBodeBounds();
 
     // Grid lines & Frequency Axis (log10 f)
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.14)';
     ctx.lineWidth = 1;
     ctx.font = '11px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#64748b';
+    ctx.fillStyle = '#6b7a68';
 
     for (let logF = b.minLogF; logF <= b.maxLogF; logF++) {
       const px = this.mapVal(logF, b.minLogF, b.maxLogF, b.padL, width - b.padR);
@@ -1192,31 +1192,31 @@ class EISPlots {
       ctx.moveTo(b.padL, py);
       ctx.lineTo(width - b.padR, py);
       ctx.stroke();
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.fillText(m.toFixed(0), b.padL - 32, py + 4);
     }
 
     // Right Y Axis: Phase θ (deg)
     for (let deg = -90; deg <= 30; deg += 30) {
       const py = this.mapVal(deg, b.minPhase, b.maxPhase, height - b.padB, b.padT);
-      ctx.fillStyle = '#a855f7';
+      ctx.fillStyle = '#7c3aed';
       ctx.fillText(deg + '°', width - b.padR + 8, py + 4);
     }
 
     // Axis Titles
     ctx.font = '12px "Outfit", sans-serif';
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#4a5748';
     ctx.fillText('周波数 Frequency (Hz, Log scale)', width / 2 - 70, height - 12);
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#0284c7';
     ctx.fillText('|Z| 振幅 (mΩ)', 15, 22);
 
-    ctx.fillStyle = '#a855f7';
+    ctx.fillStyle = '#7c3aed';
     ctx.fillText('θ 位相角 (°)', width - 80, 22);
 
     // Title / Legend
     ctx.font = 'bold 13px "Outfit", sans-serif';
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.fillText('📈 Bode プロット (|Z| & Phase vs Frequency)', b.padL + 80, 22);
 
     if (!this.spectrum || this.spectrum.length === 0) return;
@@ -1350,14 +1350,14 @@ class EISPlots {
     ctx.stroke();
 
     // Element highlight banner at top
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#fffdf6';
     ctx.fillRect(b.padL + 200, 8, 300, 22);
     ctx.strokeStyle = color.replace('0.25', '1.0');
     ctx.lineWidth = 1;
     ctx.strokeRect(b.padL + 200, 8, 300, 22);
 
     ctx.font = 'bold 11px "Outfit", sans-serif';
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     ctx.fillText('🔍 ' + label, b.padL + 206, 23);
 
     ctx.restore();
@@ -1385,8 +1385,8 @@ class EISPlots {
     if (boxY < 10) boxY = 10;
     if (boxY + boxH > height - 10) boxY = height - boxH - 10;
 
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.strokeStyle = '#38bdf8';
+    ctx.fillStyle = 'rgba(255, 253, 246, 0.96)';
+    ctx.strokeStyle = '#5a9f4d';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     if (ctx.roundRect) {
@@ -1397,7 +1397,7 @@ class EISPlots {
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     lines.forEach((line, idx) => {
       ctx.fillText(line, boxX + pad, boxY + pad + (idx + 1) * lineHeight - 3);
     });

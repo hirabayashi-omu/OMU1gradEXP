@@ -1,14 +1,14 @@
 :root {
-    --bg: #070b14;
-    --panel: #0f172a;
-    --panel-border: #1e293b;
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --cyan: #38bdf8;
-    --amber: #fbbf24;
-    --green: #34d399;
-    --red: #f87171;
-    --accent: #0ea5e9;
+    --bg: #f4f8f1;
+    --panel: #fffdf6;
+    --panel-border: rgba(90, 159, 77, 0.22);
+    --text: #1a2118;
+    --muted: #4a5748;
+    --cyan: #0284c7;
+    --amber: #d97706;
+    --green: #059669;
+    --red: #dc2626;
+    --accent: #5a9f4d;
 }
 
 * {
@@ -30,7 +30,7 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 12px 20px;
-    background: #0b1120;
+    background: rgba(255, 253, 246, 0.94);
     border-bottom: 1px solid var(--panel-border);
     gap: 16px;
     flex-wrap: wrap;
@@ -43,7 +43,7 @@ body {
 }
 
 .brand-badge {
-    background: linear-gradient(135deg, #0284c7, #2563eb);
+    background: linear-gradient(135deg, #5a9f4d, #3a833d);
     color: #fff;
     font-weight: 700;
     padding: 6px 10px;
@@ -69,13 +69,14 @@ body {
 }
 
 .badge {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #e8f5e4;
+    border: 1px solid rgba(90, 159, 77, 0.35);
     padding: 4px 10px;
     border-radius: 999px;
     font-family: monospace;
     font-size: 12px;
-    color: var(--cyan);
+    color: #3a833d;
+    font-weight: 600;
 }
 
 .workspace {
@@ -110,7 +111,7 @@ body {
 .panel h2 {
     font-size: 13px;
     font-weight: 600;
-    color: #cbd5e1;
+    color: #1a2118;
     margin-bottom: 10px;
     border-left: 3px solid var(--accent);
     padding-left: 8px;
@@ -130,8 +131,8 @@ body {
 }
 
 .file-btn {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #eef4ea;
+    border: 1px solid var(--panel-border);
     color: var(--text);
     padding: 5px 8px;
     border-radius: 5px;
@@ -141,7 +142,7 @@ body {
 }
 
 .file-btn:hover {
-    background: #334155;
+    background: #e2ecdc;
 }
 
 .field {
@@ -160,8 +161,8 @@ body {
 .field input,
 .field select,
 .viz-controls select {
-    background: #0b1120;
-    border: 1px solid #334155;
+    background: #f9f6ee;
+    border: 1px solid var(--panel-border);
     color: var(--text);
     padding: 4px 8px;
     border-radius: 5px;
@@ -205,30 +206,30 @@ body {
 }
 
 .btn.primary {
-    background: linear-gradient(135deg, #0284c7, #2563eb);
+    background: #5a9f4d;
     color: #fff;
 }
 
 .btn.secondary {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #eef4ea;
+    border: 1px solid var(--panel-border);
     color: var(--text);
 }
 
 .btn.danger {
-    background: #991b1b;
+    background: #dc2626;
     color: #fff;
 }
 
 .btn.outline {
     background: transparent;
-    border: 1px solid var(--cyan);
-    color: var(--cyan);
+    border: 1px solid #5a9f4d;
+    color: #3a833d;
 }
 
 .btn.small {
-    background: #1e293b;
-    border: 1px solid #334155;
+    background: #eef4ea;
+    border: 1px solid var(--panel-border);
     color: var(--muted);
     padding: 5px 10px;
     flex: 1;
@@ -275,7 +276,7 @@ body {
 .kpi-sub {
     font-size: 12px;
     font-family: monospace;
-    color: #cbd5e1;
+    color: var(--muted);
     margin-top: 6px;
 }
 
@@ -288,7 +289,7 @@ body {
 .progress-track {
     flex: 1;
     height: 8px;
-    background: #1e293b;
+    background: #d8e4d3;
     border-radius: 999px;
     overflow: hidden;
 }
@@ -296,7 +297,7 @@ body {
 .progress-fill {
     height: 100%;
     width: 0%;
-    background: linear-gradient(90deg, #0ea5e9, #34d399);
+    background: linear-gradient(90deg, #5a9f4d, #059669);
     transition: width 0.15s;
 }
 
@@ -331,7 +332,7 @@ canvas {
     width: 100%;
     height: auto;
     border-radius: 6px;
-    border: 1px solid #1e293b;
+    border: 1px solid var(--panel-border);
     display: block;
 }
 
@@ -355,7 +356,7 @@ canvas {
 .gene-table th,
 .gene-table td {
     padding: 5px 8px;
-    border-bottom: 1px solid #1e293b;
+    border-bottom: 1px solid rgba(90, 159, 77, 0.16);
     text-align: left;
 }
 
@@ -378,15 +379,15 @@ canvas {
 .gene-table td.pos { color: var(--amber); }
 
 .log-area {
-    background: #070b14;
-    border: 1px solid #1e293b;
+    background: #f9f6ee;
+    border: 1px solid var(--panel-border);
     border-radius: 6px;
     padding: 8px 10px;
     height: 110px;
     overflow-y: auto;
     font-family: Consolas, monospace;
     font-size: 11px;
-    color: #94a3b8;
+    color: #4a5748;
     white-space: pre-wrap;
 }
 

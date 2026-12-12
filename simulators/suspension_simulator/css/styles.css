@@ -1,21 +1,21 @@
-/* Suspension & Vibration Dynamics Simulator - Modern Dark Theme */
+/* Suspension & Vibration Dynamics Simulator - Yard Dental Light Theme */
 
 :root {
-  --bg-primary: #080c14;
-  --bg-panel: rgba(15, 23, 42, 0.92);
-  --bg-card: rgba(30, 41, 59, 0.85);
-  --border-subtle: rgba(56, 189, 248, 0.25);
-  --border-active: #38bdf8;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-accent: #38bdf8;
+  --bg-primary: #f4f8f1;
+  --bg-panel: #fffdf6;
+  --bg-card: #f9f6ee;
+  --border-subtle: rgba(90, 159, 77, 0.22);
+  --border-active: #5a9f4d;
+  --text-main: #1a2118;
+  --text-muted: #4a5748;
+  --text-accent: #3a833d;
   
-  --color-pink: #ec4899;
-  --color-green: #10b981;
-  --color-orange: #f97316;
-  --color-purple: #a855f7;
-  --color-blue: #0ea5e9;
-  --color-amber: #f59e0b;
+  --color-pink: #db2777;
+  --color-green: #059669;
+  --color-orange: #ea580c;
+  --color-purple: #7c3aed;
+  --color-blue: #0284c7;
+  --color-amber: #d97706;
 }
 
 * {
@@ -44,15 +44,13 @@ body {
   border-radius: 14px;
   margin-bottom: 16px;
   backdrop-filter: blur(12px);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px rgba(40, 45, 39, 0.06);
 }
 
 .header-title-area h1 {
   font-size: 1.35rem;
   font-weight: 800;
-  background: linear-gradient(135deg, #ffffff 0%, #38bdf8 45%, #f59e0b 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-main);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -68,9 +66,9 @@ body {
 }
 
 .badge-tag {
-  background: rgba(56, 189, 248, 0.2);
-  border: 1px solid #38bdf8;
-  color: #38bdf8;
+  background: #e8f5e4;
+  border: 1px solid rgba(90, 159, 77, 0.35);
+  color: #3a833d;
   font-size: 0.72rem;
   font-weight: 700;
   padding: 2px 8px;
@@ -95,14 +93,14 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 16px rgba(40, 45, 39, 0.06);
 }
 
 .panel-section-title {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--text-accent);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--border-subtle);
   padding-bottom: 6px;
 }
 
@@ -119,7 +117,7 @@ body {
 }
 
 select {
-  background: rgba(15, 23, 42, 0.95);
+  background: #f9f6ee;
   border: 1px solid var(--border-subtle);
   color: var(--text-main);
   padding: 8px 12px;
@@ -131,7 +129,7 @@ select {
 
 select:focus {
   border-color: var(--border-active);
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+  box-shadow: 0 0 0 2px rgba(90, 159, 77, 0.18);
 }
 
 /* モデル切替ラジオカード (フォークト vs マックスウェル) */
@@ -143,8 +141,8 @@ select:focus {
 
 .radio-card {
   position: relative;
-  background: rgba(15, 23, 42, 0.7);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #f9f6ee;
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 8px 10px;
   cursor: pointer;
@@ -155,21 +153,21 @@ select:focus {
 }
 
 .radio-card:hover {
-  background: rgba(30, 41, 59, 0.8);
+  background: #eef4ea;
 }
 
 .radio-card input[type="radio"] {
   margin-top: 3px;
-  accent-color: #38bdf8;
+  accent-color: #5a9f4d;
 }
 
 .radio-card input[type="radio"]:checked + .radio-card-content strong {
-  color: #38bdf8;
+  color: #3a833d;
 }
 
 .radio-card:has(input[type="radio"]:checked) {
-  border-color: #38bdf8;
-  background: rgba(14, 165, 233, 0.15);
+  border-color: #5a9f4d;
+  background: #e8f5e4;
 }
 
 .radio-card-content {
@@ -180,7 +178,7 @@ select:focus {
 
 .radio-card-content strong {
   font-size: 0.78rem;
-  color: #f1f5f9;
+  color: var(--text-main);
 }
 
 .radio-card-content span {
@@ -211,8 +209,8 @@ select:focus {
 
 /* 科学解説カード */
 .science-fact-card {
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  background: #f9f6ee;
+  border: 1px solid var(--border-subtle);
   border-radius: 8px;
   padding: 10px 12px;
   display: flex;
@@ -223,7 +221,7 @@ select:focus {
 .science-badge {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #38bdf8;
+  color: #3a833d;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -231,7 +229,7 @@ select:focus {
 
 .science-text {
   font-size: 0.75rem;
-  color: #cbd5e1;
+  color: var(--text-muted);
   line-height: 1.45;
 }
 
@@ -250,7 +248,7 @@ select:focus {
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   padding: 10px 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 16px rgba(40, 45, 39, 0.06);
 }
 
 .btn-group {
@@ -273,24 +271,24 @@ select:focus {
 }
 
 .btn-make {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: #5a9f4d;
   color: #ffffff;
-  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.4);
+  box-shadow: 0 2px 8px rgba(90, 159, 77, 0.28);
 }
 
 .btn-make:hover {
-  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  background: #4a8b3f;
   transform: translateY(-1px);
 }
 
 .btn-secondary {
-  background: rgba(51, 65, 85, 0.8);
+  background: #eef4ea;
   color: var(--text-main);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--border-subtle);
 }
 
 .btn-secondary:hover {
-  background: rgba(71, 85, 105, 0.9);
+  background: #e2ecdc;
 }
 
 .speed-control-group {
@@ -306,7 +304,7 @@ select:focus {
 
 .speed-opt {
   font-size: 0.76rem;
-  color: #cbd5e1;
+  color: var(--text-main);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -319,7 +317,7 @@ select:focus {
   border-radius: 14px;
   padding: 8px;
   overflow: hidden;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 6px 20px rgba(40, 45, 39, 0.08);
 }
 
 #suspensionCanvas {

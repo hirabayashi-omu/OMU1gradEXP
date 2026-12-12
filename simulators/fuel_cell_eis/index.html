@@ -164,10 +164,10 @@
           <input type="range" id="param-c-dl-a" class="range-slider" min="500" max="8000" step="100" value="2500">
 
           <!-- Anode Warburg (Mass Transport) -->
-          <div class="control-header" style="margin-top: 12px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.08);">
+          <div class="control-header" style="margin-top: 12px; padding-top: 8px; border-top: 1px dashed rgba(90, 159, 77, 0.25);">
             <label class="checkbox-label">
               <input type="checkbox" id="param-enable-warburg-anode">
-              <span class="control-title" style="color: #fbbf24;">アノード水素物質移動 (<i>Z</i><sub>W,a</sub>)</span>
+              <span class="control-title" style="color: #b45309;">アノード水素物質移動 (<i>Z</i><sub>W,a</sub>)</span>
             </label>
             <span id="val-r-w-a" class="control-val">0.0 mΩ</span>
           </div>
@@ -296,7 +296,7 @@
             <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
               <div class="card-title">📊 Cole-Cole プロット (ナイキスト線図: -<i>Z</i>'' vs <i>Z</i>')</div>
               <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                <label class="checkbox-label" style="font-size: 11.5px; color: #f43f5e; font-weight: 600; cursor: pointer;" title="正常時などのもとの基準円弧（赤色破線）を重ねて比較表示">
+                <label class="checkbox-label" style="font-size: 11.5px; color: #dc2626; font-weight: 600; cursor: pointer;" title="正常時などのもとの基準円弧（赤色破線）を重ねて比較表示">
                   <input type="checkbox" id="toggle-baseline-overlay" checked>
                   <span>🔴 もとの基準円弧</span>
                 </label>
@@ -484,29 +484,29 @@
         <!-- Tab 3: Failure Modes -->
         <div id="tab-failure-modes" class="guide-panel-content">
           <div class="guide-grid">
-            <div class="guide-item-card" style="border-left: 4px solid #38bdf8;">
-              <h4 style="color: #38bdf8;">💧 フラッディング (Flooding)</h4>
+            <div class="guide-item-card" style="border-left: 4px solid #0284c7;">
+              <h4 style="color: #0284c7;">💧 フラッディング (Flooding)</h4>
               <p><strong>特徴:</strong> 低周波領域（&lt; 1 Hz）の Warburg 円弧が巨大化。</p>
               <p><strong>原因:</strong> カソードで生成した凝縮水がガス拡散層(GDL)の細孔を塞ぎ、酸素の供給拡散が律速。</p>
               <p><strong>対策:</strong> ガス流量増加、ガス流速向上、セル温度上昇による排水促進。</p>
             </div>
 
-            <div class="guide-item-card" style="border-left: 4px solid #f59e0b;">
-              <h4 style="color: #f59e0b;">🏜️ 電解質膜の乾燥 (Dry-out)</h4>
+            <div class="guide-item-card" style="border-left: 4px solid #d97706;">
+              <h4 style="color: #b45309;">🏜️ 電解質膜の乾燥 (Dry-out)</h4>
               <p><strong>特徴:</strong> プロット全体が右側へ大きく水平シフト（R<sub>Ω</sub> が 30 mΩ → 100 mΩ 以上へ激増）。</p>
               <p><strong>原因:</strong> 供給ガスの加湿不足や過度な高温乾燥運転による膜の水分枯渇。</p>
               <p><strong>対策:</strong> バブラー加湿温度の上昇、相対湿度 RH 100% への調整。</p>
             </div>
 
-            <div class="guide-item-card" style="border-left: 4px solid #f43f5e;">
-              <h4 style="color: #f43f5e;">⚡ 触媒劣化 / CO被毒</h4>
+            <div class="guide-item-card" style="border-left: 4px solid #dc2626;">
+              <h4 style="color: #dc2626;">⚡ 触媒劣化 / CO被毒</h4>
               <p><strong>特徴:</strong> 中周波の主半円の直径 R<sub>ct</sub> が急激に拡大。アノード小円弧も拡大。</p>
               <p><strong>原因:</strong> 改質水素中の微量CO（&gt; 10 ppm）によるPt活性サイト占有、またはPt溶出による有効面積低下。</p>
               <p><strong>対策:</strong> 水素ガスの高純度化、エアブリード（微量酸素投入）、触媒層再生。</p>
             </div>
 
-            <div class="guide-item-card" style="border-left: 4px solid #a855f7;">
-              <h4 style="color: #a855f7;">🔌 接触不良 / セパレータ締結不足</h4>
+            <div class="guide-item-card" style="border-left: 4px solid #7c3aed;">
+              <h4 style="color: #7c3aed;">🔌 接触不良 / セパレータ締結不足</h4>
               <p><strong>特徴:</strong> R<sub>Ω</sub> が増加するが、膜乾燥時と異なり高周波インダクタンス L も変動しやすい。</p>
               <p><strong>原因:</strong> ボルト締め付けトルク不足やセパレータ表面酸化膜の成長。</p>
             </div>

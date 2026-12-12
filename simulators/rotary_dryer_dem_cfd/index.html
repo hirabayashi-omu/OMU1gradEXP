@@ -20,18 +20,30 @@
     .stat-val, .canvas-overlay-stats, .validation-table td { font-family: 'JetBrains Mono', monospace; }
     .water-gauge-container {
       margin-top: 0.6rem;
-      background: rgba(0,0,0,0.4);
+      background: #f9f6ee;
       padding: 0.6rem 0.8rem;
       border-radius: var(--radius-sm);
-      border: 1px solid rgba(255,255,255,0.06);
+      border: 1px solid rgba(90, 159, 77, 0.22);
     }
     .water-bar-wrap {
       height: 8px;
-      background: rgba(255,255,255,0.1);
+      background: #d8e4d3;
       border-radius: 4px;
       overflow: hidden;
       margin-top: 0.3rem;
       margin-bottom: 0.5rem;
+    }
+    .form-input {
+      background: #fffdf6;
+      color: #1a2118;
+      border: 1px solid rgba(90, 159, 77, 0.28);
+      border-radius: 6px;
+      padding: 0.35rem 0.55rem;
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .form-input:focus {
+      border-color: #5a9f4d;
     }
     .water-bar-free {
       height: 100%;
@@ -61,7 +73,7 @@
       </div>
       <div class="title-group">
         <h1>LaundryDryerLab</h1>
-        <div class="subtitle">ドラム型洗濯乾燥機シミュレータ (化学工学乾燥特性・自由水連成解析) <span style="display: inline-block; margin-left: 0.8rem; padding: 2px 8px; border-radius: 4px; background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-size: 0.72rem; font-weight: 600; border: 1px solid rgba(56, 189, 248, 0.3);">関連科目: 熱力学 / 伝熱工学 / 応用専門・物質プロセス</span></div>
+        <div class="subtitle">ドラム型洗濯乾燥機シミュレータ (化学工学乾燥特性・自由水連成解析) <span style="display: inline-block; margin-left: 0.8rem; padding: 2px 8px; border-radius: 4px; background: #e8f5e4; color: #3a833d; font-size: 0.72rem; font-weight: 600; border: 1px solid rgba(90, 159, 77, 0.35);">関連科目: 熱力学 / 伝熱工学 / 応用専門・物質プロセス</span></div>
       </div>
     </div>
     
@@ -123,13 +135,13 @@
             </div>
             
                         <!-- Fabric & Thickness Settings Bar (生地プリセット & 厚み・物性調整) -->
-            <div style="margin-top: 0.85rem; padding: 0.75rem 1rem; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;">
+            <div style="margin-top: 0.85rem; padding: 0.75rem 1rem; background: #f9f6ee; border: 1px solid rgba(90, 159, 77, 0.25); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between;">
               <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <span style="font-size: 0.85rem; color: #94a3b8; font-weight: 600; display: flex; align-items: center; gap: 0.35rem;">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg>
+                <span style="font-size: 0.85rem; color: #4a5748; font-weight: 600; display: flex; align-items: center; gap: 0.35rem;">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5a9f4d" stroke-width="2"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg>
                   生地プリセット:
                 </span>
-                <select id="selectFabricPreset" style="background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.85rem; cursor: pointer; outline: none;">
+                <select id="selectFabricPreset" style="background: #fffdf6; color: #1a2118; border: 1px solid rgba(90, 159, 77, 0.35); border-radius: 6px; padding: 0.3rem 0.6rem; font-size: 0.85rem; cursor: pointer; outline: none;">
                   <option value="cotton_towel" selected>🧖‍♂️ 綿バスタオル (厚手パイル 2.8mm)</option>
                   <option value="cotton_tshirt">👕 綿Tシャツ / 肌着 (薄手 1.2mm)</option>
                   <option value="polyester_sport">🎽 化繊スポーツウェア (速乾 0.9mm)</option>
@@ -140,15 +152,15 @@
               
               <div style="display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; gap: 0.4rem;">
-                  <span style="font-size: 0.8rem; color: #94a3b8;">厚み:</span>
-                  <input type="range" id="sliderThickness" min="0.8" max="5.0" step="0.1" value="2.8" style="width: 85px; accent-color: #38bdf8; cursor: pointer;">
-                  <span id="labelThicknessVal" style="font-size: 0.8rem; color: #38bdf8; font-weight: 600; min-width: 42px;">2.8mm</span>
+                  <span style="font-size: 0.8rem; color: #4a5748;">厚み:</span>
+                  <input type="range" id="sliderThickness" min="0.8" max="5.0" step="0.1" value="2.8" style="width: 85px; accent-color: #5a9f4d; cursor: pointer;">
+                  <span id="labelThicknessVal" style="font-size: 0.8rem; color: #3a833d; font-weight: 600; min-width: 42px;">2.8mm</span>
                 </div>
                 
                 <div style="display: flex; align-items: center; gap: 0.4rem;">
-                  <span style="font-size: 0.8rem; color: #94a3b8;">コシ/弾性:</span>
-                  <input type="range" id="sliderElasticity" min="0.3" max="2.0" step="0.1" value="0.85" style="width: 75px; accent-color: #38bdf8; cursor: pointer;">
-                  <span id="labelElasticityVal" style="font-size: 0.8rem; color: #38bdf8; font-weight: 600; min-width: 32px;">0.85x</span>
+                  <span style="font-size: 0.8rem; color: #4a5748;">コシ/弾性:</span>
+                  <input type="range" id="sliderElasticity" min="0.3" max="2.0" step="0.1" value="0.85" style="width: 75px; accent-color: #5a9f4d; cursor: pointer;">
+                  <span id="labelElasticityVal" style="font-size: 0.8rem; color: #3a833d; font-weight: 600; min-width: 32px;">0.85x</span>
                 </div>
               </div>
             </div>
@@ -228,8 +240,8 @@
             <!-- Free Water Gauge -->
             <div class="water-gauge-container">
               <div style="display:flex; justify-content:space-between; font-size:0.75rem;">
-                <span style="color:#38bdf8; font-weight:600;">① 自由水 (Free Water / 恒率期)</span>
-                <span id="freeWaterVal" style="color:#38bdf8; font-family:var(--font-mono); font-weight:bold;">50.0%</span>
+                <span style="color:#0284c7; font-weight:600;">① 自由水 (Free Water / 恒率期)</span>
+                <span id="freeWaterVal" style="color:#0284c7; font-family:var(--font-mono); font-weight:bold;">50.0%</span>
               </div>
               <div class="water-bar-wrap">
                 <div id="freeWaterBar" class="water-bar-free" style="width: 100%;"></div>
@@ -242,8 +254,8 @@
             <!-- Bound Water Gauge -->
             <div class="water-gauge-container" style="margin-top:0.8rem;">
               <div style="display:flex; justify-content:space-between; font-size:0.75rem;">
-                <span style="color:#a855f7; font-weight:600;">② 結合水 (Bound Water / 減率期)</span>
-                <span id="boundWaterVal" style="color:#a855f7; font-family:var(--font-mono); font-weight:bold;">25.0%</span>
+                <span style="color:#7c3aed; font-weight:600;">② 結合水 (Bound Water / 減率期)</span>
+                <span id="boundWaterVal" style="color:#7c3aed; font-family:var(--font-mono); font-weight:bold;">25.0%</span>
               </div>
               <div class="water-bar-wrap">
                 <div id="boundWaterBar" class="water-bar-bound" style="width: 100%;"></div>
@@ -339,7 +351,7 @@
             </div>
 
             <!-- Mathematical Formulation of Textiles -->
-            <div style="font-size: 0.74rem; color: var(--text-secondary); background: rgba(0,0,0,0.3); padding: 0.9rem; border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.05); font-family: var(--font-mono); line-height: 1.7;">
+            <div style="font-size: 0.74rem; color: var(--text-secondary); background: #f9f6ee; padding: 0.9rem; border-radius: var(--radius-sm); border: 1px solid rgba(90, 159, 77, 0.22); font-family: var(--font-mono); line-height: 1.7;">
               <strong style="color: var(--accent-cyan);">テキスタイル乾燥の2相熱物理法則:</strong><br>
               &bull; <strong>自由水領域 (X &gt; Xc = 0.25):</strong><br>
               &nbsp;&nbsp;dX/dt = - hm &middot; A &middot; (&rho;<sub>v,sat</sub>(T<sub>wb</sub>) - &rho;<sub>v,&infin;</sub>)<br>
@@ -360,26 +372,26 @@
       <div style="display: flex; flex-direction: column; gap: 1.25rem;">
 
       <!-- 槽内熱風温湿度リアルタイムインジケーター (上部常時表示) -->
-      <div class="glass-card" style="padding: 0.6rem 1.25rem; margin-bottom: 0.1rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(56, 189, 248, 0.3); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+      <div class="glass-card" style="padding: 0.6rem 1.25rem; margin-bottom: 0.1rem; background: #fffdf6; border: 1px solid rgba(90, 159, 77, 0.3); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
         <div style="display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;">
-          <span style="font-weight: 700; font-size: 0.84rem; color: #94a3b8; display: flex; align-items: center; gap: 0.35rem;">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path></svg>
+          <span style="font-weight: 700; font-size: 0.84rem; color: #4a5748; display: flex; align-items: center; gap: 0.35rem;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5a9f4d" stroke-width="2"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path></svg>
             槽内熱風環境:
           </span>
           <!-- 槽内乾球温度 Ta -->
-          <span class="status-badge" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.35); color: #f87171; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.80rem;">
-            槽内乾球温度 Ta: <strong id="inlineBadgeTa" style="color: #ef4444; font-size: 0.92rem; font-family: 'JetBrains Mono';">65.0</strong> °C
+          <span class="status-badge" style="background: rgba(220, 38, 38, 0.1); border: 1px solid rgba(220, 38, 38, 0.3); color: #b91c1c; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.80rem;">
+            槽内乾球温度 Ta: <strong id="inlineBadgeTa" style="color: #dc2626; font-size: 0.92rem; font-family: 'JetBrains Mono';">65.0</strong> °C
           </span>
           <!-- 槽内湿球温度 Twb -->
-          <span class="status-badge" style="background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); color: #34d399; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.80rem;">
-            槽内湿球温度 Twb: <strong id="inlineBadgeTwb" style="color: #10b981; font-size: 0.92rem; font-family: 'JetBrains Mono';">38.2</strong> °C
+          <span class="status-badge" style="background: rgba(5, 150, 105, 0.1); border: 1px solid rgba(5, 150, 105, 0.3); color: #047857; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.80rem;">
+            槽内湿球温度 Twb: <strong id="inlineBadgeTwb" style="color: #059669; font-size: 0.92rem; font-family: 'JetBrains Mono';">38.2</strong> °C
           </span>
           <!-- 相対湿度 RHa -->
-          <span class="status-badge" style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.80rem;">
+          <span class="status-badge" style="background: rgba(2, 132, 199, 0.1); border: 1px solid rgba(2, 132, 199, 0.3); color: #0369a1; font-weight: 600; padding: 0.2rem 0.55rem; border-radius: 6px; font-size: 0.80rem;">
             相対湿度: <strong id="inlineBadgeRHa" style="font-family: 'JetBrains Mono';">15.0</strong> %
           </span>
         </div>
-        <a href="#inlineDryingParamsCard" style="font-size: 0.78rem; color: #38bdf8; text-decoration: none; display: flex; align-items: center; gap: 0.25rem;">
+        <a href="#inlineDryingParamsCard" style="font-size: 0.78rem; color: #3a833d; text-decoration: none; display: flex; align-items: center; gap: 0.25rem; font-weight: 600;">
           ⚙️ 下のパラメータ設定へ ▼
         </a>
       </div>
@@ -410,10 +422,10 @@
         </div>
 
                 <!-- Interactive Drying Progress & Moisture Seeker Bar -->
-        <div class="glass-card" style="margin-bottom: 0.3rem; padding: 0.85rem 1.25rem; background: rgba(22, 27, 34, 0.85); border: 1px solid rgba(56, 189, 248, 0.35); box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);">
+        <div class="glass-card" style="margin-bottom: 0.3rem; padding: 0.85rem 1.25rem; background: #fffdf6; border: 1px solid rgba(90, 159, 77, 0.35); box-shadow: 0 4px 16px rgba(40, 45, 39, 0.06);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.6rem;">
             <div style="display: flex; align-items: center; gap: 0.6rem;">
-              <span style="font-weight: 700; font-size: 0.88rem; color: #38bdf8; display: flex; align-items: center; gap: 0.4rem;">
+              <span style="font-weight: 700; font-size: 0.88rem; color: #3a833d; display: flex; align-items: center; gap: 0.4rem;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polygon points="10 8 16 12 10 16 10 8"></polygon></svg>
                 乾燥進行 & 含水率 X リアルタイム連動シークバー
               </span>
@@ -424,7 +436,7 @@
               <button id="btnToggleAutoDrying" class="btn btn-primary btn-sm" style="padding: 0.35rem 0.75rem; font-size: 0.78rem;">
                 <span id="autoDryingPlayIcon">⏸️</span> <span id="autoDryingPlayText">自動乾燥進行中</span>
               </button>
-              <div style="display: flex; background: rgba(0,0,0,0.3); border-radius: 6px; padding: 2px; border: 1px solid rgba(255,255,255,0.1);">
+              <div style="display: flex; background: #eef4ea; border-radius: 6px; padding: 2px; border: 1px solid rgba(90, 159, 77, 0.22);">
                 <button class="btn-speed-select" data-speed="1">1x (等速)</button>
                 <button class="btn-speed-select" data-speed="10">10x</button>
                 <button class="btn-speed-select active" data-speed="30">30x (推奨)</button>
@@ -438,19 +450,19 @@
           <div style="display: flex; flex-direction: column; gap: 0.4rem;">
             <div style="display: flex; justify-content: space-between; font-size: 0.74rem; font-family: var(--font-mono); color: var(--text-muted);">
               <span>高含水率側 (未乾燥: X₀ = 0.75)</span>
-              <span style="color: #38bdf8; font-weight: 700;" id="seekerCurrentReadout">現在含水率 X = 0.750 kg/kg-dry ｜ 速度 R = 1.85 kg/(m²·h) ｜ 換算時間 t = 0.0 分</span>
+              <span style="color: #3a833d; font-weight: 700;" id="seekerCurrentReadout">現在含水率 X = 0.750 kg/kg-dry ｜ 速度 R = 1.85 kg/(m²·h) ｜ 換算時間 t = 0.0 分</span>
               <span>平衡乾燥側 (Xe = 0.035)</span>
             </div>
             
             <div style="display: flex; align-items: center; gap: 0.75rem;">
-              <span style="font-size: 0.75rem; font-weight: 600; color: #f59e0b;">X₀ (0.75)</span>
-              <input type="range" id="seekMoistureX" min="0.035" max="0.75" step="0.002" value="0.75" style="flex: 1; accent-color: #38bdf8; cursor: pointer; height: 8px;">
-              <span style="font-size: 0.75rem; font-weight: 600; color: #a855f7;">Xe (0.035)</span>
+              <span style="font-size: 0.75rem; font-weight: 600; color: #d97706;">X₀ (0.75)</span>
+              <input type="range" id="seekMoistureX" min="0.035" max="0.75" step="0.002" value="0.75" style="flex: 1; accent-color: #5a9f4d; cursor: pointer; height: 8px;">
+              <span style="font-size: 0.75rem; font-weight: 600; color: #7c3aed;">Xe (0.035)</span>
             </div>
             
             <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-muted); padding: 0 0.3rem;">
               <span>◀ スライダーを直接ドラッグして任意含水率にシーク連動可能（形式1・形式2・原理・ドラムが即座に同期）</span>
-              <span style="color: #34d399;">● 緑マーカー: 形式2 (R vs X) 上を連動移動 ｜ ● 水色/赤マーカー: 形式1 (X, Ts vs t) 上を連動移動</span>
+              <span style="color: #059669; font-weight: 600;">● 緑マーカー: 形式2 (R vs X) 上を連動移動 ｜ ● 青/赤マーカー: 形式1 (X, Ts vs t) 上を連動移動</span>
             </div>
           </div>
         </div>
@@ -530,35 +542,35 @@
           <div class="principle-dynamic-box">
             <div class="principle-title-row">
               <div style="display:flex; align-items:center; gap:0.6rem;">
-                <span style="font-size:0.85rem; font-weight:700; color:#ffffff;">【物理シミュレータ連成】熱移動・3階層水分移動抵抗状態</span>
+                <span style="font-size:0.85rem; font-weight:700; color:#1a2118;">【物理シミュレータ連成】熱移動・3階層水分移動抵抗状態</span>
                 <span id="currentPhaseBadge" class="badge-excellent" style="font-size:0.75rem;">ステージⅡ: 定率乾燥期 (伝熱律速)</span>
               </div>
-              <span id="principleUntangleBadge" style="font-size:0.72rem; color:#38bdf8; font-family:var(--font-mono); font-weight:700;">ほぐし度: 55% (Aeff: 0.66 m²)</span>
+              <span id="principleUntangleBadge" style="font-size:0.72rem; color:#3a833d; font-family:var(--font-mono); font-weight:700;">ほぐし度: 55% (Aeff: 0.66 m²)</span>
             </div>
             
             <!-- 3-Scale Hierarchical Resistance Meter Bar -->
-            <div style="margin-top: 0.75rem; background: rgba(0,0,0,0.3); padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.06);">
+            <div style="margin-top: 0.75rem; background: #fffdf6; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm); border: 1px solid rgba(90, 159, 77, 0.22);">
               <div style="display: flex; justify-content: space-between; font-size: 0.72rem; margin-bottom: 0.35rem; font-family: var(--font-mono);">
-                <span style="color: #f59e0b; font-weight: 700;" id="resClumpText">① 団子内マクロ抵抗: 35% (ほぐし・気流滞留)</span>
-                <span style="color: #38bdf8; font-weight: 700;" id="resFabricText">② 布内メソ抵抗: 40% (毛細管液流・乾き面後退)</span>
-                <span style="color: #a855f7; font-weight: 700;" id="resFiberText">③ 繊維内ミクロ抵抗: 25% (結合水脱着・分子拡散)</span>
+                <span style="color: #d97706; font-weight: 700;" id="resClumpText">① 団子内マクロ抵抗: 35% (ほぐし・気流滞留)</span>
+                <span style="color: #0284c7; font-weight: 700;" id="resFabricText">② 布内メソ抵抗: 40% (毛細管液流・乾き面後退)</span>
+                <span style="color: #7c3aed; font-weight: 700;" id="resFiberText">③ 繊維内ミクロ抵抗: 25% (結合水脱着・分子拡散)</span>
               </div>
-              <div style="display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.1);">
-                <div id="barResClump" style="width: 35%; background: #f59e0b; transition: width 0.3s ease;"></div>
-                <div id="barResFabric" style="width: 40%; background: #38bdf8; transition: width 0.3s ease;"></div>
-                <div id="barResFiber" style="width: 25%; background: #a855f7; transition: width 0.3s ease;"></div>
+              <div style="display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #d8e4d3;">
+                <div id="barResClump" style="width: 35%; background: #d97706; transition: width 0.3s ease;"></div>
+                <div id="barResFabric" style="width: 40%; background: #0284c7; transition: width 0.3s ease;"></div>
+                <div id="barResFiber" style="width: 25%; background: #7c3aed; transition: width 0.3s ease;"></div>
               </div>
             </div>
             
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top:0.6rem;">
-              <div style="background:rgba(0,0,0,0.25); padding:0.65rem 0.85rem; border-radius:var(--radius-sm); border-left:3px solid #38bdf8;">
-                <div style="font-size:0.72rem; color:var(--accent-cyan); font-weight:700; margin-bottom:0.25rem;">熱移動機構 (Heat Transfer)</div>
+              <div style="background:#fffdf6; padding:0.65rem 0.85rem; border-radius:var(--radius-sm); border: 1px solid rgba(90, 159, 77, 0.18); border-left:3px solid #0284c7;">
+                <div style="font-size:0.72rem; color:#0284c7; font-weight:700; margin-bottom:0.25rem;">熱移動機構 (Heat Transfer)</div>
                 <div id="heatPrincipleText" class="principle-desc-text">
                   熱風対流受熱 Q = hH·Aeff·(Ta - Ts) と気化潜熱フラックスが釣り合い、気化冷却により表面温度 Ts は湿球温度 Twb に維持。
                 </div>
               </div>
-              <div style="background:rgba(0,0,0,0.25); padding:0.65rem 0.85rem; border-radius:var(--radius-sm); border-left:3px solid #34d399;">
-                <div style="font-size:0.72rem; color:#34d399; font-weight:700; margin-bottom:0.25rem;">物質移動機構 (3-Scale Mass Transfer)</div>
+              <div style="background:#fffdf6; padding:0.65rem 0.85rem; border-radius:var(--radius-sm); border: 1px solid rgba(90, 159, 77, 0.18); border-left:3px solid #059669;">
+                <div style="font-size:0.72rem; color:#059669; font-weight:700; margin-bottom:0.25rem;">物質移動機構 (3-Scale Mass Transfer)</div>
                 <div id="massPrincipleText" class="principle-desc-text">
                   ドラム内での布のほぐしにより団子抵抗が低減。表面に十分な自由水が存在し、伝熱律速による一定蒸散速度を維持。
                 </div>
@@ -570,14 +582,14 @@
         <!-- ========================================================= -->
         <!-- 乾燥速度パラメータ設定パネル (最下部にすっきり整理配置)      -->
         <!-- ========================================================= -->
-        <div id="inlineDryingParamsCard" class="glass-card" style="padding: 1.25rem 1.5rem; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.40); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); margin-top: 0.5rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1);">
+        <div id="inlineDryingParamsCard" class="glass-card" style="padding: 1.25rem 1.5rem; background: #fffdf6; border: 1px solid rgba(90, 159, 77, 0.35); box-shadow: 0 4px 16px rgba(40, 45, 39, 0.06); margin-top: 0.5rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid rgba(90, 159, 77, 0.18);">
             <div>
-              <div style="font-weight: 700; font-size: 0.96rem; color: #38bdf8; display: flex; align-items: center; gap: 0.45rem;">
+              <div style="font-weight: 700; font-size: 0.96rem; color: #3a833d; display: flex; align-items: center; gap: 0.45rem;">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                 乾燥速度パラメータ設定 (化学工学モデル)
               </div>
-              <div style="font-size: 0.76rem; color: #94a3b8; margin-top: 0.15rem;">熱風温度・湿度・伝熱面積・洗濯物質量に応じた乾燥特性曲線を即時再計算します。</div>
+              <div style="font-size: 0.76rem; color: #4a5748; margin-top: 0.15rem;">熱風温度・湿度・伝熱面積・洗濯物質量に応じた乾燥特性曲線を即時再計算します。</div>
             </div>
 
             <!-- Preset Chips -->
@@ -592,60 +604,60 @@
           <!-- Parameter Input Grid (4 Columns Clean Layout) -->
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
             <!-- Column 1: Thermal Air Environment -->
-            <div style="background: rgba(0,0,0,0.25); padding: 0.75rem 0.9rem; border-radius: 8px; border-left: 3px solid #ef4444;">
-              <div style="font-size: 0.74rem; color: #f87171; font-weight: 700; margin-bottom: 0.5rem;">熱風温湿度環境</div>
+            <div style="background: #f9f6ee; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1px solid rgba(90, 159, 77, 0.18); border-left: 3px solid #dc2626;">
+              <div style="font-size: 0.74rem; color: #dc2626; font-weight: 700; margin-bottom: 0.5rem;">熱風温湿度環境</div>
               <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                 <div>
-                  <label style="font-size: 0.73rem; color: #94a3b8; display: block; margin-bottom: 0.2rem;">熱風乾球温度 (Ta) [°C]</label>
+                  <label style="font-size: 0.73rem; color: #4a5748; display: block; margin-bottom: 0.2rem;">熱風乾球温度 (Ta) [°C]</label>
                   <input type="number" id="inlineTa" class="form-input" min="40" max="100" step="1" value="65" style="width: 100%; font-family: 'JetBrains Mono';">
                 </div>
                 <div>
-                  <label style="font-size: 0.73rem; color: #94a3b8; display: block; margin-bottom: 0.2rem;">熱風相対湿度 (RHa) [%]</label>
+                  <label style="font-size: 0.73rem; color: #4a5748; display: block; margin-bottom: 0.2rem;">熱風相対湿度 (RHa) [%]</label>
                   <input type="number" id="inlineRHa" class="form-input" min="1" max="80" step="1" value="15" style="width: 100%; font-family: 'JetBrains Mono';">
                 </div>
               </div>
             </div>
 
             <!-- Column 2: Heat Transfer & Area -->
-            <div style="background: rgba(0,0,0,0.25); padding: 0.75rem 0.9rem; border-radius: 8px; border-left: 3px solid #38bdf8;">
-              <div style="font-size: 0.74rem; color: #38bdf8; font-weight: 700; margin-bottom: 0.5rem;">伝熱・受熱面積</div>
+            <div style="background: #f9f6ee; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1px solid rgba(90, 159, 77, 0.18); border-left: 3px solid #0284c7;">
+              <div style="font-size: 0.74rem; color: #0284c7; font-weight: 700; margin-bottom: 0.5rem;">伝熱・受熱面積</div>
               <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                 <div>
-                  <label style="font-size: 0.73rem; color: #94a3b8; display: block; margin-bottom: 0.2rem;">境膜伝熱係数 (hH) [W/(m²·K)]</label>
+                  <label style="font-size: 0.73rem; color: #4a5748; display: block; margin-bottom: 0.2rem;">境膜伝熱係数 (hH) [W/(m²·K)]</label>
                   <input type="number" id="inlineHH" class="form-input" min="10" max="150" step="1" value="45" style="width: 100%; font-family: 'JetBrains Mono';">
                 </div>
                 <div>
-                  <label style="font-size: 0.73rem; color: #94a3b8; display: block; margin-bottom: 0.2rem;">有効乾燥面積 (A) [m²]</label>
+                  <label style="font-size: 0.73rem; color: #4a5748; display: block; margin-bottom: 0.2rem;">有効乾燥面積 (A) [m²]</label>
                   <input type="number" id="inlineA" class="form-input" min="0.2" max="5.0" step="0.05" value="1.20" style="width: 100%; font-family: 'JetBrains Mono';">
                 </div>
               </div>
             </div>
 
             <!-- Column 3: Laundry Mass & Initial Moisture -->
-            <div style="background: rgba(0,0,0,0.25); padding: 0.75rem 0.9rem; border-radius: 8px; border-left: 3px solid #f59e0b;">
-              <div style="font-size: 0.74rem; color: #f59e0b; font-weight: 700; margin-bottom: 0.5rem;">洗濯物質量 & 含水率</div>
+            <div style="background: #f9f6ee; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1px solid rgba(90, 159, 77, 0.18); border-left: 3px solid #d97706;">
+              <div style="font-size: 0.74rem; color: #d97706; font-weight: 700; margin-bottom: 0.5rem;">洗濯物質量 & 含水率</div>
               <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                 <div>
-                  <label style="font-size: 0.73rem; color: #94a3b8; display: block; margin-bottom: 0.2rem;">洗濯物絶乾質量 (Wd) [kg]</label>
+                  <label style="font-size: 0.73rem; color: #4a5748; display: block; margin-bottom: 0.2rem;">洗濯物絶乾質量 (Wd) [kg]</label>
                   <input type="number" id="inlineWd" class="form-input" min="0.5" max="10.0" step="0.1" value="3.0" style="width: 100%; font-family: 'JetBrains Mono';">
                 </div>
                 <div>
-                  <label style="font-size: 0.73rem; color: #94a3b8; display: block; margin-bottom: 0.2rem;">初期脱水含水率 (X0) [kg/kg-DA]</label>
+                  <label style="font-size: 0.73rem; color: #4a5748; display: block; margin-bottom: 0.2rem;">初期脱水含水率 (X0) [kg/kg-DA]</label>
                   <input type="number" id="inlineX0" class="form-input" min="0.2" max="1.5" step="0.05" value="0.75" style="width: 100%; font-family: 'JetBrains Mono';">
                 </div>
               </div>
             </div>
 
             <!-- Column 4: Critical Limits -->
-            <div style="background: rgba(0,0,0,0.25); padding: 0.75rem 0.9rem; border-radius: 8px; border-left: 3px solid #10b981;">
-              <div style="font-size: 0.74rem; color: #10b981; font-weight: 700; margin-bottom: 0.5rem;">乾燥相境界限界</div>
+            <div style="background: #f9f6ee; padding: 0.75rem 0.9rem; border-radius: 8px; border: 1px solid rgba(90, 159, 77, 0.18); border-left: 3px solid #059669;">
+              <div style="font-size: 0.74rem; color: #059669; font-weight: 700; margin-bottom: 0.5rem;">乾燥相境界限界</div>
               <div style="display: flex; flex-direction: column; gap: 0.5rem;">
                 <div>
-                  <label style="font-size: 0.73rem; color: #94a3b8; display: block; margin-bottom: 0.2rem;">限界含水率 (Xc) [kg/kg-DA]</label>
+                  <label style="font-size: 0.73rem; color: #4a5748; display: block; margin-bottom: 0.2rem;">限界含水率 (Xc) [kg/kg-DA]</label>
                   <input type="number" id="inlineXc" class="form-input" min="0.1" max="0.6" step="0.01" value="0.25" style="width: 100%; font-family: 'JetBrains Mono';">
                 </div>
                 <div>
-                  <label style="font-size: 0.73rem; color: #94a3b8; display: block; margin-bottom: 0.2rem;">平衡含水率 (Xe) [kg/kg-DA]</label>
+                  <label style="font-size: 0.73rem; color: #4a5748; display: block; margin-bottom: 0.2rem;">平衡含水率 (Xe) [kg/kg-DA]</label>
                   <input type="number" id="inlineXe" class="form-input" min="0.01" max="0.15" step="0.005" value="0.035" style="width: 100%; font-family: 'JetBrains Mono';">
                 </div>
               </div>
@@ -653,11 +665,11 @@
           </div>
 
           <!-- Bottom Action Row -->
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-            <div style="font-size: 0.78rem; color: #64748b;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding-top: 0.75rem; border-top: 1px solid rgba(90, 159, 77, 0.18);">
+            <div style="font-size: 0.78rem; color: #6b7a68;">
               ※ パラメータを変更後、右のボタンで理論曲線と実機シミュレーションへ反映します。
             </div>
-            <button id="btnApplyInlineParams" class="btn btn-primary" style="padding: 0.45rem 1.4rem; font-weight: 700; font-size: 0.85rem; border-radius: 6px; box-shadow: 0 2px 10px rgba(56, 189, 248, 0.35);">
+            <button id="btnApplyInlineParams" class="btn btn-primary" style="padding: 0.45rem 1.4rem; font-weight: 700; font-size: 0.85rem; border-radius: 6px;">
               ✓ パラメータを適用して再計算
             </button>
           </div>
@@ -673,21 +685,21 @@
       <div style="display: flex; flex-direction: column; gap: 1.5rem; max-width: 1400px; margin: 0 auto;">
         
         <!-- Header Banner -->
-        <div class="glass-card" style="padding: 1.5rem 1.75rem; background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(30, 41, 59, 0.90)); border-left: 5px solid #38bdf8;">
+        <div class="glass-card" style="padding: 1.5rem 1.75rem; background: #fffdf6; border-left: 5px solid #5a9f4d;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
             <div>
-              <h2 style="font-size: 1.35rem; font-weight: 800; color: #f8fafc; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.5rem;">
+              <h2 style="font-size: 1.35rem; font-weight: 800; color: #1a2118; margin-bottom: 0.4rem; display: flex; align-items: center; gap: 0.5rem;">
                 <span>📚</span> 化学工学乾燥理論 & 衣服布力学 基礎理論体系
               </h2>
-              <div style="color: #94a3b8; font-size: 0.88rem; line-height: 1.6;">
+              <div style="color: #4a5748; font-size: 0.88rem; line-height: 1.6;">
                 ドラム型洗濯乾燥機における伝熱・物質移動（熱風乾燥工学）と、布の非線形粘弾塑性変形（坂口善行 博士論文・KESモデル）を完全連成した学術的数理モデルの詳解。
               </div>
             </div>
             <div style="display: flex; gap: 0.6rem;">
-              <span class="status-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); font-weight: 600; padding: 0.3rem 0.75rem; border-radius: 6px;">
+              <span class="status-badge" style="background: #e8f5e4; color: #3a833d; border: 1px solid rgba(90, 159, 77, 0.35); font-weight: 600; padding: 0.3rem 0.75rem; border-radius: 6px;">
                 化学工学 5乾燥相モデル
               </span>
-              <span class="status-badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.35); font-weight: 600; padding: 0.3rem 0.75rem; border-radius: 6px;">
+              <span class="status-badge" style="background: rgba(124, 58, 237, 0.1); color: #6d28d9; border: 1px solid rgba(124, 58, 237, 0.3); font-weight: 600; padding: 0.3rem 0.75rem; border-radius: 6px;">
                 坂口 KES布力学構成則
               </span>
             </div>
@@ -698,80 +710,80 @@
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(620px, 1fr)); gap: 1.25rem;">
           
           <!-- Theory 1: Chemical Engineering Drying Characteristics -->
-          <div class="glass-card" style="padding: 1.35rem; border: 1px solid rgba(56, 189, 248, 0.25);">
-            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; padding-bottom: 0.6rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="glass-card" style="padding: 1.35rem; border: 1px solid rgba(2, 132, 199, 0.25);">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; padding-bottom: 0.6rem; border-bottom: 1px solid rgba(90, 159, 77, 0.18);">
               <span style="font-size: 1.2rem;">🔬</span>
-              <h3 style="font-size: 1.05rem; font-weight: 700; color: #38bdf8;">第1章: 化学工学 乾燥速度論 & 2つの乾燥特性形式</h3>
+              <h3 style="font-size: 1.05rem; font-weight: 700; color: #0284c7;">第1章: 化学工学 乾燥速度論 & 2つの乾燥特性形式</h3>
             </div>
 
-            <div style="font-size: 0.82rem; color: #cbd5e1; line-height: 1.7; display: flex; flex-direction: column; gap: 0.85rem;">
+            <div style="font-size: 0.82rem; color: #4a5748; line-height: 1.7; display: flex; flex-direction: column; gap: 0.85rem;">
               <div>
-                <strong style="color: #f1f5f9;">① 形式1 (時間特性曲線: X-t, Ts-t) と 形式2 (乾燥速度曲線: R-X) の関係:</strong><br>
+                <strong style="color: #1a2118;">① 形式1 (時間特性曲線: X-t, Ts-t) と 形式2 (乾燥速度曲線: R-X) の関係:</strong><br>
                 材料の絶乾質量を \(W_d\)、有効乾燥面積を \(A\) とすると、平均含水率 \(X\) の時間変化率と乾燥速度 \(R\) は厳密な物質収支式で結ばれます：
-                <div style="background: rgba(0,0,0,0.35); padding: 0.5rem 0.85rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #38bdf8; margin: 0.35rem 0;">
+                <div style="background: #eef4ea; padding: 0.5rem 0.85rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #0369a1; margin: 0.35rem 0;">
                   R = - (W_d / A) · (dX / dt)  [kg/(m²·h)]
                 </div>
               </div>
 
               <div>
-                <strong style="color: #f1f5f9;">② 恒率乾燥期間 (Constant Rate Period):</strong><br>
+                <strong style="color: #1a2118;">② 恒率乾燥期間 (Constant Rate Period):</strong><br>
                 布表面に自由水が存在する間（\(X \ge X_c\)）、熱風からの対流受熱 \(q = h_H (T_a - T_s)\) は全て水分の蒸発潜熱 \(\Delta H_v\) として消費されます。
                 このとき材料表面温度は<strong>湿球温度 \(T_{wb}\) に完全クランプ</strong>され、一定の乾燥速度 \(R_c\) を維持します：
-                <div style="background: rgba(0,0,0,0.35); padding: 0.5rem 0.85rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #34d399; margin: 0.35rem 0;">
+                <div style="background: #eef4ea; padding: 0.5rem 0.85rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #047857; margin: 0.35rem 0;">
                   R_c = [h_H · (T_a - T_{wb}) / ΔH_v] · 3600  [kg/(m²·h)]
                 </div>
               </div>
 
               <div>
-                <strong style="color: #f1f5f9;">③ 減率乾燥期間 (Falling Rate Period):</strong><br>
+                <strong style="color: #1a2118;">③ 減率乾燥期間 (Falling Rate Period):</strong><br>
                 限界含水率 \(X_c\)（木綿タオルで約 \(0.25\)）を下回ると、表面自由水が枯渇して布内部へ乾き面が後退します。気化冷却が不足するため、洗濯物表面温度 \(T_s\) は熱風温度 \(T_a\) に向けて急上昇を開始します。
               </div>
             </div>
           </div>
 
           <!-- Theory 2: Sakaguchi Cloth Mechanics (KES Model) -->
-          <div class="glass-card" style="padding: 1.35rem; border: 1px solid rgba(168, 85, 247, 0.25);">
-            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; padding-bottom: 0.6rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="glass-card" style="padding: 1.35rem; border: 1px solid rgba(124, 58, 237, 0.25);">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; padding-bottom: 0.6rem; border-bottom: 1px solid rgba(90, 159, 77, 0.18);">
               <span style="font-size: 1.2rem;">🧵</span>
-              <h3 style="font-size: 1.05rem; font-weight: 700; color: #c084fc;">第2章: 坂口善行 衣服布力学モデル (川端評価KES構成則)</h3>
+              <h3 style="font-size: 1.05rem; font-weight: 700; color: #6d28d9;">第2章: 坂口善行 衣服布力学モデル (川端評価KES構成則)</h3>
             </div>
 
-            <div style="font-size: 0.82rem; color: #cbd5e1; line-height: 1.7; display: flex; flex-direction: column; gap: 0.85rem;">
+            <div style="font-size: 0.82rem; color: #4a5748; line-height: 1.7; display: flex; flex-direction: column; gap: 0.85rem;">
               <div>
-                <strong style="color: #f1f5f9;">① 布の非線形曲げ・せん断ヒステリシス機構:</strong><br>
+                <strong style="color: #1a2118;">① 布の非線形曲げ・せん断ヒステリシス機構:</strong><br>
                 東京大学 坂口善行 著『布の力学的特性を用いた衣服形状の動的計算法』に基づき、川端評価システム（KES）の構成則を実装しています。布は外力を除荷しても元の平坦状態には完全に戻らず、折り目やしわを定着させます：
-                <div style="background: rgba(0,0,0,0.35); padding: 0.5rem 0.85rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #c084fc; margin: 0.35rem 0;">
+                <div style="background: #f5f3ff; padding: 0.5rem 0.85rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #6d28d9; margin: 0.35rem 0;">
                   曲げモーメント: M(κ) = B · κ ± 2HB (κ: 曲率, B: 曲げ剛性, 2HB: ヒステリシス幅)<br>
                   面内せん断力:   Fs(θ) = G · θ ± 2HG (θ: せん断角, G: せん断剛性, 2HG: ヒステリシス)
                 </div>
               </div>
 
               <div>
-                <strong style="color: #f1f5f9;">② 自由水・結合水と力学挙動の相転移連成:</strong><br>
+                <strong style="color: #1a2118;">② 自由水・結合水と力学挙動の相転移連成:</strong><br>
                 - <strong>自由水領域 (\(X \ge X_c\)):</strong> 繊維間が水膜で満たされ、濡れ質量（約1.55倍）と重力降伏しやすさ、水膜吸着力が一定に保たれます。<br>
                 - <strong>結合水領域 (\(X < X_c\)):</strong> 水膜が消滅し、結合水の脱着度合 \(rac{X - X_e}{X_c - X_e}\) に応じて繊維がふんわりと立ち上がり、上品なドレープ弾性へと移行します。
               </div>
 
               <div>
-                <strong style="color: #f1f5f9;">③ 静止微小振動（チャタリング）の根絶:</strong><br>
+                <strong style="color: #1a2118;">③ 静止微小振動（チャタリング）の根絶:</strong><br>
                 微小速度域においてヒステリシス符号関数を連続平滑化 \(	anh(\Delta \kappa / \epsilon)\) し、静止摩擦クエンチングを付与することで、底面でのプルプル震えを完全にゼロ化しています。
               </div>
             </div>
           </div>
 
           <!-- Theory 3: 3-Scale Hierarchical Resistance Model -->
-          <div class="glass-card" style="padding: 1.35rem; border: 1px solid rgba(245, 158, 11, 0.25);">
-            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; padding-bottom: 0.6rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="glass-card" style="padding: 1.35rem; border: 1px solid rgba(217, 119, 6, 0.25);">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; padding-bottom: 0.6rem; border-bottom: 1px solid rgba(90, 159, 77, 0.18);">
               <span style="font-size: 1.2rem;">🌪️</span>
-              <h3 style="font-size: 1.05rem; font-weight: 700; color: #fbbf24;">第3章: 3階層連成乾燥抵抗モデル (Multi-Scale Resistances)</h3>
+              <h3 style="font-size: 1.05rem; font-weight: 700; color: #b45309;">第3章: 3階層連成乾燥抵抗モデル (Multi-Scale Resistances)</h3>
             </div>
 
-            <div style="font-size: 0.82rem; color: #cbd5e1; line-height: 1.7; display: flex; flex-direction: column; gap: 0.85rem;">
+            <div style="font-size: 0.82rem; color: #4a5748; line-height: 1.7; display: flex; flex-direction: column; gap: 0.85rem;">
               <div>
                 ドラム乾燥機内の衣類乾燥速度は、単一の物性値ではなく、以下の3つの空間スケールにおける移動抵抗の直列和として決定されます：
               </div>
 
-              <div style="background: rgba(0,0,0,0.35); padding: 0.75rem 0.9rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #f59e0b; margin: 0.2rem 0;">
+              <div style="background: #fef3c7; padding: 0.75rem 0.9rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #92400e; margin: 0.2rem 0;">
                 全移動抵抗: R_total = R_clump(マクロ) + R_fabric(メソ) + R_fiber(ミクロ)<br>
                 有効物質移動係数: k_mass_eff = 1.0 / (1.0 + 1.8 · R_total)
               </div>
@@ -788,24 +800,24 @@
           </div>
 
           <!-- Theory 4: Drum Tumbling Kinematics & Wall Adhesion -->
-          <div class="glass-card" style="padding: 1.35rem; border: 1px solid rgba(16, 185, 129, 0.25);">
-            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; padding-bottom: 0.6rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
+          <div class="glass-card" style="padding: 1.35rem; border: 1px solid rgba(5, 150, 105, 0.25);">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.85rem; padding-bottom: 0.6rem; border-bottom: 1px solid rgba(90, 159, 77, 0.18);">
               <span style="font-size: 1.2rem;">🔄</span>
-              <h3 style="font-size: 1.05rem; font-weight: 700; color: #34d399;">第4章: ドラムタンブリング力学 & 槽壁毛細管吸着</h3>
+              <h3 style="font-size: 1.05rem; font-weight: 700; color: #059669;">第4章: ドラムタンブリング力学 & 槽壁毛細管吸着</h3>
             </div>
 
-            <div style="font-size: 0.82rem; color: #cbd5e1; line-height: 1.7; display: flex; flex-direction: column; gap: 0.85rem;">
+            <div style="font-size: 0.82rem; color: #4a5748; line-height: 1.7; display: flex; flex-direction: column; gap: 0.85rem;">
               <div>
-                <strong style="color: #f1f5f9;">① 遠心力と重力のバランス (Froude数):</strong><br>
+                <strong style="color: #1a2118;">① 遠心力と重力のバランス (Froude数):</strong><br>
                 ドラム角速度 \(\omega\)、ドラム半径 \(R\) において、無次元遠心力比率（フルード数類似度）は：
-                <div style="background: rgba(0,0,0,0.35); padding: 0.5rem 0.85rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #34d399; margin: 0.35rem 0;">
+                <div style="background: #e8f5e4; padding: 0.5rem 0.85rem; border-radius: 6px; font-family: 'JetBrains Mono'; color: #047857; margin: 0.35rem 0;">
                   a_c / g = (ω² · R) / 9.81 ≈ 0.81 (50 RPM, 半径290mm)
                 </div>
                 遠心加速度が約 \(0.8	ext{ G}\) のため、布は壁面に押し付けられつつ、頂点付近（約110°〜130°）で重力落下成分が上回り、美しい弧を描いて中央へカスケード落下します。
               </div>
 
               <div>
-                <strong style="color: #f1f5f9;">② 濡れ水膜毛細管力 (Capillary Wall Traction):</strong><br>
+                <strong style="color: #1a2118;">② 濡れ水膜毛細管力 (Capillary Wall Traction):</strong><br>
                 脱水直後の濡れ布（含水率 \(X pprox 0.75\)）は、ステンレス槽壁との間に形成される微小水膜の表面張力（毛細管負圧）により密着し、乾いた布よりも高い角度まで連れ回されます。表面が乾燥するにつれて吸着力が自然に低下し、ふんわりとほぐれて落下する実機のタンブリングを完全再現しています。
               </div>
             </div>

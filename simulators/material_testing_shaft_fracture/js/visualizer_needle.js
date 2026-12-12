@@ -35,9 +35,9 @@ class NeedleVisualizer {
 
   drawLabBackground(ctx, w, h) {
     const bgGrad = ctx.createRadialGradient(w * 0.35, h * 0.35, 60, w * 0.35, h * 0.35, 750);
-    bgGrad.addColorStop(0, '#101624');
-    bgGrad.addColorStop(0.55, '#090d16');
-    bgGrad.addColorStop(1, '#04060a');
+    bgGrad.addColorStop(0, '#ffffff');
+    bgGrad.addColorStop(0.55, '#f4f8f1');
+    bgGrad.addColorStop(1, '#e8f0e4');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
   }
@@ -330,7 +330,7 @@ class NeedleVisualizer {
       ctx.lineTo(colletX + 50, colletY + 4);
       ctx.fill();
 
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#b45309';
       ctx.font = 'bold 11px monospace';
       ctx.textAlign = 'left';
       ctx.fillText(`F = ${forceN.toFixed(2)} N`, colletX + 55, colletY - 5);
@@ -345,15 +345,15 @@ class NeedleVisualizer {
     ctx.save();
 
     const mat = matEngine.currentMaterial;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+    ctx.fillStyle = '#fffdf6';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.3)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(gx, gy, gw, gh, 10);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = 'bold 13px "Noto Sans JP", sans-serif';
     ctx.fillText(`📍 侵入深さ - 応力特性 - ${mat.name}`, gx + 20, gy + 26);
 
@@ -374,13 +374,13 @@ class NeedleVisualizer {
     const maxDepth = matEngine.needleMaxDepth || 10.0;
 
     // プロット背景
-    ctx.fillStyle = '#060a12';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(plotX, plotY, plotW, plotH);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.25)';
     ctx.strokeRect(plotX, plotY, plotW, plotH);
 
     // グリッド線
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.14)';
     ctx.lineWidth = 1;
     for (let i = 1; i <= 5; i++) {
       const py = plotY + plotH - (i / 5) * plotH;
@@ -390,7 +390,7 @@ class NeedleVisualizer {
       ctx.lineTo(plotX + plotW, py);
       ctx.stroke();
 
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '9px monospace';
       ctx.textAlign = 'right';
       ctx.fillText(`${sVal}`, plotX - 6, py + 3);
@@ -406,7 +406,7 @@ class NeedleVisualizer {
       ctx.fillText(`${dVal}mm`, px, plotY + plotH + 14);
     }
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('一方向圧縮応力 σ [MPa]', plotX + 125, plotY - 8);
@@ -420,7 +420,7 @@ class NeedleVisualizer {
 
     // 履歴プロット
     if (matEngine.needleDepthHistory.length > 1) {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.14)';
       ctx.beginPath();
       ctx.moveTo(plotX, plotY + plotH);
       matEngine.needleDepthHistory.forEach((dp, idx) => {
@@ -433,7 +433,7 @@ class NeedleVisualizer {
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       matEngine.needleDepthHistory.forEach((dp, idx) => {
@@ -483,10 +483,10 @@ class NeedleVisualizer {
     const toY = (s) => plotY + plotH - (s / maxStress) * plotH;
 
     const keyPoints = [
-      { d: 0,            s: 0,           label: '①', color: '#64748b', desc: '初期' },
-      { d: peakDepth * 0.35, s: sigma_y * 0.5, label: '②', color: '#22d3ee', desc: '弾性変形' },
-      { d: peakDepth,    s: peakStress,  label: '③', color: '#ef4444', desc: '降伏・硬さ' },
-      { d: peakDepth * 1.4, s: peakStress * 0.6, label: '④', color: '#a78bfa', desc: '塑性変形' },
+      { d: 0,            s: 0,           label: '①', color: '#4a5748', desc: '初期' },
+      { d: peakDepth * 0.35, s: sigma_y * 0.5, label: '②', color: '#0284c7', desc: '弾性変形' },
+      { d: peakDepth,    s: peakStress,  label: '③', color: '#dc2626', desc: '降伏・硬さ' },
+      { d: peakDepth * 1.4, s: peakStress * 0.6, label: '④', color: '#7c3aed', desc: '塑性変形' },
     ];
 
     ctx.save();
@@ -501,7 +501,7 @@ class NeedleVisualizer {
       if (py < plotY - 12 || py > plotY + plotH + 12) return;
 
       ctx.fillStyle = pt.color;
-      ctx.strokeStyle = '#0a0f1a';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(px, py, 9, 0, Math.PI * 2);
@@ -529,37 +529,37 @@ class NeedleVisualizer {
 
     const items = [
       {
-        badge: '①', color: '#64748b',
+        badge: '①', color: '#4a5748',
         title: '初期接触',
         body: 'プローブ接触点\n(荷重ゼロ)'
       },
       {
-        badge: '②', color: '#22d3ee',
+        badge: '②', color: '#0284c7',
         title: '弾性域',
         body: '元に戻る変形\n(線形領域)'
       },
       {
-        badge: '③', color: '#ef4444',
+        badge: '③', color: '#dc2626',
         title: `降伏点 (硬さ)\n(σy ≈ ${sigma_y.toFixed(2)} MPa)`,
         body: '変形が始まる点\n(硬さの指標)'
       },
       {
-        badge: '④', color: '#a78bfa',
+        badge: '④', color: '#7c3aed',
         title: '流動・変形域',
         body: '深く刺さる領域\n(内部抵抗)'
       },
     ];
 
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 15, 30, 0.85)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+    ctx.fillStyle = '#f9f6ee';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.22)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(gx + 8, panelY, gw - 16, Math.max(panelH, 58), 6);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('📖 針入度曲線の読み方', gx + 18, panelY + 14);
@@ -571,7 +571,7 @@ class NeedleVisualizer {
       const cx = gx + 14 + i * (cardW + 3);
       const cy = panelY + 18;
 
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.6)';
+      ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = item.color + '44';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -581,7 +581,7 @@ class NeedleVisualizer {
 
       // バッジ
       ctx.fillStyle = item.color;
-      ctx.strokeStyle = '#0a0f1a';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(cx + 12, cy + 12, 8, 0, Math.PI * 2);
@@ -599,7 +599,7 @@ class NeedleVisualizer {
       item.title.split('\n').forEach((ln, li) => ctx.fillText(ln, cx + 25, cy + 9 + li * 10));
 
       // 説明文
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '7.5px "Noto Sans JP", sans-serif';
       item.body.split('\n').forEach((ln, li) => ctx.fillText(ln, cx + 6, cy + 30 + li * 10));
     });

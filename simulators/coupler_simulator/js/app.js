@@ -432,9 +432,9 @@ class App {
     const plasticEl = document.getElementById('telPlasticStrain');
     plasticEl.textContent = (mat.plasticStrain * 100).toFixed(3) + ' %';
     if (mat.plasticStrain > 0) {
-      plasticEl.style.color = '#f59e0b';
+      plasticEl.style.color = '#d97706';
     } else {
-      plasticEl.style.color = '#cbd5e1';
+      plasticEl.style.color = '#4a5748';
     }
 
     // ????

@@ -3606,15 +3606,15 @@ class CosmeticFillingApp {
       }
       if (labelSPH && labelMPS) {
         if (type === 'sph') {
-          labelSPH.style.background = 'rgba(2,132,199,0.22)';
-          labelSPH.style.borderColor = '#38bdf8';
-          labelMPS.style.background = 'rgba(30,41,59,0.5)';
-          labelMPS.style.borderColor = 'rgba(148,163,184,0.3)';
+          labelSPH.style.background = '#e8f5e4';
+          labelSPH.style.borderColor = '#5a9f4d';
+          labelMPS.style.background = '#eef4ea';
+          labelMPS.style.borderColor = '#d8e4d3';
         } else {
-          labelMPS.style.background = 'rgba(139,92,246,0.22)';
-          labelMPS.style.borderColor = '#a78bfa';
-          labelSPH.style.background = 'rgba(30,41,59,0.5)';
-          labelSPH.style.borderColor = 'rgba(148,163,184,0.3)';
+          labelMPS.style.background = '#f3e8ff';
+          labelMPS.style.borderColor = '#8b5cf6';
+          labelSPH.style.background = '#eef4ea';
+          labelSPH.style.borderColor = '#d8e4d3';
         }
       }
       if (mpsContainer) {

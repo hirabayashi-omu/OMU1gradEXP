@@ -17,18 +17,18 @@
   
   <style>
     :root {
-      --bg-dark: #0b1120;
-      --panel-dark: #1e293b;
-      --panel-border: #334155;
-      --text-main: #f8fafc;
-      --text-sub: #94a3b8;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
-      --btn-bg: #334155;
-      --btn-active: #2563eb;
-      --success: #22c55e;
-      --warning: #f59e0b;
-      --danger: #ef4444;
+      --bg-dark: #f4f8f1;
+      --panel-dark: #fffdf6;
+      --panel-border: #d8e4d3;
+      --text-main: #1a2118;
+      --text-sub: #4a5748;
+      --accent: #5a9f4d;
+      --accent-hover: #3a833d;
+      --btn-bg: #eef4ea;
+      --btn-active: #5a9f4d;
+      --success: #15803d;
+      --warning: #d97706;
+      --danger: #dc2626;
     }
     
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
@@ -44,7 +44,7 @@
 
     header {
       height: 48px;
-      background: #0f172a;
+      background: #fffdf6;
       border-bottom: 1px solid var(--panel-border);
       display: flex;
       align-items: center;
@@ -59,7 +59,7 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      color: var(--accent);
+      color: #3a833d;
     }
     .header-actions {
       display: flex;
@@ -80,12 +80,12 @@
       gap: 6px;
       transition: all 0.15s ease;
     }
-    .btn:hover { background: #475569; }
-    .btn-primary { background: var(--btn-active); border-color: #1d4ed8; }
-    .btn-primary:hover { background: #1d4ed8; }
-    .btn-success { background: #16a34a; border-color: #15803d; }
+    .btn:hover { background: #e2ece0; }
+    .btn-primary { background: #5a9f4d; border-color: #3a833d; color: #ffffff; }
+    .btn-primary:hover { background: #3a833d; }
+    .btn-success { background: #16a34a; border-color: #15803d; color: #ffffff; }
     .btn-success:hover { background: #15803d; }
-    .btn-warning { background: #d97706; border-color: #b45309; }
+    .btn-warning { background: #d97706; border-color: #b45309; color: #ffffff; }
     .btn-warning:hover { background: #b45309; }
 
     .main-workspace {
@@ -98,7 +98,7 @@
 
     /* 左ペイン：パーツ一覧 (複数選択対応) */
     .pane-left {
-      background: #131d31;
+      background: #fffdf6;
       border-right: 1px solid var(--panel-border);
       display: flex;
       flex-direction: column;
@@ -106,18 +106,18 @@
     }
     .pane-header {
       padding: 10px 14px;
-      background: #0f172a;
+      background: #f4f8f1;
       border-bottom: 1px solid var(--panel-border);
       font-weight: 700;
       font-size: 0.85rem;
-      color: #cbd5e1;
+      color: #1a2118;
       display: flex;
       align-items: center;
       justify-content: space-between;
     }
     .multi-select-bar {
       padding: 6px 12px;
-      background: #1e293b;
+      background: #f9f6ee;
       border-bottom: 1px solid var(--panel-border);
       display: flex;
       gap: 6px;
@@ -133,8 +133,8 @@
       gap: 6px;
     }
     .part-item {
-      background: #1e293b;
-      border: 1px solid #334155;
+      background: #f9f6ee;
+      border: 1px solid #d8e4d3;
       border-radius: 6px;
       padding: 8px 10px;
       cursor: pointer;
@@ -145,12 +145,12 @@
     }
     .part-item:hover {
       border-color: var(--accent);
-      background: #24344d;
+      background: #eef4ea;
     }
     .part-item.selected {
       border-color: var(--accent);
-      background: #1e3a5f;
-      box-shadow: 0 0 8px rgba(56, 189, 248, 0.35);
+      background: #e8f5e4;
+      box-shadow: 0 0 0 1px rgba(90, 159, 77, 0.3);
     }
     .part-checkbox {
       cursor: pointer;
@@ -167,7 +167,7 @@
     .part-name {
       font-weight: 600;
       font-size: 0.82rem;
-      color: #f1f5f9;
+      color: #1a2118;
       display: flex;
       align-items: center;
       gap: 6px;
@@ -184,13 +184,13 @@
     .icon-btn {
       background: transparent;
       border: none;
-      color: #94a3b8;
+      color: #4a5748;
       cursor: pointer;
       padding: 4px;
       border-radius: 4px;
       font-size: 1rem;
     }
-    .icon-btn:hover { color: #f8fafc; background: #334155; }
+    .icon-btn:hover { color: #1a2118; background: #e2ece0; }
     .icon-btn.muted { color: #64748b; opacity: 0.4; }
 
     /* 中央：3Dビューポート */
@@ -209,36 +209,36 @@
       left: 10px;
       display: flex;
       gap: 6px;
-      background: rgba(15, 23, 42, 0.88);
+      background: rgba(255, 253, 246, 0.92);
       backdrop-filter: blur(8px);
       padding: 6px;
       border-radius: 6px;
-      border: 1px solid var(--panel-border);
+      border: 1px solid #d8e4d3;
       z-index: 5;
     }
     .view-btn {
-      background: #1e293b;
-      border: 1px solid #475569;
-      color: #e2e8f0;
+      background: #eef4ea;
+      border: 1px solid #d8e4d3;
+      color: #1a2118;
       padding: 4px 8px;
       border-radius: 4px;
       font-size: 0.74rem;
       cursor: pointer;
     }
-    .view-btn:hover { background: #334155; border-color: var(--accent); }
-    .view-btn.active { background: #2563eb; border-color: #38bdf8; color: #fff; }
+    .view-btn:hover { background: #e2ece0; border-color: var(--accent); }
+    .view-btn.active { background: #5a9f4d; border-color: #3a833d; color: #fff; }
 
     .viewport-gizmo-info {
       position: absolute;
       bottom: 10px;
       left: 10px;
-      background: rgba(15, 23, 42, 0.9);
+      background: rgba(255, 253, 246, 0.92);
       backdrop-filter: blur(8px);
       padding: 6px 12px;
       border-radius: 6px;
-      border: 1px solid var(--panel-border);
+      border: 1px solid #d8e4d3;
       font-size: 0.74rem;
-      color: #38bdf8;
+      color: #3a833d;
       font-family: 'JetBrains Mono', monospace;
       max-width: calc(100% - 20px);
       white-space: nowrap;
@@ -248,7 +248,7 @@
 
     /* 右ペイン：操作・90度回転・平行移動＆エクスポート */
     .pane-right {
-      background: #131d31;
+      background: #fffdf6;
       border-left: 1px solid var(--panel-border);
       display: flex;
       flex-direction: column;
@@ -295,9 +295,9 @@
 
     .num-input {
       width: 72px;
-      background: #0b1120;
-      border: 1px solid #475569;
-      color: #f8fafc;
+      background: #f9f6ee;
+      border: 1px solid #d8e4d3;
+      color: #1a2118;
       padding: 4px 6px;
       border-radius: 4px;
       font-size: 0.8rem;
@@ -313,9 +313,9 @@
     }
     .step-btn {
       flex: 1;
-      background: #1e293b;
-      border: 1px solid #475569;
-      color: #cbd5e1;
+      background: #eef4ea;
+      border: 1px solid #d8e4d3;
+      color: #1a2118;
       padding: 4px 0;
       border-radius: 4px;
       font-size: 0.7rem;
@@ -323,7 +323,7 @@
       cursor: pointer;
       text-align: center;
     }
-    .step-btn:hover { background: #334155; border-color: var(--accent); color: #fff; }
+    .step-btn:hover { background: #5a9f4d; border-color: #3a833d; color: #fff; }
 
     .rot-btn-group {
       display: grid;
@@ -332,9 +332,9 @@
       margin-bottom: 8px;
     }
     .rot-btn {
-      background: #1e293b;
-      border: 1px solid #475569;
-      color: #f8fafc;
+      background: #f9f6ee;
+      border: 1px solid #d8e4d3;
+      color: #1a2118;
       padding: 6px 4px;
       border-radius: 4px;
       font-size: 0.75rem;
@@ -346,14 +346,14 @@
       justify-content: center;
       gap: 6px;
     }
-    .rot-btn:hover { background: #2563eb; border-color: #60a5fa; }
+    .rot-btn:hover { background: #e8f5e4; border-color: #5a9f4d; }
 
     .export-area {
       width: 100%;
       height: 140px;
-      background: #090d16;
-      border: 1px solid #334155;
-      color: #38bdf8;
+      background: #f9f6ee;
+      border: 1px solid #d8e4d3;
+      color: #1a2118;
       font-family: 'JetBrains Mono', monospace;
       font-size: 0.68rem;
       padding: 8px;
@@ -363,13 +363,13 @@
     }
 
     .selected-part-badge {
-      background: #0f172a;
-      border: 1px solid #334155;
+      background: #eef4ea;
+      border: 1px solid #d8e4d3;
       padding: 6px 10px;
       border-radius: 4px;
       font-size: 0.8rem;
       font-weight: 600;
-      color: #f8fafc;
+      color: #1a2118;
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
@@ -379,21 +379,21 @@
     /* フッター：ショートカットキー操作案内 */
     footer.shortcut-bar {
       height: 36px;
-      background: #090e1a;
+      background: #fffdf6;
       border-top: 1px solid var(--panel-border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 0 16px;
       font-size: 0.72rem;
-      color: #94a3b8;
+      color: #4a5748;
       font-family: 'JetBrains Mono', monospace;
       z-index: 10;
     }
     .kbd {
-      background: #1e293b;
-      border: 1px solid #475569;
-      color: #38bdf8;
+      background: #eef4ea;
+      border: 1px solid #d8e4d3;
+      color: #3a833d;
       padding: 1px 5px;
       border-radius: 3px;
       font-weight: 600;
@@ -407,12 +407,12 @@
     <div class="header-title">
       <i class="ph-bold ph-wrench"></i>
       <span>柴田式・並形自動連結器 3Dパーツ手動組み立て調整ツール</span>
-      <span style="font-size:0.75rem; color:#94a3b8; font-weight:normal; margin-left:6px;">複数選択・90°回転・XYZ微動キー</span>
+      <span style="font-size:0.75rem; color:#4a5748; font-weight:normal; margin-left:6px;">複数選択・90°回転・XYZ微動キー</span>
     </div>
     <div class="header-actions">
       <button class="btn" id="btnUndo" onclick="app.undo()" title="元に戻す [Ctrl+Z]" disabled><i class="ph-bold ph-arrow-u-up-left"></i> 元に戻す (Ctrl+Z)</button>
       <button class="btn" id="btnRedo" onclick="app.redo()" title="やり直す [Ctrl+Y / Ctrl+Shift+Z]" disabled><i class="ph-bold ph-arrow-u-up-right"></i> やり直す (Ctrl+Y)</button>
-      <span style="border-left:1px solid #475569; height:20px; margin:0 4px;"></span>
+      <span style="border-left:1px solid #d8e4d3; height:20px; margin:0 4px;"></span>
       <button class="btn" id="btnThemeToggle" title="背景の明暗を切り替えます"><i class="ph-bold ph-sun"></i> 背景切替</button>
       <button class="btn btn-warning" id="btnExplode" title="パーツを見分けやすいよう上下前後に分散配置します"><i class="ph-bold ph-arrows-out-simple"></i> 分解配置</button>
       <button class="btn" id="btnZeroSelected" title="選択したパーツの位置と回転を(0,0,0)にリセット"><i class="ph-bold ph-target"></i> 選択リセット</button>
@@ -425,18 +425,18 @@
     <div class="pane-left">
       <div class="pane-header">
         <span>パーツ一覧 (全8部品)</span>
-        <span id="loadStatus" style="font-size:0.75rem; color:#38bdf8;">読込中...</span>
+        <span id="loadStatus" style="font-size:0.75rem; color:#3a833d;">読込中...</span>
       </div>
       <div class="multi-select-bar">
         <button class="btn" style="padding:3px 8px; font-size:0.72rem;" onclick="app.selectAllParts(true)">全選択</button>
         <button class="btn" style="padding:3px 8px; font-size:0.72rem;" onclick="app.selectAllParts(false)">全解除</button>
-        <span id="selectedCountText" style="color:#38bdf8; margin-left:auto; font-weight:600;">1個選択中</span>
+        <span id="selectedCountText" style="color:#3a833d; margin-left:auto; font-weight:600;">1個選択中</span>
       </div>
       <div class="part-list" id="partList">
         <!-- 動的生成 -->
       </div>
-      <div style="padding:8px 12px; border-top:1px solid var(--panel-border); background:#0f172a;">
-        <label style="font-size:0.74rem; color:#94a3b8; display:flex; align-items:center; gap:6px; cursor:pointer;">
+      <div style="padding:8px 12px; border-top:1px solid var(--panel-border); background:#f4f8f1;">
+        <label style="font-size:0.74rem; color:#4a5748; display:flex; align-items:center; gap:6px; cursor:pointer;">
           <input type="checkbox" id="chkGhostOthers" checked>
           <span>選択外パーツを半透明化 (内部視認モード)</span>
         </label>
@@ -465,7 +465,7 @@
       <div class="control-section">
         <div class="selected-part-badge">
           <span id="selectedPartTitle">Body_B (下部ベース)</span>
-          <span id="selectedPartDims" style="font-size:0.7rem; color:#94a3b8;">-</span>
+          <span id="selectedPartDims" style="font-size:0.7rem; color:#4a5748;">-</span>
         </div>
 
         <!-- 90度回転ボタン群 (複数選択時も一括回転！) -->
@@ -536,7 +536,7 @@
           <i class="ph-bold ph-clipboard-text"></i>
           <span>組み立て座標のエクスポート</span>
         </div>
-        <p style="font-size:0.73rem; color:#94a3b8; margin-bottom:8px;">
+        <p style="font-size:0.73rem; color:#4a5748; margin-bottom:8px;">
           組み立て完了後、下のJSONをコピーしてお渡しください。
         </p>
         <div style="display:flex; gap:6px; margin-bottom:8px;">

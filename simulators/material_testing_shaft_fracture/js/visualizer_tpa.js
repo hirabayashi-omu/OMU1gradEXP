@@ -30,9 +30,9 @@ class FoodCompressionVisualizer {
 
   drawBackground(ctx, w, h) {
     const bgGrad = ctx.createRadialGradient(w * 0.35, h * 0.4, 50, w * 0.35, h * 0.4, 750);
-    bgGrad.addColorStop(0, '#0c151e');
-    bgGrad.addColorStop(0.6, '#070d14');
-    bgGrad.addColorStop(1, '#030508');
+    bgGrad.addColorStop(0, '#ffffff');
+    bgGrad.addColorStop(0.6, '#f4f8f1');
+    bgGrad.addColorStop(1, '#e8f0e4');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
   }
@@ -111,12 +111,12 @@ class FoodCompressionVisualizer {
     ctx.lineTo(cx + 6, plungerY - 12);
     ctx.fill();
 
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#b45309';
     ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('一方向単調圧縮中 (↓)', cx, cy - 145);
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#1a2118';
     ctx.font = 'bold 11px monospace';
     ctx.fillText(`圧縮力: ${matEngine.foodCompForce.toFixed(2)} N (σ=${matEngine.foodCompStress.toFixed(2)} MPa)`, cx, cy - 125);
 
@@ -128,15 +128,15 @@ class FoodCompressionVisualizer {
     ctx.save();
 
     const mat = matEngine.currentMaterial;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+    ctx.fillStyle = '#fffdf6';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.3)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(gx, gy, gw, gh, 10);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = 'bold 13px "Noto Sans JP", sans-serif';
     ctx.fillText(`🧀 圧縮応力 - ひずみ特性 - ${mat.name}`, gx + 20, gy + 26);
 
@@ -154,13 +154,13 @@ class FoodCompressionVisualizer {
     const maxStrain = 60.0;
 
     // プロット背景
-    ctx.fillStyle = '#060a12';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(plotX, plotY, plotW, plotH);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.25)';
     ctx.strokeRect(plotX, plotY, plotW, plotH);
 
     // グリッド線
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.1)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.14)';
     ctx.lineWidth = 1;
     for (let i = 0; i <= 5; i++) {
       const py = plotY + (i / 5) * plotH;
@@ -170,7 +170,7 @@ class FoodCompressionVisualizer {
       ctx.lineTo(plotX + plotW, py);
       ctx.stroke();
 
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '9px monospace';
       ctx.textAlign = 'right';
       ctx.fillText(`${sVal}`, plotX - 6, py + 3);
@@ -187,7 +187,7 @@ class FoodCompressionVisualizer {
     }
 
     // ─── 軸ラベル ───
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('圧縮応力 σ [MPa]', plotX + 110, plotY - 8);
@@ -200,7 +200,7 @@ class FoodCompressionVisualizer {
     ctx.clip();
 
     if (matEngine.foodCompHistory.length > 1) {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.14)';
       ctx.beginPath();
       ctx.moveTo(plotX, plotY + plotH);
       matEngine.foodCompHistory.forEach((st, idx) => {
@@ -213,7 +213,7 @@ class FoodCompressionVisualizer {
       ctx.closePath();
       ctx.fill();
 
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
       matEngine.foodCompHistory.forEach((st, idx) => {
@@ -264,10 +264,10 @@ class FoodCompressionVisualizer {
     const toY = (s) => plotY + plotH - (s / maxStress) * plotH;
 
     const keyPoints = [
-      { e: 0,                s: 0,               label: '①', color: '#64748b', desc: '初期' },
-      { e: peakStrain * 0.4, s: sigma_y * 0.55,  label: '②', color: '#22d3ee', desc: '弾性変形' },
-      { e: peakStrain,       s: peakStress,       label: '③', color: '#ef4444', desc: '最大応力' },
-      { e: eps_f * 0.75,     s: peakStress * 0.55, label: '④', color: '#a78bfa', desc: '圧密変形' },
+      { e: 0,                s: 0,               label: '①', color: '#4a5748', desc: '初期' },
+      { e: peakStrain * 0.4, s: sigma_y * 0.55,  label: '②', color: '#0284c7', desc: '弾性変形' },
+      { e: peakStrain,       s: peakStress,       label: '③', color: '#dc2626', desc: '最大応力' },
+      { e: eps_f * 0.75,     s: peakStress * 0.55, label: '④', color: '#7c3aed', desc: '圧密変形' },
     ];
 
     ctx.save();
@@ -282,7 +282,7 @@ class FoodCompressionVisualizer {
       if (py < plotY - 12 || py > plotY + plotH + 12) return;
 
       ctx.fillStyle = pt.color;
-      ctx.strokeStyle = '#0a0f1a';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(px, py, 9, 0, Math.PI * 2);
@@ -311,37 +311,37 @@ class FoodCompressionVisualizer {
 
     const items = [
       {
-        badge: '①', color: '#64748b',
+        badge: '①', color: '#4a5748',
         title: '初期接触',
         body: '接触開始点\n(荷重ゼロ)'
       },
       {
-        badge: '②', color: '#22d3ee',
+        badge: '②', color: '#0284c7',
         title: '弾性域',
         body: '元に戻る変形\n(初期勾配)'
       },
       {
-        badge: '③', color: '#ef4444',
+        badge: '③', color: '#dc2626',
         title: `最大応力 (固さ)\n(σc ≈ ${sigma_c.toFixed(2)} MPa)`,
         body: '最大強度・破砕\n(固さの指標)'
       },
       {
-        badge: '④', color: '#a78bfa',
+        badge: '④', color: '#7c3aed',
         title: '破砕・圧密域',
         body: '潰れ・粉体圧密\n(食感の終末)'
       },
     ];
 
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 15, 30, 0.85)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+    ctx.fillStyle = '#f9f6ee';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.22)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(gx + 8, panelY, gw - 16, Math.max(panelH, 60), 6);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('📖 圧縮曲線の読み方', gx + 18, panelY + 14);
@@ -353,7 +353,7 @@ class FoodCompressionVisualizer {
       const cx = gx + 14 + i * (cardW + 3);
       const cy = panelY + 18;
 
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.6)';
+      ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = item.color + '44';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -362,7 +362,7 @@ class FoodCompressionVisualizer {
       ctx.stroke();
 
       ctx.fillStyle = item.color;
-      ctx.strokeStyle = '#0a0f1a';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(cx + 12, cy + 12, 8, 0, Math.PI * 2);
@@ -378,7 +378,7 @@ class FoodCompressionVisualizer {
       ctx.textAlign = 'left';
       item.title.split('\n').forEach((ln, li) => ctx.fillText(ln, cx + 25, cy + 9 + li * 10));
 
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '7.5px "Noto Sans JP", sans-serif';
       item.body.split('\n').forEach((ln, li) => ctx.fillText(ln, cx + 6, cy + 30 + li * 10));
     });

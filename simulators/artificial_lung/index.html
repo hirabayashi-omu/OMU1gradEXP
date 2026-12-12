@@ -15,25 +15,25 @@
     async></script>
   <style>
     :root {
-      --bg: #0b0f14;
-      --bg2: #0f151c;
-      --panel: #131a22;
-      --panel2: #171f28;
-      --border: #263241;
-      --border-soft: #1d2733;
-      --text: #dce6f0;
-      --text-dim: #8494a5;
-      --text-faint: #57687a;
-      --blood: #c1554b;
-      --blood-soft: #7a3a35;
-      --o2: #45a99d;
-      --o2-soft: #2c6961;
-      --co2: #d1a24a;
-      --co2-soft: #8a6c31;
-      --water: #5586c4;
-      --water-soft: #39557c;
-      --warn: #d1704a;
-      --good: #5cb894;
+      --bg: #f4f8f1;
+      --bg2: #f9f6ee;
+      --panel: #fffdf6;
+      --panel2: #eef4ea;
+      --border: rgba(90, 159, 77, 0.22);
+      --border-soft: rgba(90, 159, 77, 0.14);
+      --text: #1a2118;
+      --text-dim: #4a5748;
+      --text-faint: #6b7a68;
+      --blood: #dc2626;
+      --blood-soft: rgba(220, 38, 38, 0.32);
+      --o2: #5a9f4d;
+      --o2-soft: rgba(90, 159, 77, 0.35);
+      --co2: #b45309;
+      --co2-soft: rgba(180, 83, 9, 0.32);
+      --water: #2563eb;
+      --water-soft: rgba(37, 99, 235, 0.32);
+      --warn: #c2410c;
+      --good: #059669;
       --serif: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
       --sans: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Segoe UI", sans-serif;
       --mono: "JetBrains Mono", "SF Mono", Consolas, "Courier New", monospace;
@@ -153,13 +153,13 @@
 
     .tabbtn:hover {
       color: var(--text);
-      background: rgba(255, 255, 255, 0.02);
+      background: rgba(90, 159, 77, 0.08);
     }
 
     .tabbtn.active {
       background: var(--panel);
       color: var(--text);
-      box-shadow: inset 0 0 0 1px var(--border);
+      box-shadow: 0 2px 6px rgba(40, 45, 39, 0.08), inset 0 0 0 1px var(--border);
     }
 
     .tabbtn.active .tnum {
@@ -280,7 +280,7 @@
     }
 
     .subtab.active {
-      color: var(--bg);
+      color: #ffffff;
       background: var(--o2);
       border-color: var(--o2);
     }
@@ -412,7 +412,7 @@
     .btn {
       width: 100%;
       background: var(--o2);
-      color: #08120f;
+      color: #ffffff;
       border: none;
       border-radius: 8px;
       padding: 11px 16px;
@@ -425,7 +425,7 @@
     }
 
     .btn:hover {
-      filter: brightness(1.1);
+      filter: brightness(0.94);
     }
 
     .btn:active {
@@ -433,13 +433,13 @@
     }
 
     .btn.co2 {
-      background: var(--co2);
-      color: #1a1408;
+      background: #d97706;
+      color: #ffffff;
     }
 
     .btn.water {
       background: var(--water);
-      color: #0a1524;
+      color: #ffffff;
     }
 
     /* ---------- Results ---------- */
@@ -528,7 +528,7 @@
     }
 
     .steprow:nth-child(even) {
-      background: rgba(255, 255, 255, 0.012);
+      background: rgba(90, 159, 77, 0.04);
     }
 
     .steprow .idx {
@@ -610,9 +610,9 @@
     }
 
     .note.warnnote {
-      border-color: rgba(209, 112, 74, 0.35);
-      background: rgba(209, 112, 74, 0.06);
-      color: #e3b7a4;
+      border-color: rgba(217, 119, 6, 0.35);
+      background: rgba(217, 119, 6, 0.08);
+      color: #9a3412;
     }
 
     .note.warnnote b {
@@ -635,7 +635,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 6px 20px rgba(40, 45, 39, 0.08);
       margin-bottom: 20px;
     }
 
@@ -674,19 +674,19 @@
     }
 
     .hud-item .val.blood {
-      color: #ff4757;
+      color: #dc2626;
     }
 
     .hud-item .val.gas {
-      color: #facc15;
+      color: #b45309;
     }
 
     .hud-item .val.water {
-      color: #38bdf8;
+      color: #0284c7;
     }
 
     .hud-item .val.oxy {
-      color: #45a99d;
+      color: #3a833d;
     }
 
     #circuit-canvas-container {
@@ -741,13 +741,13 @@
     }
 
     .ctrl-btn:hover {
-      background: #1c2633;
+      background: #e8f5e4;
       border-color: var(--o2);
     }
 
     .ctrl-btn.active {
       background: var(--o2);
-      color: var(--bg);
+      color: #ffffff;
       border-color: var(--o2);
     }
 
@@ -756,7 +756,7 @@
       width: 85px;
       height: 5px;
       border-radius: 3px;
-      background: #263241;
+      background: #dce8d6;
       outline: none;
     }
 
@@ -772,7 +772,7 @@
     /* Info Card */
     .circuit-info-card {
       margin-top: 14px;
-      background: rgba(23, 31, 40, 0.7);
+      background: var(--bg2);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 14px 18px;
@@ -1090,7 +1090,7 @@
       <a href="../index.html" class="back-link" style="display: inline-flex; align-items: center; gap: 8px; color: #38bdf8; text-decoration: none; font-size: 0.88rem; font-weight: 600; padding: 6px 14px; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 9999px; transition: all 0.2s ease;">
         ← シミュレータ一覧へ戻る
       </a>
-      <div style="font-size: 0.8rem; color: #8494a5; font-weight: 600;">
+      <div style="font-size: 0.8rem; color: #4a5748; font-weight: 600;">
         大阪公立大学高専 Mコース（総合工学システム学科）
       </div>
     </div>
@@ -3122,7 +3122,7 @@
         W,
         hM
       );
-      ctx.fillStyle = '#8494a5'; ctx.font = '11px ui-monospace,monospace';
+      ctx.fillStyle = '#4a5748'; ctx.font = '11px ui-monospace,monospace';
       ctx.fillText('X = 0（入口）', 4, H - 4);
       ctx.fillText('X = 1（出口）', W - 84, H - 4);
     }
@@ -3152,7 +3152,7 @@
         if (opts.xData) { const xv = opts.xData[i]; return (xv - opts.xMin) / (opts.xMax - opts.xMin); }
         return i / (n - 1);
       }
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.fillStyle = '#8494a5'; ctx.font = '10.5px ui-monospace,monospace';
+      ctx.strokeStyle = 'rgba(26,33,24,0.10)'; ctx.fillStyle = '#4a5748'; ctx.font = '10.5px ui-monospace,monospace';
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       for (let i = 0; i <= 4; i++) {
         const y = padT + plotH * i / 4;
@@ -3163,14 +3163,14 @@
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       const xmn = opts.xMin !== undefined ? opts.xMin : 0, xmx = opts.xMax !== undefined ? opts.xMax : 1;
       const xticks = [0, 0.25, 0.5, 0.75, 1].map(f => ({ v: xmn + f * (xmx - xmn), label: gz_fmt(xmn + f * (xmx - xmn), 2) }));
-      ctx.fillStyle = '#8494a5'; ctx.font = '10.5px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#4a5748'; ctx.font = '10.5px ui-monospace,monospace'; ctx.textAlign = 'center';
       xticks.forEach(t => {
         const frac = (t.v - xmn) / (xmx - xmn);
         const x = padL + plotW * Math.max(0, Math.min(1, frac));
-        ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.moveTo(x, padT); ctx.lineTo(x, H - padB + 4); ctx.stroke();
+        ctx.beginPath(); ctx.strokeStyle = 'rgba(26,33,24,0.14)'; ctx.moveTo(x, padT); ctx.lineTo(x, H - padB + 4); ctx.stroke();
         ctx.fillText(t.label, x, H - padB + 16);
       });
-      ctx.fillStyle = '#c3d2e6'; ctx.font = '11px -apple-system,"Hiragino Kaku Gothic ProN",sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#1a2118'; ctx.font = '11px -apple-system,"Hiragino Kaku Gothic ProN",sans-serif'; ctx.textAlign = 'center';
       if (opts.xLabel) ctx.fillText(opts.xLabel, padL + plotW / 2, H - 4);
       series.forEach(s => {
         ctx.strokeStyle = s.color; ctx.lineWidth = 2; ctx.beginPath();

@@ -42,7 +42,7 @@
       <span class="gpu-badge" id="gpuBadge">⚡ WebGPU Check</span>
       <span class="status-badge running" id="statusBadge">READY</span>
       <span id="statusMsg">パラメータを設定して解析実行ボタンを押してください</span>
-      <span id="kpiMa" style="font-family:monospace;font-size:12px;color:#5a7898;margin-left:8px;">Ma 0.176</span>
+      <span id="kpiMa" style="font-family:monospace;font-size:12px;color:#4a5748;margin-left:8px;">Ma 0.176</span>
     </div>
 
   </header>
@@ -179,7 +179,7 @@
           </div>
 
           <!-- 水平飛行トリム自動計算 (L = W) -->
-          <button id="btnAutoTrim" style="width:100%;margin-top:6px;padding:6px;font-size:11px;font-weight:600;background:rgba(0,212,255,0.12);color:#00d4ff;border:1px solid rgba(0,212,255,0.35);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
+          <button id="btnAutoTrim" style="width:100%;margin-top:6px;padding:6px;font-size:11px;font-weight:600;background:#e8f5e4;color:#2d6e30;border:1px solid rgba(90,159,77,0.4);border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all 0.2s;">
             <i data-lucide="scale"></i> 水平飛行トリム自動計算 (L = W)
           </button>
 
@@ -193,35 +193,35 @@
         </div>
 
         <!-- ── 高揚力装置 (フラップ) ────────────────────────── -->
-        <div class="panel-card" style="border-color: rgba(0, 212, 255, 0.3);">
-          <div class="card-header" style="color:#00d4ff;">
+        <div class="panel-card" style="border-color: rgba(90, 159, 77, 0.35);">
+          <div class="card-header" style="color:#3a833d;">
             <i data-lucide="sliders-horizontal"></i> 高揚力装置 (フラップ)
           </div>
 
           <div class="ctrl-group">
             <label class="ctrl-label" for="sliderFlap">
               フラップ舵角 δf
-              <span class="ctrl-val" id="valFlap" style="color:#00d4ff;">0° (格納)</span>
+              <span class="ctrl-val" id="valFlap" style="color:#3a833d;">0° (格納)</span>
             </label>
             <input type="range" id="sliderFlap" min="0" max="40" step="1" value="0">
           </div>
 
           <!-- フラップポジション プリセットボタン -->
           <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:4px; margin-top:4px;">
-            <button id="btnFlapUp" class="flap-btn active" data-deg="0" style="padding:5px 2px; font-size:10px; font-weight:600; background:rgba(0,212,255,0.18); color:#00d4ff; border:1px solid #00d4ff; border-radius:4px; cursor:pointer;">
+            <button id="btnFlapUp" class="flap-btn active" data-deg="0" style="padding:5px 2px; font-size:10px; font-weight:600; background:#5a9f4d; color:#ffffff; border:1px solid #5a9f4d; border-radius:4px; cursor:pointer;">
               UP (0°)
             </button>
-            <button id="btnFlapTakeoff" class="flap-btn" data-deg="15" style="padding:5px 2px; font-size:10px; font-weight:600; background:rgba(255,255,255,0.05); color:#94a3b8; border:1px solid rgba(255,255,255,0.15); border-radius:4px; cursor:pointer;">
+            <button id="btnFlapTakeoff" class="flap-btn" data-deg="15" style="padding:5px 2px; font-size:10px; font-weight:600; background:#f9f6ee; color:#4a5748; border:1px solid rgba(90,159,77,0.25); border-radius:4px; cursor:pointer;">
               離陸 (15°)
             </button>
-            <button id="btnFlapApproach" class="flap-btn" data-deg="25" style="padding:5px 2px; font-size:10px; font-weight:600; background:rgba(255,255,255,0.05); color:#94a3b8; border:1px solid rgba(255,255,255,0.15); border-radius:4px; cursor:pointer;">
+            <button id="btnFlapApproach" class="flap-btn" data-deg="25" style="padding:5px 2px; font-size:10px; font-weight:600; background:#f9f6ee; color:#4a5748; border:1px solid rgba(90,159,77,0.25); border-radius:4px; cursor:pointer;">
               進入 (25°)
             </button>
-            <button id="btnFlapLanding" class="flap-btn" data-deg="40" style="padding:5px 2px; font-size:10px; font-weight:600; background:rgba(255,255,255,0.05); color:#94a3b8; border:1px solid rgba(255,255,255,0.15); border-radius:4px; cursor:pointer;">
+            <button id="btnFlapLanding" class="flap-btn" data-deg="40" style="padding:5px 2px; font-size:10px; font-weight:600; background:#f9f6ee; color:#4a5748; border:1px solid rgba(90,159,77,0.25); border-radius:4px; cursor:pointer;">
               着陸 (40°)
             </button>
           </div>
-          <div style="font-size:9.5px; color:#94a3b8; margin-top:6px; line-height:1.35;">
+          <div style="font-size:9.5px; color:#4a5748; margin-top:6px; line-height:1.35;">
             ※ 展開すると揚力 $C_L$ が激増し、低速でも機体を支えられます（着陸時は抵抗も増大）。
           </div>
         </div>
@@ -250,21 +250,21 @@
         </div>
 
         <!-- ── 翼重量・構造試算 ────────────────────────────── -->
-        <div class="panel-card" style="border-color:rgba(255,170,0,0.35);">
-          <div class="card-header" style="color:#ffaa00;">
+        <div class="panel-card" style="border-color:rgba(217,119,6,0.35);">
+          <div class="card-header" style="color:#b45309;">
             <i data-lucide="scale"></i> 翼重量・構造試算
           </div>
 
-          <div style="background:rgba(10,22,40,0.8);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;">
+          <div style="background:#f9f6ee;border:1px solid rgba(90,159,77,0.22);border-radius:8px;padding:10px;">
             <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;">
               <span style="font-size:11px;color:var(--clr-muted);">主翼総質量 M</span>
-              <span style="font-size:16px;font-weight:700;color:#ffaa00;" id="weightTotalMass">988 kg</span>
+              <span style="font-size:16px;font-weight:700;color:#b45309;" id="weightTotalMass">988 kg</span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:baseline;">
               <span style="font-size:11px;color:var(--clr-muted);">主翼重力 W</span>
-              <span style="font-size:13px;font-weight:600;color:#ffffff;" id="weightTotalForce">9.69 kN</span>
+              <span style="font-size:13px;font-weight:600;color:#1a2118;" id="weightTotalForce">9.69 kN</span>
             </div>
-            <div id="weightCompareBadge" style="margin-top:6px;font-size:10.5px;padding:3px 6px;border-radius:4px;background:rgba(40,230,138,0.15);color:#28e68a;border:1px solid rgba(40,230,138,0.3);">
+            <div id="weightCompareBadge" style="margin-top:6px;font-size:10.5px;padding:3px 6px;border-radius:4px;background:rgba(5,150,105,0.12);color:#059669;border:1px solid rgba(5,150,105,0.3);">
               ✨ 超々ジュラルミン比: ▲747 kg (43% 軽量)
             </div>
           </div>
@@ -308,7 +308,7 @@
 
         <div class="kpi-card">
           <span class="kpi-label">翼自重 W (重力)</span>
-          <span class="kpi-val" id="kpiWeight" style="color:#ffaa00;">—</span>
+          <span class="kpi-val" id="kpiWeight" style="color:#b45309;">—</span>
         </div>
 
         <div class="kpi-card">
@@ -316,7 +316,7 @@
           <span class="kpi-val orange" id="kpiDrag">—</span>
         </div>
 
-        <div class="kpi-card" style="border-left:2px solid rgba(40,230,138,0.3);">
+        <div class="kpi-card" style="border-left:2px solid rgba(5,150,105,0.4);">
           <span class="kpi-label">翼端たわみ</span>
           <span class="kpi-val green" id="kpiDefl">—</span>
         </div>
@@ -353,7 +353,7 @@
             <button class="vtoggle-btn" id="btnCfdCpContour" title="翼面圧力コンター">
               <i data-lucide="gauge"></i> 圧力コンター
             </button>
-            <button class="vtoggle-btn" id="btnToggleLabels" title="翼型幾何名称・寸法ラベル表示切替" style="margin-left:6px;border-left:1px solid rgba(255,255,255,0.2);">
+            <button class="vtoggle-btn" id="btnToggleLabels" title="翼型幾何名称・寸法ラベル表示切替" style="margin-left:6px;border-left:1px solid rgba(90,159,77,0.25);">
               <i data-lucide="tag"></i> 幾何ラベル
             </button>
           </div>
@@ -382,8 +382,8 @@
             <div class="chart-title">
               📈 Cl–α 曲線 / Cd–α 曲線
               <div class="legend-row" style="margin-top:4px;">
-                <span class="legend-item"><span class="legend-dot" style="background:#00ccff;"></span>Cl 揚力係数</span>
-                <span class="legend-item"><span class="legend-dot" style="background:#ff6644;"></span>Cd×10 抗力係数</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#0284c7;"></span>Cl 揚力係数</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#ea580c;"></span>Cd×10 抗力係数</span>
               </div>
             </div>
             <div class="chart-inner">
@@ -395,8 +395,8 @@
             <div class="chart-title">
               🔴 応力–α / たわみ–α 曲線
               <div class="legend-row" style="margin-top:4px;">
-                <span class="legend-item"><span class="legend-dot" style="background:#ff4488;"></span>最大応力 [MPa]</span>
-                <span class="legend-item"><span class="legend-dot" style="background:#88ff44;"></span>翼端たわみ [cm]</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#dc2626;"></span>最大応力 [MPa]</span>
+                <span class="legend-item"><span class="legend-dot" style="background:#5a9f4d;"></span>翼端たわみ [cm]</span>
               </div>
             </div>
             <div class="chart-inner">

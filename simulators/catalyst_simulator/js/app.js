@@ -183,11 +183,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (cardAF) {
       if (Math.abs(engine.actualAF - 14.70) <= 0.15) {
-        cardAF.style.color = '#10b981'; // ストイキ（緑）
+        cardAF.style.color = '#059669'; // ストイキ（緑）
       } else if (engine.actualAF < 14.70) {
-        cardAF.style.color = '#ef4444'; // リッチ（赤）
+        cardAF.style.color = '#dc2626'; // リッチ（赤）
       } else {
-        cardAF.style.color = '#38bdf8'; // リーン（青）
+        cardAF.style.color = '#0284c7'; // リーン（青）
       }
     }
 
@@ -196,17 +196,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cardO2Status && cardO2) {
       if (engine.controlMode === 'failed_sensor') {
         cardO2Status.textContent = '⚠️ センサ故障 (断線・リーン固着)';
-        cardO2Status.style.color = '#ef4444';
-        cardO2.style.color = '#ef4444';
+        cardO2Status.style.color = '#dc2626';
+        cardO2.style.color = '#dc2626';
       } else if (engine.o2SensorVoltage > 0.60) {
         cardO2Status.textContent = 'リッチ状態 (起電力高)';
-        cardO2.style.color = '#ef4444';
+        cardO2.style.color = '#dc2626';
       } else if (engine.o2SensorVoltage < 0.30) {
         cardO2Status.textContent = 'リーン状態 (起電力低)';
-        cardO2.style.color = '#38bdf8';
+        cardO2.style.color = '#0284c7';
       } else {
         cardO2Status.textContent = 'ストイキオメトリ (目標)';
-        cardO2.style.color = '#10b981';
+        cardO2.style.color = '#059669';
       }
     }
 
@@ -226,7 +226,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sliderCatTemp.value = Math.round(engine.catalystTemp);
       const isWarm = engine.catalystTemp >= 300;
       valCatTemp.textContent = `${Math.round(engine.catalystTemp)} ℃ ${isWarm ? '(活性化済)' : '(暖機中…)'}`;
-      valCatTemp.style.color = isWarm ? '#10b981' : '#f59e0b';
+      valCatTemp.style.color = isWarm ? '#059669' : '#d97706';
     }
   }
 

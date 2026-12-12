@@ -51,7 +51,7 @@ class CircuitSchematicVisualizer {
         </defs>
 
         <!-- Background -->
-        <rect width="${width}" height="${height}" fill="#080e1c" rx="8" stroke="#1e3a63" stroke-width="1"/>
+        <rect width="${width}" height="${height}" fill="#ffffff" rx="8" stroke="rgba(90, 159, 77, 0.25)" stroke-width="1"/>
 
         <!-- Wire path lines (Main continuous backbone) -->
         <g stroke="#64748b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -122,7 +122,7 @@ class CircuitSchematicVisualizer {
           <text x="35" y="-2" fill="#ef4444" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="bold" text-anchor="middle">
             L<tspan dy="3" font-size="8.5">cable</tspan>
           </text>
-          <text x="35" y="38" fill="${isLActive ? '#94a3b8' : '#f87171'}" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" text-anchor="middle">
+          <text x="35" y="38" fill="${isLActive ? '#4a5748' : '#dc2626'}" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" text-anchor="middle">
             ${isLActive ? p.lCable.toFixed(0)+'nH' : '[OFF]'}
           </text>
         </g>
@@ -131,12 +131,12 @@ class CircuitSchematicVisualizer {
         <g class="circ-hover-group" data-element="R_ohm" transform="translate(170, 65)" style="cursor: pointer;" opacity="${isROhmActive ? '1.0' : '0.35'}">
           <rect x="-5" y="-15" width="70" height="50" fill="transparent" rx="4"/>
           <!-- Resistor rectangle (from 0 to 60) -->
-          <rect x="0" y="10" width="60" height="20" fill="#0f172a" stroke="#10b981" stroke-width="2.2" rx="2"/>
-          <text x="30" y="-2" fill="#34d399" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="bold" text-anchor="middle">
+          <rect x="0" y="10" width="60" height="20" fill="#e8f5e4" stroke="#059669" stroke-width="2.2" rx="2"/>
+          <text x="30" y="-2" fill="#059669" font-family="'JetBrains Mono', Consolas, monospace" font-size="11.5" font-weight="bold" text-anchor="middle">
             R<tspan dy="3" font-size="9">Ω</tspan>
           </text>
-          <text x="30" y="24" fill="#34d399" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">電解質膜</text>
-          <text x="30" y="44" fill="${isROhmActive ? '#10b981' : '#f87171'}" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="bold" text-anchor="middle">
+          <text x="30" y="24" fill="#047857" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">電解質膜</text>
+          <text x="30" y="44" fill="${isROhmActive ? '#059669' : '#dc2626'}" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="bold" text-anchor="middle">
             ${isROhmActive ? (p.targetCell==='full'?p.rOhm:p.rOhm/2).toFixed(1)+'mΩ' : '[OFF]'}
           </text>
         </g>
@@ -146,11 +146,11 @@ class CircuitSchematicVisualizer {
           <!-- Top Branch Left: R_cta (290 to 360) -->
           <g class="circ-hover-group" data-element="anode" transform="translate(290, 25)" style="cursor: pointer;">
             <rect x="-5" y="-10" width="80" height="40" fill="transparent" rx="4"/>
-            <rect x="0" y="10" width="70" height="20" fill="#0f172a" stroke="#f59e0b" stroke-width="2" rx="2"/>
-            <text x="35" y="4" fill="#fbbf24" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="bold" text-anchor="middle">
+            <rect x="0" y="10" width="70" height="20" fill="#fef3c7" stroke="#d97706" stroke-width="2" rx="2"/>
+            <text x="35" y="4" fill="#b45309" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="bold" text-anchor="middle">
               R<tspan dy="3" font-size="8.5">ct,a</tspan>
             </text>
-            <text x="35" y="24" fill="#fcd34d" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" font-weight="bold" text-anchor="middle">
+            <text x="35" y="24" fill="#92400e" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" font-weight="bold" text-anchor="middle">
               ${isAnodeActive ? p.rCtAnode.toFixed(1)+'mΩ' : '[OFF]'}
             </text>
           </g>
@@ -158,12 +158,12 @@ class CircuitSchematicVisualizer {
           <!-- Top Branch Right: Z_Wa (Anode Warburg) (380 to 450) -->
           <g class="circ-hover-group" data-element="anode" transform="translate(380, 25)" style="cursor: pointer;" opacity="${isAnodeWarburgActive ? '1.0' : '0.4'}">
             <rect x="-5" y="-10" width="80" height="40" fill="transparent" rx="4"/>
-            <rect x="0" y="10" width="70" height="20" fill="#1e1b4b" stroke="#f59e0b" stroke-width="1.8" rx="2"/>
-            <line x1="0" y1="30" x2="70" y2="10" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="3,2"/>
-            <text x="35" y="4" fill="#fbbf24" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="bold" text-anchor="middle">
+            <rect x="0" y="10" width="70" height="20" fill="#fef3c7" stroke="#d97706" stroke-width="1.8" rx="2"/>
+            <line x1="0" y1="30" x2="70" y2="10" stroke="#d97706" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <text x="35" y="4" fill="#b45309" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="bold" text-anchor="middle">
               Z<tspan dy="3" font-size="8.5">W,a</tspan>
             </text>
-            <text x="35" y="24" fill="#fcd34d" font-family="'JetBrains Mono', Consolas, monospace" font-size="9" font-weight="bold" text-anchor="middle">
+            <text x="35" y="24" fill="#92400e" font-family="'JetBrains Mono', Consolas, monospace" font-size="9" font-weight="bold" text-anchor="middle">
               ${isAnodeWarburgActive ? 'R='+p.rWarburgAnode.toFixed(0)+'mΩ' : '[0mΩ]'}
             </text>
           </g>
@@ -172,15 +172,15 @@ class CircuitSchematicVisualizer {
           <g class="circ-hover-group" data-element="anode" transform="translate(310, 105)" style="cursor: pointer;">
             <rect x="0" y="-10" width="120" height="40" fill="transparent" rx="4"/>
             <!-- Equal Capacitor Plates -->
-            <line x1="55" y1="10" x2="55" y2="30" stroke="#f59e0b" stroke-width="3"/>
-            <line x1="67" y1="10" x2="67" y2="30" stroke="#f59e0b" stroke-width="3"/>
-            <text x="61" y="43" fill="#f59e0b" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="bold" text-anchor="middle">
+            <line x1="55" y1="10" x2="55" y2="30" stroke="#d97706" stroke-width="3"/>
+            <line x1="67" y1="10" x2="67" y2="30" stroke="#d97706" stroke-width="3"/>
+            <text x="61" y="43" fill="#b45309" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="bold" text-anchor="middle">
               ${isAnodeActive ? `C<tspan dy="2" font-size="8.5">dl,a</tspan><tspan dy="-2"> (${p.cDlAnode.toFixed(0)}µF)</tspan>` : 'C_dl,a [OFF]'}
             </text>
           </g>
 
           <!-- Tank Label -->
-          <text x="370" y="15" fill="#f59e0b" font-family="'Outfit', sans-serif" font-size="10.5" font-weight="bold" text-anchor="middle">
+          <text x="370" y="15" fill="#b45309" font-family="'Outfit', sans-serif" font-size="10.5" font-weight="bold" text-anchor="middle">
             【 アノード HOR &amp; 水素拡散並列タンク ${isAnodeActive ? '' : '(OFF)'} 】
           </text>
         </g>
@@ -190,11 +190,11 @@ class CircuitSchematicVisualizer {
           <!-- Top Branch Left: R_ctc (560 to 630) -->
           <g class="circ-hover-group" data-element="cathode" transform="translate(560, 25)" style="cursor: pointer;">
             <rect x="-5" y="-10" width="80" height="40" fill="transparent" rx="4"/>
-            <rect x="0" y="10" width="70" height="20" fill="#0f172a" stroke="#0ea5e9" stroke-width="2" rx="2"/>
-            <text x="35" y="4" fill="#38bdf8" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="bold" text-anchor="middle">
+            <rect x="0" y="10" width="70" height="20" fill="#e0f2fe" stroke="#0284c7" stroke-width="2" rx="2"/>
+            <text x="35" y="4" fill="#0284c7" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="bold" text-anchor="middle">
               R<tspan dy="3" font-size="8.5">ct,c</tspan> (ORR)
             </text>
-            <text x="35" y="24" fill="#7dd3fc" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" font-weight="bold" text-anchor="middle">
+            <text x="35" y="24" fill="#0369a1" font-family="'JetBrains Mono', Consolas, monospace" font-size="10" font-weight="bold" text-anchor="middle">
               ${isCathodeActive ? p.rCtCathode.toFixed(1)+'mΩ' : '[OFF]'}
             </text>
           </g>
@@ -203,12 +203,12 @@ class CircuitSchematicVisualizer {
           <g class="circ-hover-group" data-element="warburg" transform="translate(650, 25)" style="cursor: pointer;" opacity="${isWarburgActive ? '1.0' : '0.4'}">
             <rect x="-5" y="-10" width="85" height="40" fill="transparent" rx="4"/>
             <!-- Warburg block symbol with diagonal line -->
-            <rect x="0" y="10" width="75" height="20" fill="#1e1b4b" stroke="#c084fc" stroke-width="2" rx="2"/>
-            <line x1="0" y1="30" x2="75" y2="10" stroke="#c084fc" stroke-width="1.5" stroke-dasharray="3,2"/>
-            <text x="37" y="4" fill="#c084fc" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="bold" text-anchor="middle">
+            <rect x="0" y="10" width="75" height="20" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2" rx="2"/>
+            <line x1="0" y1="30" x2="75" y2="10" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="3,2"/>
+            <text x="37" y="4" fill="#7c3aed" font-family="'JetBrains Mono', Consolas, monospace" font-size="11" font-weight="bold" text-anchor="middle">
               Z<tspan dy="3" font-size="8.5">W,c</tspan>
             </text>
-            <text x="37" y="24" fill="#e9d5ff" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">
+            <text x="37" y="24" fill="#5b21b6" font-family="'JetBrains Mono', Consolas, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">
               ${isWarburgActive ? 'R<tspan dy="2" font-size="7.5">W,c</tspan>='+p.rWarburg.toFixed(0)+'mΩ' : '[OFF]'}
             </text>
           </g>
@@ -217,15 +217,15 @@ class CircuitSchematicVisualizer {
           <g class="circ-hover-group" data-element="cathode" transform="translate(580, 105)" style="cursor: pointer;">
             <rect x="0" y="-10" width="120" height="40" fill="transparent" rx="4"/>
             <!-- Parallel Equal Capacitor / CPE Plates -->
-            <line x1="55" y1="10" x2="55" y2="30" stroke="#38bdf8" stroke-width="3"/>
-            <line x1="67" y1="10" x2="67" y2="30" stroke="#38bdf8" stroke-width="3"/>
-            <text x="61" y="43" fill="#38bdf8" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="bold" text-anchor="middle">
+            <line x1="55" y1="10" x2="55" y2="30" stroke="#0284c7" stroke-width="3"/>
+            <line x1="67" y1="10" x2="67" y2="30" stroke="#0284c7" stroke-width="3"/>
+            <text x="61" y="43" fill="#0284c7" font-family="'JetBrains Mono', Consolas, monospace" font-size="10.5" font-weight="bold" text-anchor="middle">
               ${isCathodeActive ? `CPE<tspan dy="2" font-size="8.5">c</tspan><tspan dy="-2"> (Q=${p.qCathode.toFixed(0)}mF, n=${p.nCathode.toFixed(2)})</tspan>` : 'CPE_c [OFF]'}
             </text>
           </g>
 
           <!-- Tank Label -->
-          <text x="645" y="15" fill="#38bdf8" font-family="'Outfit', sans-serif" font-size="10.5" font-weight="bold" text-anchor="middle">
+          <text x="645" y="15" fill="#0284c7" font-family="'Outfit', sans-serif" font-size="10.5" font-weight="bold" text-anchor="middle">
             【 カソード ORR + 物質移動 並列タンク ${isCathodeActive ? '' : '(OFF)'} 】
           </text>
         </g>

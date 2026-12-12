@@ -27,9 +27,9 @@ class MaterialTestVisualizer {
 
   drawBackground(ctx, w, h) {
     const bgGrad = ctx.createRadialGradient(w * 0.3, h * 0.4, 50, w * 0.3, h * 0.4, 700);
-    bgGrad.addColorStop(0, '#0c1322');
-    bgGrad.addColorStop(0.6, '#070b14');
-    bgGrad.addColorStop(1, '#030509');
+    bgGrad.addColorStop(0, '#ffffff');
+    bgGrad.addColorStop(0.6, '#f4f8f1');
+    bgGrad.addColorStop(1, '#e8f0e4');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
   }
@@ -117,7 +117,7 @@ class MaterialTestVisualizer {
       this.drawCompressionSpecimen(ctx, cx, upperChuckY, lowerChuckY, strain, isFractured, mat);
     }
 
-    ctx.fillStyle = '#f59e0b';
+    ctx.fillStyle = '#b45309';
     ctx.font = 'bold 12px monospace';
     ctx.textAlign = 'left';
     ctx.fillText('荷重 F = ' + matEngine.currentForce.toFixed(2) + ' kN', cx + 42, upperChuckY - 43);
@@ -245,15 +245,15 @@ class MaterialTestVisualizer {
     const mat = matEngine.currentMaterial;
 
     // パネル背景
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+    ctx.fillStyle = '#fffdf6';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.3)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.roundRect(gx, gy, gw, gh, 10);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = 'bold 13px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(`📈 応力-ひずみ曲線 (S-S線図) - ${mat.name}`, gx + 20, gy + 26);
@@ -275,13 +275,13 @@ class MaterialTestVisualizer {
     let maxStrain = Math.max(0.05, eps_f_m * 1.3);
     maxStrain = Math.ceil(maxStrain * 20) / 20;
 
-    ctx.fillStyle = '#060a12';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(plotX, plotY, plotW, plotH);
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.25)';
     ctx.strokeRect(plotX, plotY, plotW, plotH);
 
     // グリッド
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.15)';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.14)';
     ctx.lineWidth = 1;
     for (let i = 1; i <= 5; i++) {
       const py = plotY + plotH - (i / 5) * plotH;
@@ -290,7 +290,7 @@ class MaterialTestVisualizer {
       ctx.moveTo(plotX, py);
       ctx.lineTo(plotX + plotW, py);
       ctx.stroke();
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '9px monospace';
       ctx.textAlign = 'right';
       ctx.fillText(sVal, plotX - 6, py + 3);
@@ -305,7 +305,7 @@ class MaterialTestVisualizer {
       ctx.fillText(eVal + '%', px, plotY + plotH + 14);
     }
 
-    ctx.fillStyle = '#38bdf8';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('応力 σ [MPa]', plotX + 80, plotY - 8);
@@ -322,7 +322,7 @@ class MaterialTestVisualizer {
 
     if (eh.length > 1) {
       // 面塗り
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.12)';
       ctx.beginPath();
       ctx.moveTo(toX(eh[0]), plotY + plotH);
       for (let i = 0; i < eh.length; i++) {
@@ -333,7 +333,7 @@ class MaterialTestVisualizer {
       ctx.fill();
 
       // S-S曲線
-      ctx.strokeStyle = '#38bdf8';
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 2.5;
       ctx.lineJoin = 'round';
       ctx.beginPath();
@@ -441,16 +441,16 @@ class MaterialTestVisualizer {
 
     // ─ キーポイント配列 ─
     const keyPoints = isSoft ? [
-      { ...p1, label: '①', color: '#64748b', desc: '初期' },
-      { ...p2, label: '②', color: '#22d3ee', desc: '非線形開始' },
-      { ...p3, label: '③', color: '#ef4444', desc: '最大応力' },
-      { ...p4, label: '④', color: '#a78bfa', desc: '破断' },
+      { ...p1, label: '①', color: '#4a5748', desc: '初期' },
+      { ...p2, label: '②', color: '#0284c7', desc: '非線形開始' },
+      { ...p3, label: '③', color: '#dc2626', desc: '最大応力' },
+      { ...p4, label: '④', color: '#7c3aed', desc: '破断' },
     ] : [
-      { ...p1, label: '①', color: '#64748b', desc: '無負荷' },
-      { ...p2, label: '②', color: '#f59e0b', desc: '降伏点' },
-      { ...p3, label: '③', color: '#ef4444', desc: '引張強さ' },
-      ...(p4 ? [{ ...p4, label: '④', color: '#a78bfa', desc: 'ネッキング' }] : []),
-      ...(p5 ? [{ ...p5, label: '⑤', color: '#22d3ee', desc: '破断' }] : []),
+      { ...p1, label: '①', color: '#4a5748', desc: '無負荷' },
+      { ...p2, label: '②', color: '#d97706', desc: '降伏点' },
+      { ...p3, label: '③', color: '#dc2626', desc: '引張強さ' },
+      ...(p4 ? [{ ...p4, label: '④', color: '#7c3aed', desc: 'ネッキング' }] : []),
+      ...(p5 ? [{ ...p5, label: '⑤', color: '#0284c7', desc: '破断' }] : []),
     ];
 
     ctx.save();
@@ -467,7 +467,7 @@ class MaterialTestVisualizer {
 
       // 丸バッジ
       ctx.fillStyle = pt.color;
-      ctx.strokeStyle = '#0a0f1a';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(px, py, 9, 0, Math.PI * 2);
@@ -513,29 +513,29 @@ class MaterialTestVisualizer {
     const eps_u   = peakStrain > 0 ? peakStrain : (mat.eps_u || 0.5);
 
     const items = isSoft ? [
-      { badge: '①', color: '#64748b', title: '初期状態', body: '変形なし・荷重ゼロ' },
-      { badge: '②', color: '#22d3ee', title: '伸び始め', body: `弾性変形\n(ε≈${(eps_u * 40).toFixed(0)}%)` },
-      { badge: '③', color: '#ef4444', title: `最大応力 σu`, body: `${sigma_u.toFixed(2)} MPa\n(ε≈${peakPct}%)` },
-      { badge: '④', color: '#a78bfa', title: '破断', body: `材料破断\n(ε≈${fracPct}%)` },
+      { badge: '①', color: '#4a5748', title: '初期状態', body: '変形なし・荷重ゼロ' },
+      { badge: '②', color: '#0284c7', title: '伸び始め', body: `弾性変形\n(ε≈${(eps_u * 40).toFixed(0)}%)` },
+      { badge: '③', color: '#dc2626', title: `最大応力 σu`, body: `${sigma_u.toFixed(2)} MPa\n(ε≈${peakPct}%)` },
+      { badge: '④', color: '#7c3aed', title: '破断', body: `材料破断\n(ε≈${fracPct}%)` },
     ] : [
-      { badge: '①', color: '#64748b', title: '弾性域', body: `元に戻る変形\nE=${(mat.E||0).toFixed(0)} MPa` },
-      { badge: '②', color: '#f59e0b', title: `降伏点 σy`, body: `${sigma_y.toFixed(1)} MPa\n永久変形の開始` },
-      { badge: '③', color: '#ef4444', title: `最大強さ σu`, body: `${sigma_u.toFixed(1)} MPa\nピーク応力` },
-      { badge: '④', color: '#a78bfa', title: 'くびれ・軟化', body: `破断前の局所変形\n(ε→${fracPct}%)` },
-      { badge: '⑤', color: '#22d3ee', title: '破断', body: `破断完了\n(応力ゼロ)` },
+      { badge: '①', color: '#4a5748', title: '弾性域', body: `元に戻る変形\nE=${(mat.E||0).toFixed(0)} MPa` },
+      { badge: '②', color: '#d97706', title: `降伏点 σy`, body: `${sigma_y.toFixed(1)} MPa\n永久変形の開始` },
+      { badge: '③', color: '#dc2626', title: `最大強さ σu`, body: `${sigma_u.toFixed(1)} MPa\nピーク応力` },
+      { badge: '④', color: '#7c3aed', title: 'くびれ・軟化', body: `破断前の局所変形\n(ε→${fracPct}%)` },
+      { badge: '⑤', color: '#0284c7', title: '破断', body: `破断完了\n(応力ゼロ)` },
     ];
 
     // ─ パネル背景 ─
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 15, 30, 0.85)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.15)';
+    ctx.fillStyle = '#f9f6ee';
+    ctx.strokeStyle = 'rgba(90, 159, 77, 0.22)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(gx + 8, panelY, gw - 16, Math.max(panelH - 4, 80), 6);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#2d6e30';
     ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('📖 グラフの読み方', gx + 18, panelY + 16);
@@ -548,7 +548,7 @@ class MaterialTestVisualizer {
       const cx = gx + 14 + i * (cardW + 4);
       const cy = panelY + 22;
 
-      ctx.fillStyle = 'rgba(30, 41, 59, 0.6)';
+      ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = item.color + '44';
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -558,7 +558,7 @@ class MaterialTestVisualizer {
 
       // バッジ
       ctx.fillStyle = item.color;
-      ctx.strokeStyle = '#0a0f1a';
+      ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.arc(cx + 14, cy + 14, 9, 0, Math.PI * 2);
@@ -576,7 +576,7 @@ class MaterialTestVisualizer {
       item.title.split('\n').forEach((ln, li) => ctx.fillText(ln, cx + 28, cy + 11 + li * 12));
 
       // 説明文（実測値を含む）
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#4a5748';
       ctx.font = '8px "Noto Sans JP", sans-serif';
       item.body.split('\n').forEach((ln, li) => ctx.fillText(ln, cx + 8, cy + 32 + li * 11));
     });

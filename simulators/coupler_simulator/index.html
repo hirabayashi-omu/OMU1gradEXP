@@ -48,7 +48,7 @@
     <aside class="side-panel collapsed" id="scenarioSidebar">
       <div class="sidebar-header">
         <div class="sidebar-title">
-          <i class="ph-bold ph-lightning" style="color: #38bdf8;"></i>
+          <i class="ph-bold ph-lightning" style="color: #5a9f4d;"></i>
           <span>自動運転シナリオ</span>
         </div>
         <button id="btnSidebarClose" class="float-btn" title="閉じる"><i class="ph-bold ph-x"></i></button>
@@ -140,9 +140,9 @@
             <button id="camTop" class="tool-btn"><i class="ph-bold ph-arrow-down"></i> 上面</button>
             <button id="camSide" class="tool-btn"><i class="ph-bold ph-arrow-right"></i> 側面</button>
             <button id="camOverview" class="tool-btn"><i class="ph-bold ph-cube"></i> 全体</button>
-            <button id="btnToggleCab" class="tool-btn" style="background:#0284c7; color:#fff; font-weight:700;" title="車両運転台（ワンハンドルマスコン・逆転器）を開閉"><i class="ph-bold ph-game-controller"></i> 運転台</button>
+            <button id="btnToggleCab" class="tool-btn" style="background:#5a9f4d; color:#fff; font-weight:700;" title="車両運転台（ワンハンドルマスコン・逆転器）を開閉"><i class="ph-bold ph-game-controller"></i> 運転台</button>
             <label class="tool-fem-label">
-              <input type="checkbox" id="toggleFEM" checked style="accent-color: #0284c7;"> FEM応力カラー表示
+              <input type="checkbox" id="toggleFEM" checked style="accent-color: #5a9f4d;"> FEM応力カラー表示
             </label>
           </div>
 
@@ -175,7 +175,7 @@
       <div id="cabControllerFloat" class="cab-float">
         <div class="cab-header" id="cabFloatHeader">
           <div class="cab-title">
-            <i class="ph-bold ph-game-controller" style="color: #38bdf8;"></i>
+            <i class="ph-bold ph-game-controller" style="color: #5a9f4d;"></i>
             <span>車両運転台 (Cab Controller)</span>
           </div>
           <div style="display: flex; gap: 4px; align-items: center;">
@@ -199,7 +199,7 @@
 
           <!-- 2. ノッチ段数LEDインジケータバー -->
           <div class="cab-notch-display-row">
-            <span style="font-size: 0.68rem; color: #94a3b8; font-weight: 600;">ノッチ段数:</span>
+            <span style="font-size: 0.68rem; color: #4a5748; font-weight: 600;">ノッチ段数:</span>
             <span id="cabCurrentNotchText" class="notch-current-badge">中立 (N 惰行)</span>
           </div>
           <div class="cab-led-bar" id="cabLedBar" title="ノッチ状態インジケータ灯">
@@ -263,7 +263,7 @@
       <div id="knuckleFemFloat" class="analysis-float">
         <div class="fem-float-header" id="femFloatHeader">
           <div class="float-title-box">
-            <i class="ph-bold ph-chart-line-up" style="color: #38bdf8;"></i>
+            <i class="ph-bold ph-chart-line-up" style="color: #5a9f4d;"></i>
             <span class="float-title">解析グラフ &amp; ナックルFEM</span>
           </div>
           <div class="fem-float-controls">
@@ -296,11 +296,11 @@
             <div class="fem-float-metrics">
               <div class="metric-row">
                 <span class="m-lbl">応力入力点 (衝突点):</span>
-                <strong id="femFloatContactPt" class="m-val" style="color: #38bdf8;">喉部フック面 (Pulling)</strong>
+                <strong id="femFloatContactPt" class="m-val" style="color: #3a833d;">喉部フック面 (Pulling)</strong>
               </div>
               <div class="metric-row">
                 <span class="m-lbl">回転中心拘束:</span>
-                <strong class="m-val" style="color: #94a3b8;">ピボットピン完全固定</strong>
+                <strong class="m-val" style="color: #4a5748;">ピボットピン完全固定</strong>
               </div>
               <div class="metric-row">
                 <span class="m-lbl">喉部集中応力 (Throat):</span>
@@ -346,7 +346,7 @@
             </div>
             <div class="chart-box">
               <div class="ss-live-badge-row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; padding:4px 8px; background:rgba(15,23,42,0.7); border-radius:4px; border:1px solid rgba(56,189,248,0.25);">
-                <span style="font-size:11px; color:#94a3b8; font-weight:600;">ナックル最大応力 &sigma;<sub>max</sub>:</span>
+                <span style="font-size:11px; color:#4a5748; font-weight:600;">ナックル最大応力 &sigma;<sub>max</sub>:</span>
                 <span id="ssCurrentMaxStress" style="font-family:'JetBrains Mono', monospace; font-weight:bold; font-size:13px; color:#00f2fe;">0.0 MPa</span>
                 <span id="ssYieldStatus" style="font-size:10px; font-weight:600; padding:2px 6px; border-radius:3px; background:rgba(34,197,94,0.2); color:#4ade80;">弾性域 (0%)</span>
               </div>
@@ -360,7 +360,7 @@
               <div class="force-metrics-compact">
                 <div class="f-cell">
                   <span class="f-lbl">瞬時衝撃力</span>
-                  <strong id="tabForceCurrent" class="f-val" style="color: #38bdf8;">0.0 kN</strong>
+                  <strong id="tabForceCurrent" class="f-val" style="color: #3a833d;">0.0 kN</strong>
                 </div>
                 <div class="f-cell">
                   <span class="f-lbl">ピーク衝撃力</span>
@@ -386,7 +386,7 @@
             <div class="telemetry-tab-content">
               <div class="tel-section-box">
                 <div class="tel-section-title">
-                  <i class="ph-bold ph-activity" style="color: #0284c7;"></i> FEM応力・材料安全性
+                  <i class="ph-bold ph-activity" style="color: #5a9f4d;"></i> FEM応力・材料安全性
                 </div>
                 <div class="telemetry-grid-compact">
                   <div class="tel-item-c">
@@ -422,7 +422,7 @@
 
               <div class="tel-section-box" style="margin-top: 10px;">
                 <div class="tel-section-title">
-                  <i class="ph-bold ph-shield-check" style="color: #0284c7;"></i> 緩衝器・エネルギー力学
+                  <i class="ph-bold ph-shield-check" style="color: #5a9f4d;"></i> 緩衝器・エネルギー力学
                 </div>
                 <div class="telemetry-grid-compact">
                   <div class="tel-item-c">
@@ -468,10 +468,10 @@
   <script src="js/simulator.js?v=1789279600000"></script>
   <!-- 破断限界警告オーバーレイ -->
   <div id="alertOverlay" class="alert-overlay hidden" style="display: none; position: fixed; inset: 0; background: rgba(220, 38, 38, 0.4); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
-    <div style="background: #1e293b; border: 2px solid #ef4444; border-radius: 12px; padding: 24px 32px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,0.8); max-width: 420px;">
-      <div style="font-size: 2.5rem; color: #ef4444; margin-bottom: 8px;"><i class="ph-bold ph-warning-octagon"></i></div>
-      <h3 style="color: #f87171; margin-bottom: 8px; font-size: 1.2rem;">材料破断限界到達 (FRACTURE)</h3>
-      <p style="color: #cbd5e1; font-size: 0.85rem; line-height: 1.5; margin-bottom: 16px;">
+    <div style="background: #fffdf6; border: 2px solid #dc2626; border-radius: 12px; padding: 24px 32px; text-align: center; box-shadow: 0 20px 50px rgba(40,45,39,0.25); max-width: 420px;">
+      <div style="font-size: 2.5rem; color: #dc2626; margin-bottom: 8px;"><i class="ph-bold ph-warning-octagon"></i></div>
+      <h3 style="color: #dc2626; margin-bottom: 8px; font-size: 1.2rem;">材料破断限界到達 (FRACTURE)</h3>
+      <p style="color: #4a5748; font-size: 0.85rem; line-height: 1.5; margin-bottom: 16px;">
         衝突荷重が連結器材料の極限引張強さ（σu: 480 MPa）を超過し、ナックル喉部に破断・亀裂が発生しました。
       </p>
       <button onclick="document.getElementById('btnResetAll').click();" style="background: #ef4444; color: white; border: none; padding: 8px 20px; border-radius: 6px; font-weight: bold; cursor: pointer;">

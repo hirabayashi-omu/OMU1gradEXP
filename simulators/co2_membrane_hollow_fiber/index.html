@@ -9,22 +9,23 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
   <style>
     :root {
-      --bg: #0b1220;
-      --panel: #111b2e;
-      --panel2: #0e1728;
-      --line: #22314a;
-      --text: #e7edf3;
-      --sub: #8fa1bd;
-      --fluid1: #f2a541;
-      --fluid1-dim: #7a5a26;
-      --fluid2: #37c6d0;
-      --fluid2-dim: #1f5b60;
-      --gel: #9b8bc4;
-      --sup: #7f8ea3;
-      --co2: #5ed6a4;
-      --h2: #e8825f;
-      --h2o: #5aa9e6;
-      --good: #5ed6a4;
+      --bg: #f4f8f1;
+      --panel: #fffdf6;
+      --panel2: #f9f6ee;
+      --line: #d8e4d3;
+      --text: #1a2118;
+      --sub: #4a5748;
+      --fluid1: #d97706;
+      --fluid1-dim: #fef3c7;
+      --fluid2: #0e7490;
+      --fluid2-dim: #e8f5e4;
+      --gel: #7c3aed;
+      --sup: #64748b;
+      --co2: #15803d;
+      --h2: #c2410c;
+      --h2o: #0284c7;
+      --good: #059669;
+      --accent: #5a9f4d;
       --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
       --sans: -apple-system, "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
     }
@@ -62,7 +63,7 @@
       z-index: 100;
       transform: translateX(0);
       transition: transform .22s ease;
-      box-shadow: 12px 0 32px rgba(0, 0, 0, .45);
+      box-shadow: 8px 0 24px rgba(40, 45, 39, .12);
     }
 
     .side.closed {
@@ -73,7 +74,7 @@
     .sideBackdrop {
       position: fixed;
       inset: 0;
-      background: rgba(4, 8, 16, .55);
+      background: rgba(26, 33, 24, .35);
       z-index: 90;
       opacity: 0;
       pointer-events: none;
@@ -185,13 +186,15 @@
     }
 
     .seg button.active {
-      background: var(--fluid2-dim);
-      color: var(--text);
+      background: #e8f5e4;
+      color: #1a2118;
+      font-weight: 600;
     }
 
     .seg.spec button.active {
-      background: #1e4536;
-      color: var(--text);
+      background: #e8f5e4;
+      color: #1a2118;
+      font-weight: 600;
     }
 
     .run {
@@ -199,8 +202,8 @@
       padding: 11px;
       border-radius: 8px;
       border: none;
-      background: var(--fluid2);
-      color: #04211f;
+      background: #5a9f4d;
+      color: #ffffff;
       font-weight: 700;
       font-size: 13.5px;
       cursor: pointer;
@@ -212,7 +215,7 @@
     }
 
     .run.secondary {
-      background: transparent;
+      background: #fffdf6;
       border: 1px solid var(--line);
       color: var(--text);
       font-weight: 600;
@@ -228,7 +231,7 @@
     #transientRunBtn {
       background: var(--h2o);
       border: none;
-      color: #04211f;
+      color: #ffffff;
     }
 
     .foot {
@@ -283,7 +286,7 @@
     }
 
     .metric.hi .v {
-      color: #f4d35e;
+      color: #b45309;
     }
 
     .panel {
@@ -428,7 +431,8 @@
       align-items: center;
       justify-content: center;
       font-size: 10px;
-      color: #05070d;
+      color: #ffffff;
+      font-weight: 600;
       font-family: var(--mono);
     }
 
@@ -436,9 +440,9 @@
       width: 100%;
       padding: 11px;
       border-radius: 8px;
-      border: 1px solid var(--fluid1-dim);
-      background: linear-gradient(180deg, #1a1530, #141026);
-      color: var(--fluid1);
+      border: 1px solid rgba(90, 159, 77, 0.35);
+      background: #eef4ea;
+      color: #3a833d;
       font-weight: 700;
       font-size: 13.5px;
       cursor: pointer;
@@ -447,13 +451,14 @@
     }
 
     .theoryBtn:hover {
-      border-color: var(--fluid1);
+      border-color: #5a9f4d;
+      background: #e8f5e4;
     }
 
     .overlay {
       position: fixed;
       inset: 0;
-      background: rgba(4, 7, 14, 0.72);
+      background: rgba(26, 33, 24, 0.45);
       backdrop-filter: blur(2px);
       z-index: 50;
       display: none;
@@ -473,7 +478,7 @@
       background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 14px;
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 20px 50px rgba(40, 45, 39, 0.22);
       animation: pop .18s ease-out;
     }
 
@@ -754,7 +759,7 @@
 
     .run.sky {
       background: var(--h2o);
-      color: #04211f;
+      color: #ffffff;
       border: none;
     }
 
@@ -822,9 +827,9 @@
     .hint:hover,
     .hint.show,
     .hint:focus {
-      background: var(--fluid2-dim);
-      color: var(--text);
-      border-color: var(--fluid2);
+      background: #e8f5e4;
+      color: #1a2118;
+      border-color: #5a9f4d;
       outline: none;
     }
 
@@ -841,7 +846,7 @@
       position: fixed;
       z-index: 200;
       max-width: 270px;
-      background: var(--panel2);
+      background: var(--panel);
       border: 1px solid var(--line);
       border-radius: 8px;
       padding: 9px 11px;
@@ -849,7 +854,7 @@
       line-height: 1.7;
       color: var(--text);
       font-weight: 400;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 8px 24px rgba(40, 45, 39, 0.16);
     }
 
     #gTip.show {
@@ -905,13 +910,13 @@
       color: var(--sub);
       font-size: 13px;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+      box-shadow: 0 4px 12px rgba(40, 45, 39, .14);
       transition: left .22s ease;
     }
 
     .sideToggleBtn:hover {
       color: var(--text);
-      border-color: var(--fluid2);
+      border-color: #5a9f4d;
     }
 
     .sideToggleBtn.side-open {
@@ -933,11 +938,11 @@
   border-radius: 8px;
   font-family: var(--sans);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(90, 159, 77, 0.22);
 }
 .visualBtn:hover {
   transform: translateY(-1.5px);
-  filter: brightness(1.1);
+  filter: brightness(1.06);
 }
 .visualBtn:active {
   transform: translateY(0);
@@ -946,9 +951,9 @@
 .visualModalBackdrop {
   position: fixed;
   inset: 0;
-  background: rgba(5, 10, 20, 0.82);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(26, 33, 24, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   z-index: 10000;
   display: flex;
   align-items: center;
@@ -963,14 +968,14 @@
 }
 
 .visualModal {
-  background: #0d1527;
-  border: 1px solid #253754;
+  background: #fffdf6;
+  border: 1px solid #d8e4d3;
   border-radius: 16px;
   width: 95vw;
   height: 93vh;
   max-width: 1750px;
   max-height: 1080px;
-  box-shadow: 0 25px 60px -10px rgba(0, 0, 0, 0.8), 0 0 40px rgba(94, 214, 164, 0.12);
+  box-shadow: 0 25px 60px -10px rgba(40, 45, 39, 0.28);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -987,8 +992,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 14px 22px;
-  background: #111c33;
-  border-bottom: 1px solid #223450;
+  background: #f4f8f1;
+  border-bottom: 1px solid #d8e4d3;
   flex-shrink: 0;
 }
 .visualModalTitleBox {
@@ -999,7 +1004,7 @@
 .visualModalTitle {
   font-size: 17px;
   font-weight: 700;
-  color: #fff;
+  color: #1a2118;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1011,9 +1016,9 @@
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.badge-gold { background: rgba(242, 165, 65, 0.2); color: #f5b963; border: 1px solid rgba(242, 165, 65, 0.4); }
-.badge-teal { background: rgba(55, 198, 208, 0.2); color: #5ce1ea; border: 1px solid rgba(55, 198, 208, 0.4); }
-.badge-green { background: rgba(94, 214, 164, 0.2); color: #5ed6a4; border: 1px solid rgba(94, 214, 164, 0.4); }
+.badge-gold { background: #fef3c7; color: #b45309; border: 1px solid rgba(217, 119, 6, 0.35); }
+.badge-teal { background: #e0f2fe; color: #0369a1; border: 1px solid rgba(2, 132, 199, 0.35); }
+.badge-green { background: #e8f5e4; color: #3a833d; border: 1px solid rgba(90, 159, 77, 0.35); }
 
 .visualModalSub {
   font-size: 11.5px;
@@ -1021,9 +1026,9 @@
 }
 
 .visualModalCloseBtn {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #c7d5e6;
+  background: #eef4ea;
+  border: 1px solid #d8e4d3;
+  color: #4a5748;
   width: 34px;
   height: 34px;
   border-radius: 8px;
@@ -1035,9 +1040,9 @@
   transition: all 0.18s ease;
 }
 .visualModalCloseBtn:hover {
-  background: rgba(235, 87, 87, 0.25);
-  color: #ff8585;
-  border-color: rgba(235, 87, 87, 0.4);
+  background: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
 }
 
 .visualToolbar {
@@ -1045,8 +1050,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 20px;
-  background: #0f182c;
-  border-bottom: 1px solid #1c2c47;
+  background: #f9f6ee;
+  border-bottom: 1px solid #d8e4d3;
   flex-wrap: wrap;
   gap: 12px;
   flex-shrink: 0;
@@ -1064,15 +1069,15 @@
 
 .visualBtnGroup {
   display: inline-flex;
-  background: #15223c;
+  background: #eef4ea;
   border-radius: 7px;
   padding: 3px;
-  border: 1px solid #233758;
+  border: 1px solid #d8e4d3;
 }
 .visualBtnGroup button {
   background: transparent;
   border: none;
-  color: #a4b7d0;
+  color: #4a5748;
   padding: 4px 11px;
   font-size: 12px;
   border-radius: 5px;
@@ -1081,13 +1086,13 @@
   font-family: var(--sans);
 }
 .visualBtnGroup button:hover {
-  color: #fff;
+  color: #1a2118;
 }
 .visualBtnGroup button.active {
-  background: #273e66;
-  color: #fff;
+  background: #5a9f4d;
+  color: #ffffff;
   font-weight: 600;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+  box-shadow: 0 1px 4px rgba(40,45,39,0.15);
 }
 
 .visualBody {
@@ -1112,8 +1117,8 @@
 }
 
 .visualSidePanel {
-  background: #0f182a;
-  border-left: 1px solid #1f304c;
+  background: #f4f8f1;
+  border-left: 1px solid #d8e4d3;
   padding: 18px 18px;
   overflow-y: auto;
   display: flex;
@@ -1122,15 +1127,15 @@
 }
 
 .eduCard {
-  background: #142036;
-  border: 1px solid #223758;
+  background: #fffdf6;
+  border: 1px solid #d8e4d3;
   border-radius: 10px;
   padding: 13px 15px;
 }
 .eduCardTitle {
   font-size: 13px;
   font-weight: 700;
-  color: #e5eef9;
+  color: #1a2118;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -1138,12 +1143,12 @@
 }
 .eduCardText {
   font-size: 12px;
-  color: #9ab0ce;
+  color: #4a5748;
   line-height: 1.62;
   margin: 0;
 }
 .eduCardHighlight {
-  color: #5ed6a4;
+  color: #3a833d;
   font-weight: 600;
 }
 
@@ -1161,12 +1166,12 @@
   font-family: var(--mono);
   font-size: 14px;
   font-weight: 600;
-  color: #fff;
+  color: #1a2118;
 }
 .meterBar {
   width: 100%;
   height: 7px;
-  background: #1d2c47;
+  background: #e2ece0;
   border-radius: 4px;
   overflow: hidden;
   margin-top: 3px;
@@ -1235,7 +1240,7 @@
 .animTimeVal {
   font-family: var(--mono);
   font-size: 13px;
-  color: #5ce1ea;
+  color: #0369a1;
   min-width: 68px;
   font-weight: 600;
 }
@@ -1434,11 +1439,11 @@
           <div class="controlBarRight">
             <div id="modelActionButtons" style="display:flex;align-items:center;gap:8px;">
               <button class="run" id="runBtn">シミュレーション実行</button>
-              <button class="run visualBtn" id="openVisualModelBtn" style="background: linear-gradient(135deg, #f2a541, #e28743); color: #0b1220; font-weight: 700; box-shadow: 0 2px 10px rgba(242,165,65,0.3);">✨ ダイナミクス可視化</button>
+              <button class="run visualBtn" id="openVisualModelBtn" style="background: linear-gradient(135deg, #d97706, #b45309); color: #ffffff; font-weight: 700; box-shadow: 0 2px 10px rgba(217,119,6,0.25);">✨ ダイナミクス可視化</button>
             </div>
             <div id="expActionButtons" style="display:none;align-items:center;gap:8px;">
-              <button class="run secondary" id="transientRunBtn" style="background:#5aa9e6;color:#041a2e;font-weight:700;border:none;">非定常計算を実行</button>
-              <button class="run visualBtn" id="openVisualExpBtn" style="background: linear-gradient(135deg, #37c6d0, #2292a4); color: #051b1f; font-weight: 700; box-shadow: 0 2px 10px rgba(55,198,208,0.3);">✨ ダイナミクス可視化</button>
+              <button class="run secondary" id="transientRunBtn" style="background:#0284c7;color:#ffffff;font-weight:700;border:none;">非定常計算を実行</button>
+              <button class="run visualBtn" id="openVisualExpBtn" style="background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; font-weight: 700; box-shadow: 0 2px 10px rgba(2,132,199,0.25);">✨ ダイナミクス可視化</button>
             </div>
           </div>
         </div>
@@ -1530,8 +1535,8 @@
             も低下する（a(X)=a₀×ψ(H₂O)wall1(X)）。入口（X=0）では a(0)=a₀（スライダー値）に一致する。</p>
           <canvas id="couplingChart" height="200"></canvas>
           <div class="legend">
-            <span><span class="sw" style="background:#5aa9e6"></span>ψ(H₂O) Feed側ゲル界面濃度</span>
-            <span><span class="sw" style="background:#f4d35e"></span>局所キャリア活性化度 a(X)</span>
+            <span><span class="sw" style="background:#0284c7"></span>ψ(H₂O) Feed側ゲル界面濃度</span>
+            <span><span class="sw" style="background:#d97706"></span>局所キャリア活性化度 a(X)</span>
           </div>
         </div>
 
@@ -1655,23 +1660,23 @@
           2（環状シェル側・Sweep Arガス）という4層構造。</p>
         <div class="diagram">
           <svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg">
-            <rect x="60" y="60" width="500" height="160" fill="none" stroke="#3a4a68" stroke-width="1.5" />
-            <rect x="60" y="60" width="500" height="78" fill="#1f5b60" fill-opacity="0.35" />
-            <rect x="60" y="138" width="500" height="9" fill="#7f8ea3" fill-opacity="0.7" />
-            <rect x="60" y="147" width="500" height="9" fill="#9b8bc4" fill-opacity="0.7" />
-            <rect x="60" y="156" width="500" height="64" fill="#7a5a26" fill-opacity="0.4" />
-            <line x1="40" y1="220" x2="605" y2="220" stroke="#8fa1bd" stroke-width="1" stroke-dasharray="4 4" />
-            <text x="612" y="224" font-size="11" fill="#8fa1bd" font-family="ui-monospace,monospace">r = 0</text>
-            <line x1="60" y1="48" x2="60" y2="232" stroke="#8fa1bd" stroke-width="1" stroke-dasharray="3 3" />
-            <line x1="560" y1="48" x2="560" y2="232" stroke="#8fa1bd" stroke-width="1" stroke-dasharray="3 3" />
-            <text x="46" y="40" font-size="12" fill="#e7edf3" font-family="ui-monospace,monospace">X = 0</text>
-            <text x="540" y="40" font-size="12" fill="#e7edf3" font-family="ui-monospace,monospace">X = 1</text>
-            <text x="70" y="80" font-size="11" fill="#37c6d0" font-family="ui-monospace,monospace">Fluid2: Sweep
+            <rect x="60" y="60" width="500" height="160" fill="none" stroke="#94a3b8" stroke-width="1.5" />
+            <rect x="60" y="60" width="500" height="78" fill="#bae6fd" fill-opacity="0.45" />
+            <rect x="60" y="138" width="500" height="9" fill="#94a3b8" fill-opacity="0.55" />
+            <rect x="60" y="147" width="500" height="9" fill="#c4b5fd" fill-opacity="0.6" />
+            <rect x="60" y="156" width="500" height="64" fill="#fde68a" fill-opacity="0.5" />
+            <line x1="40" y1="220" x2="605" y2="220" stroke="#64748b" stroke-width="1" stroke-dasharray="4 4" />
+            <text x="612" y="224" font-size="11" fill="#4a5748" font-family="ui-monospace,monospace">r = 0</text>
+            <line x1="60" y1="48" x2="60" y2="232" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3" />
+            <line x1="560" y1="48" x2="560" y2="232" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3" />
+            <text x="46" y="40" font-size="12" fill="#1a2118" font-family="ui-monospace,monospace">X = 0</text>
+            <text x="540" y="40" font-size="12" fill="#1a2118" font-family="ui-monospace,monospace">X = 1</text>
+            <text x="70" y="80" font-size="11" fill="#0369a1" font-family="ui-monospace,monospace">Fluid2: Sweep
               Ar（乾燥）</text>
-            <text x="70" y="196" font-size="11" fill="#f2a541" font-family="ui-monospace,monospace">Fluid1:
+            <text x="70" y="196" font-size="11" fill="#b45309" font-family="ui-monospace,monospace">Fluid1:
               Feed（加湿CO₂+H₂）</text>
-            <text x="270" y="149" font-size="10.5" fill="#c9bdea" font-family="ui-monospace,monospace">ゲル層</text>
-            <text x="270" y="140" font-size="10.5" fill="#cfd8e3" font-family="ui-monospace,monospace">支持層(PTFE)</text>
+            <text x="270" y="149" font-size="10.5" fill="#5b21b6" font-family="ui-monospace,monospace">ゲル層</text>
+            <text x="270" y="140" font-size="10.5" fill="#334155" font-family="ui-monospace,monospace">支持層(PTFE)</text>
           </svg>
         </div>
         <p class="note">
@@ -1817,51 +1822,51 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
 
         <h3>7. 使用記号およびGraetzモデルパラメータ一覧表</h3>
         <div style="overflow-x:auto;margin-top:10px;">
-          <table class="diffTable" style="width:100%;font-size:11.5px;border-collapse:collapse;border:1px solid #2d4366;">
+          <table class="diffTable" style="width:100%;font-size:11.5px;border-collapse:collapse;border:1px solid #d8e4d3;">
             <thead>
-              <tr style="background:#13233c;color:#5ce1ea;">
-                <th style="padding:7px;border:1px solid #2d4366;text-align:center;width:18%;">分類 / 記号</th>
-                <th style="padding:7px;border:1px solid #2d4366;text-align:left;">物理的意味・定義</th>
-                <th style="padding:7px;border:1px solid #2d4366;text-align:center;width:18%;">単位 / 次元</th>
+              <tr style="background:#eef4ea;color:#1a2118;">
+                <th style="padding:7px;border:1px solid #d8e4d3;text-align:center;width:18%;">分類 / 記号</th>
+                <th style="padding:7px;border:1px solid #d8e4d3;text-align:left;">物理的意味・定義</th>
+                <th style="padding:7px;border:1px solid #d8e4d3;text-align:center;width:18%;">単位 / 次元</th>
               </tr>
             </thead>
             <tbody>
-              <tr style="background:#0c1626;"><td colspan="3" style="padding:5px 8px;font-weight:700;color:#f2a541;border:1px solid #2d4366;">【幾何パラメータ】</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$r_1$</td><td style="border:1px solid #2d4366;">中空糸内径半径（Lumen内半径）</td><td style="text-align:center;border:1px solid #2d4366;">$\mu\mathrm{m}$ [$\mathrm{m}$]</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$\delta_{gel}$</td><td style="border:1px solid #2d4366;">炭酸塩ゲル層（促進輸送層）厚み</td><td style="text-align:center;border:1px solid #2d4366;">$\mu\mathrm{m}$ [$\mathrm{m}$]</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$\delta_{sup}$</td><td style="border:1px solid #2d4366;">PTFE多孔質支持層厚み</td><td style="text-align:center;border:1px solid #2d4366;">$\mu\mathrm{m}$ [$\mathrm{m}$]</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$r_2$</td><td style="border:1px solid #2d4366;">シェル側有効外径（1本当たり等価シェル半径）</td><td style="text-align:center;border:1px solid #2d4366;">$\mu\mathrm{m}$ [$\mathrm{m}$]</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$L$</td><td style="border:1px solid #2d4366;">中空糸モジュール有効長</td><td style="text-align:center;border:1px solid #2d4366;">$\mathrm{mm}$ [$\mathrm{m}$]</td></tr>
+              <tr style="background:#f9f6ee;"><td colspan="3" style="padding:5px 8px;font-weight:700;color:#b45309;border:1px solid #d8e4d3;">【幾何パラメータ】</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$r_1$</td><td style="border:1px solid #d8e4d3;">中空糸内径半径（Lumen内半径）</td><td style="text-align:center;border:1px solid #d8e4d3;">$\mu\mathrm{m}$ [$\mathrm{m}$]</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$\delta_{gel}$</td><td style="border:1px solid #d8e4d3;">炭酸塩ゲル層（促進輸送層）厚み</td><td style="text-align:center;border:1px solid #d8e4d3;">$\mu\mathrm{m}$ [$\mathrm{m}$]</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$\delta_{sup}$</td><td style="border:1px solid #d8e4d3;">PTFE多孔質支持層厚み</td><td style="text-align:center;border:1px solid #d8e4d3;">$\mu\mathrm{m}$ [$\mathrm{m}$]</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$r_2$</td><td style="border:1px solid #d8e4d3;">シェル側有効外径（1本当たり等価シェル半径）</td><td style="text-align:center;border:1px solid #d8e4d3;">$\mu\mathrm{m}$ [$\mathrm{m}$]</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$L$</td><td style="border:1px solid #d8e4d3;">中空糸モジュール有効長</td><td style="text-align:center;border:1px solid #d8e4d3;">$\mathrm{mm}$ [$\mathrm{m}$]</td></tr>
 
-              <tr style="background:#0c1626;"><td colspan="3" style="padding:5px 8px;font-weight:700;color:#f2a541;border:1px solid #2d4366;">【無次元幾何数】</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$\rho$</td><td style="border:1px solid #2d4366;">無次元径方向座標 ($= r / r_1$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$X$</td><td style="border:1px solid #2d4366;">無次元軸方向座標 ($= z / L$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$\beta_{gel}$</td><td style="border:1px solid #2d4366;">ゲル層アスペクト比 ($= r_1 / \delta_{gel}$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$\beta_{sup}$</td><td style="border:1px solid #2d4366;">支持層アスペクト比 ($= r_{gel} / \delta_{sup}$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$W$</td><td style="border:1px solid #2d4366;">シェル無次元環状隙間幅 ($= (r_2 - r_I) / r_1$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$\rho_{gel}, \rho_I, \rho_2$</td><td style="border:1px solid #2d4366;">ゲル層外縁、支持層外縁、シェル外壁の無次元半径</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
+              <tr style="background:#f9f6ee;"><td colspan="3" style="padding:5px 8px;font-weight:700;color:#b45309;border:1px solid #d8e4d3;">【無次元幾何数】</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$\rho$</td><td style="border:1px solid #d8e4d3;">無次元径方向座標 ($= r / r_1$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$X$</td><td style="border:1px solid #d8e4d3;">無次元軸方向座標 ($= z / L$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$\beta_{gel}$</td><td style="border:1px solid #d8e4d3;">ゲル層アスペクト比 ($= r_1 / \delta_{gel}$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$\beta_{sup}$</td><td style="border:1px solid #d8e4d3;">支持層アスペクト比 ($= r_{gel} / \delta_{sup}$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$W$</td><td style="border:1px solid #d8e4d3;">シェル無次元環状隙間幅 ($= (r_2 - r_I) / r_1$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$\rho_{gel}, \rho_I, \rho_2$</td><td style="border:1px solid #d8e4d3;">ゲル層外縁、支持層外縁、シェル外壁の無次元半径</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
 
-              <tr style="background:#0c1626;"><td colspan="3" style="padding:5px 8px;font-weight:700;color:#f2a541;border:1px solid #2d4366;">【Graetzモデルパラメータ・流動数】</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$Gz_1$</td><td style="border:1px solid #2d4366;">Fluid 1 (Lumen側) のGraetz数 ($= 4Q_1 / (\pi D_{gas} L)$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$Gz_2$</td><td style="border:1px solid #2d4366;">Fluid 2 (Shell側) のGraetz数 ($= 4Q_2 / (\pi D_{gas} L)$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$Gz_{i,ref}$</td><td style="border:1px solid #2d4366;">基準流量における基準Graetz数</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$U_1(\rho), U_2(\rho)$</td><td style="border:1px solid #2d4366;">Lumen円管Poiseuille流速分布およびShell環状流速分布</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$Q_1, Q_2$</td><td style="border:1px solid #2d4366;">Lumen側(Feed)およびShell側(Sweep)の体積流量</td><td style="text-align:center;border:1px solid #2d4366;">$\mathrm{mL/min}$ [$\mathrm{m^3/s}$]</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$\bar{u}_1, \bar{u}_2$</td><td style="border:1px solid #2d4366;">各相の断面平均流速</td><td style="text-align:center;border:1px solid #2d4366;">$\mathrm{m/s}$</td></tr>
+              <tr style="background:#f9f6ee;"><td colspan="3" style="padding:5px 8px;font-weight:700;color:#b45309;border:1px solid #d8e4d3;">【Graetzモデルパラメータ・流動数】</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$Gz_1$</td><td style="border:1px solid #d8e4d3;">Fluid 1 (Lumen側) のGraetz数 ($= 4Q_1 / (\pi D_{gas} L)$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$Gz_2$</td><td style="border:1px solid #d8e4d3;">Fluid 2 (Shell側) のGraetz数 ($= 4Q_2 / (\pi D_{gas} L)$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$Gz_{i,ref}$</td><td style="border:1px solid #d8e4d3;">基準流量における基準Graetz数</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$U_1(\rho), U_2(\rho)$</td><td style="border:1px solid #d8e4d3;">Lumen円管Poiseuille流速分布およびShell環状流速分布</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$Q_1, Q_2$</td><td style="border:1px solid #d8e4d3;">Lumen側(Feed)およびShell側(Sweep)の体積流量</td><td style="text-align:center;border:1px solid #d8e4d3;">$\mathrm{mL/min}$ [$\mathrm{m^3/s}$]</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$\bar{u}_1, \bar{u}_2$</td><td style="border:1px solid #d8e4d3;">各相の断面平均流速</td><td style="text-align:center;border:1px solid #d8e4d3;">$\mathrm{m/s}$</td></tr>
 
-              <tr style="background:#0c1626;"><td colspan="3" style="padding:5px 8px;font-weight:700;color:#f2a541;border:1px solid #2d4366;">【膜コンダクタンス・物性比・反応】</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$D_{gas,k}$</td><td style="border:1px solid #2d4366;">気相中における成分 $k$（$CO_2, H_2, H_2O$）の分子拡散係数</td><td style="text-align:center;border:1px solid #2d4366;">$\mathrm{cm^2/s}$ [$\mathrm{m^2/s}$]</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$M_{gas}$</td><td style="border:1px solid #2d4366;">気相拡散係数比 ($= D_{gas,H2} / D_{gas,CO2}$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$M_{gel}$</td><td style="border:1px solid #2d4366;">ゲル層物理拡散比 ($= D_{gel,H2} / D_{gel,CO2}$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$M_{sup}$</td><td style="border:1px solid #2d4366;">支持層Knudsen拡散比 ($= D_{sup,H2} / D_{sup,CO2} \approx \sqrt{M_{CO2}/M_{H2}}$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$R_{gel0}, R_{sup0}$</td><td style="border:1px solid #2d4366;">ゲル層および支持層の基準無次元透過抵抗パラメータ</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$g_{gel}, g_{sup}, g_{mem}$</td><td style="border:1px solid #2d4366;">ゲル層、支持層、膜全体の無次元物質移動コンダクタンス</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$g_{eff}(X)$</td><td style="border:1px solid #2d4366;">気相境膜抵抗を含む局所総括無次元コンダクタンス</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$a(X), a_0$</td><td style="border:1px solid #2d4366;">局所水和活性化度および入口基準活性化度 ($0 \sim 1$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$E_{max}$</td><td style="border:1px solid #2d4366;">キャリア最大促進係数（Facilitation Factor）</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$P_k$</td><td style="border:1px solid #2d4366;">成分 $k$ の透過速度（Permeance）</td><td style="text-align:center;border:1px solid #2d4366;">$\mathrm{mol/(m^2 \cdot s \cdot Pa)}$</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$\alpha$</td><td style="border:1px solid #2d4366;">$CO_2/H_2$ 透過選択比 ($= P_{CO2} / P_{H2}$)</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ (無次元)</td></tr>
-              <tr><td style="text-align:center;font-weight:700;border:1px solid #2d4366;">$E_k$</td><td style="border:1px solid #2d4366;">成分 $k$ の分離回収率 / 全体物質移動効率</td><td style="text-align:center;border:1px solid #2d4366;">$[-]$ または $\%$</td></tr>
+              <tr style="background:#f9f6ee;"><td colspan="3" style="padding:5px 8px;font-weight:700;color:#b45309;border:1px solid #d8e4d3;">【膜コンダクタンス・物性比・反応】</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$D_{gas,k}$</td><td style="border:1px solid #d8e4d3;">気相中における成分 $k$（$CO_2, H_2, H_2O$）の分子拡散係数</td><td style="text-align:center;border:1px solid #d8e4d3;">$\mathrm{cm^2/s}$ [$\mathrm{m^2/s}$]</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$M_{gas}$</td><td style="border:1px solid #d8e4d3;">気相拡散係数比 ($= D_{gas,H2} / D_{gas,CO2}$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$M_{gel}$</td><td style="border:1px solid #d8e4d3;">ゲル層物理拡散比 ($= D_{gel,H2} / D_{gel,CO2}$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$M_{sup}$</td><td style="border:1px solid #d8e4d3;">支持層Knudsen拡散比 ($= D_{sup,H2} / D_{sup,CO2} \approx \sqrt{M_{CO2}/M_{H2}}$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$R_{gel0}, R_{sup0}$</td><td style="border:1px solid #d8e4d3;">ゲル層および支持層の基準無次元透過抵抗パラメータ</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$g_{gel}, g_{sup}, g_{mem}$</td><td style="border:1px solid #d8e4d3;">ゲル層、支持層、膜全体の無次元物質移動コンダクタンス</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$g_{eff}(X)$</td><td style="border:1px solid #d8e4d3;">気相境膜抵抗を含む局所総括無次元コンダクタンス</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$a(X), a_0$</td><td style="border:1px solid #d8e4d3;">局所水和活性化度および入口基準活性化度 ($0 \sim 1$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$E_{max}$</td><td style="border:1px solid #d8e4d3;">キャリア最大促進係数（Facilitation Factor）</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$P_k$</td><td style="border:1px solid #d8e4d3;">成分 $k$ の透過速度（Permeance）</td><td style="text-align:center;border:1px solid #d8e4d3;">$\mathrm{mol/(m^2 \cdot s \cdot Pa)}$</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$\alpha$</td><td style="border:1px solid #d8e4d3;">$CO_2/H_2$ 透過選択比 ($= P_{CO2} / P_{H2}$)</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ (無次元)</td></tr>
+              <tr><td style="text-align:center;font-weight:700;border:1px solid #d8e4d3;">$E_k$</td><td style="border:1px solid #d8e4d3;">成分 $k$ の分離回収率 / 全体物質移動効率</td><td style="text-align:center;border:1px solid #d8e4d3;">$[-]$ または $\%$</td></tr>
             </tbody>
           </table>
         </div>
@@ -2622,14 +2627,14 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
         ctx.fillStyle = turbo(t);
         ctx.fillRect(padL + px, barTop, 1, barH);
       }
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(26,33,24,0.22)'; ctx.lineWidth = 1;
       ctx.strokeRect(padL + 0.5, barTop + 0.5, barW - 1, barH - 1);
 
-      ctx.font = '10.5px ui-monospace,monospace'; ctx.fillStyle = '#8fa1bd';
+      ctx.font = '10.5px ui-monospace,monospace'; ctx.fillStyle = '#4a5748';
       const ticks = [0, 0.25, 0.5, 0.75, 1];
       ticks.forEach(t => {
         const x = padL + barW * t;
-        ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+        ctx.strokeStyle = 'rgba(26,33,24,0.35)';
         ctx.beginPath(); ctx.moveTo(x, barTop + barH); ctx.lineTo(x, barTop + barH + 4); ctx.stroke();
         ctx.textAlign = t === 0 ? 'left' : (t === 1 ? 'right' : 'center');
         ctx.fillText(t.toFixed(2), x, barTop + barH + 15);
@@ -2771,7 +2776,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
         return i / (n - 1);
       }
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.fillStyle = '#8fa1bd'; ctx.font = '10.5px ui-monospace,monospace';
+      ctx.strokeStyle = 'rgba(26,33,24,0.10)'; ctx.fillStyle = '#4a5748'; ctx.font = '10.5px ui-monospace,monospace';
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       for (let i = 0; i <= 4; i++) {
         const y = padT + plotH * i / 4;
@@ -2790,15 +2795,15 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
         const xmn = opts.xMin !== undefined ? opts.xMin : 0, xmx = opts.xMax !== undefined ? opts.xMax : 1;
         xticks = [0, 0.25, 0.5, 0.75, 1].map(f => ({ v: xmn + f * (xmx - xmn), label: fmt(xmn + f * (xmx - xmn), 2) }));
       }
-      ctx.fillStyle = '#8fa1bd'; ctx.font = '10.5px ui-monospace,monospace'; ctx.textAlign = 'center';
+      ctx.fillStyle = '#4a5748'; ctx.font = '10.5px ui-monospace,monospace'; ctx.textAlign = 'center';
       xticks.forEach(t => {
         const frac = useLogX ? (Math.log10(t.v) - Math.log10(opts.xMin)) / (Math.log10(opts.xMax) - Math.log10(opts.xMin)) : (t.v - opts.xMin) / (opts.xMax - opts.xMin);
         const x = padL + plotW * Math.max(0, Math.min(1, frac));
-        ctx.beginPath(); ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.moveTo(x, padT); ctx.lineTo(x, H - padB + 4); ctx.stroke();
+        ctx.beginPath(); ctx.strokeStyle = 'rgba(26,33,24,0.14)'; ctx.moveTo(x, padT); ctx.lineTo(x, H - padB + 4); ctx.stroke();
         ctx.fillText(t.label, x, H - padB + 16);
       });
 
-      ctx.fillStyle = '#c3d2e6';
+      ctx.fillStyle = '#1a2118';
       ctx.font = '11.5px -apple-system,"Hiragino Kaku Gothic ProN",sans-serif'; ctx.textAlign = 'center';
       if (opts.xLabel) ctx.fillText(opts.xLabel, padL + plotW / 2, H - 6);
       if (opts.yLabel) {
@@ -2892,8 +2897,8 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
         { data: Array.from(res.sh2), color: '#37c6d0' },
       ], { xData: xData01, xMin: 0, xMax: 1, xLabel: 'X [-]', yLabel: 'Sh₁, Sh₂ [-]' });
       drawLineChart('couplingChart', [
-        { data: Array.from(resH2O.wall1), color: '#5aa9e6' },
-        { data: Array.from(resBoth.aX), color: '#f4d35e' },
+        { data: Array.from(resH2O.wall1), color: '#0284c7' },
+        { data: Array.from(resBoth.aX), color: '#d97706' },
       ], { yMin: 0, yMax: 1, xData: xData01, xMin: 0, xMax: 1, xLabel: 'X [-]', yLabel: 'ψ(H₂O), a(X) [-]' });
 
       document.getElementById('m_Eco2').textContent = fmt(resCO2.E, 3);
@@ -3102,15 +3107,15 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
       });
 
       drawLineChart('sweepChart', [
-        { data: dataCO2, color: '#5ed6a4', label: 'E(CO₂)' },
-        { data: dataH2, color: '#e8825f', label: 'E(H₂)' },
+        { data: dataCO2, color: '#15803d', label: 'E(CO₂)' },
+        { data: dataH2, color: '#c2410c', label: 'E(H₂)' },
       ], {
         xData: xVals, xMin: xVals[0], xMax: xVals[xVals.length - 1],
         logX, yMin: 0, yMax: 1, xLabel, yLabel: 'E [-]'
       });
 
       const legend = document.getElementById('sweepLegend');
-      legend.innerHTML = `<span><span class="sw" style="background:#5ed6a4"></span>E(CO₂)</span><span><span class="sw" style="background:#e8825f"></span>E(H₂)</span>`;
+      legend.innerHTML = `<span><span class="sw" style="background:#15803d"></span>E(CO₂)</span><span><span class="sw" style="background:#c2410c"></span>E(H₂)</span>`;
     }
 
     document.getElementById('runBtn').addEventListener('click', run);
@@ -3979,7 +3984,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
       </div>
 
       <div class="visualToolbarGroup">
-        <button class="visualBtn" id="vis1PlayBtn" style="background:#1e3256;color:#e1edfc;padding:5px 12px;font-size:12px;">⏸ 一時停止</button>
+        <button class="visualBtn" id="vis1PlayBtn" style="background:#eef4ea;color:#1a2118;border:1px solid #d8e4d3;padding:5px 12px;font-size:12px;">⏸ 一時停止</button>
         <span class="visualToolbarLabel">流速:</span>
         <input type="range" id="vis1Speed" min="0.2" max="3" step="0.1" value="1" style="width:80px;accent-color:#f2a541;">
       </div>
@@ -3992,36 +3997,36 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
 
       <div class="visualSidePanel">
         <div class="eduCard">
-          <div class="eduCardTitle" style="color:#5ce1ea;">
+          <div class="eduCardTitle" style="color:#0369a1;">
             <span>🎨</span> 流動・透過ガス凡例
           </div>
           <div class="meterRow" style="margin-bottom:8px;">
             <span style="display:flex;align-items:center;gap:6px;">
-              <span style="width:10px;height:10px;border-radius:50%;background:#5ed6a4;display:inline-block;"></span>
-              <span style="color:#5ed6a4;font-weight:700;">CO₂</span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#15803d;display:inline-block;"></span>
+              <span style="color:#15803d;font-weight:700;">CO₂</span>
             </span>
-            <span style="font-size:11px;color:#ccefe2;">二酸化炭素（促進輸送で膜を活発に透過）</span>
+            <span style="font-size:11px;color:#4a5748;">二酸化炭素（促進輸送で膜を活発に透過）</span>
           </div>
           <div class="meterRow" style="margin-bottom:8px;">
             <span style="display:flex;align-items:center;gap:6px;">
-              <span style="width:10px;height:10px;border-radius:50%;background:#e8825f;display:inline-block;"></span>
-              <span style="color:#e8825f;font-weight:700;">H₂</span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#c2410c;display:inline-block;"></span>
+              <span style="color:#c2410c;font-weight:700;">H₂</span>
             </span>
-            <span style="font-size:11px;color:#fcdcd1;">水素（物理拡散のみ、大部分は非透過出口へ）</span>
+            <span style="font-size:11px;color:#4a5748;">水素（物理拡散のみ、大部分は非透過出口へ）</span>
           </div>
           <div class="meterRow" style="margin-bottom:8px;">
             <span style="display:flex;align-items:center;gap:6px;">
-              <span style="width:10px;height:10px;border-radius:50%;background:#5aa9e6;display:inline-block;"></span>
-              <span style="color:#5aa9e6;font-weight:700;">H₂O</span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#0284c7;display:inline-block;"></span>
+              <span style="color:#0284c7;font-weight:700;">H₂O</span>
             </span>
-            <span style="font-size:11px;color:#d1e8fc;">水蒸気（ゲル層を水和・一部透過）</span>
+            <span style="font-size:11px;color:#4a5748;">水蒸気（ゲル層を水和・一部透過）</span>
           </div>
           <div class="meterRow">
             <span style="display:flex;align-items:center;gap:6px;">
-              <span style="width:10px;height:10px;border-radius:50%;background:#a78bfa;display:inline-block;"></span>
-              <span style="color:#a78bfa;font-weight:700;">Ar</span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#6d28d9;display:inline-block;"></span>
+              <span style="color:#6d28d9;font-weight:700;">Ar</span>
             </span>
-            <span style="font-size:11px;color:#e3dbfa;">アルゴン（Sweepガス、透過ガスを同伴搬送）</span>
+            <span style="font-size:11px;color:#4a5748;">アルゴン（Sweepガス、透過ガスを同伴搬送）</span>
           </div>
         </div>
       </div>
@@ -4048,8 +4053,8 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
 
     <div class="visualToolbar">
       <div class="visualToolbarGroup">
-        <button class="visualBtn" id="vis2PlayBtn" style="background:#2292a4;color:#041a1d;font-weight:700;padding:5px 14px;font-size:12px;">▶ 再生</button>
-        <button class="visualBtn" id="vis2ResetBtn" style="background:#1b2d4b;color:#c0d4ec;padding:5px 10px;font-size:12px;">⏮ 最初 (t=0)</button>
+        <button class="visualBtn" id="vis2PlayBtn" style="background:#5a9f4d;color:#ffffff;font-weight:700;padding:5px 14px;font-size:12px;">▶ 再生</button>
+        <button class="visualBtn" id="vis2ResetBtn" style="background:#eef4ea;color:#1a2118;border:1px solid #d8e4d3;padding:5px 10px;font-size:12px;">⏮ 最初 (t=0)</button>
         <div class="visualBtnGroup" id="vis2SpeedGroup">
           <button data-v="0.5">0.5x</button>
           <button data-v="1" class="active">1x</button>
@@ -4065,7 +4070,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
       </div>
 
       <div class="visualToolbarGroup">
-        <span class="visualToolbarLabel" id="vis2StateBadge" style="padding:3px 10px;border-radius:6px;background:#1e2d44;color:#9bb5d6;font-size:11.5px;font-weight:600;">
+        <span class="visualToolbarLabel" id="vis2StateBadge" style="padding:3px 10px;border-radius:6px;background:#eef4ea;color:#4a5748;font-size:11.5px;font-weight:600;">
           初期乾燥状態 (非活性)
         </span>
       </div>
@@ -4078,65 +4083,65 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
 
       <div class="visualSidePanel">
         <div class="eduCard">
-          <div class="eduCardTitle" style="color:#5ce1ea;">
+          <div class="eduCardTitle" style="color:#0369a1;">
             <span>🎨</span> 流動・透過ガス凡例
           </div>
           <div class="meterRow" style="margin-bottom:8px;">
             <span style="display:flex;align-items:center;gap:6px;">
-              <span style="width:10px;height:10px;border-radius:50%;background:#5ed6a4;display:inline-block;"></span>
-              <span style="color:#5ed6a4;font-weight:700;">CO₂</span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#15803d;display:inline-block;"></span>
+              <span style="color:#15803d;font-weight:700;">CO₂</span>
             </span>
-            <span style="font-size:11px;color:#ccefe2;">二酸化炭素（促進輸送で膜を活発に透過）</span>
+            <span style="font-size:11px;color:#4a5748;">二酸化炭素（促進輸送で膜を活発に透過）</span>
           </div>
           <div class="meterRow" style="margin-bottom:8px;">
             <span style="display:flex;align-items:center;gap:6px;">
-              <span style="width:10px;height:10px;border-radius:50%;background:#e8825f;display:inline-block;"></span>
-              <span style="color:#e8825f;font-weight:700;">H₂</span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#c2410c;display:inline-block;"></span>
+              <span style="color:#c2410c;font-weight:700;">H₂</span>
             </span>
-            <span style="font-size:11px;color:#fcdcd1;">水素（物理拡散のみ、大部分は非透過出口へ）</span>
+            <span style="font-size:11px;color:#4a5748;">水素（物理拡散のみ、大部分は非透過出口へ）</span>
           </div>
           <div class="meterRow" style="margin-bottom:8px;">
             <span style="display:flex;align-items:center;gap:6px;">
-              <span style="width:10px;height:10px;border-radius:50%;background:#5aa9e6;display:inline-block;"></span>
-              <span style="color:#5aa9e6;font-weight:700;">H₂O</span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#0284c7;display:inline-block;"></span>
+              <span style="color:#0284c7;font-weight:700;">H₂O</span>
             </span>
-            <span style="font-size:11px;color:#d1e8fc;">水蒸気（ゲル層を水和・一部透過）</span>
+            <span style="font-size:11px;color:#4a5748;">水蒸気（ゲル層を水和・一部透過）</span>
           </div>
           <div class="meterRow">
             <span style="display:flex;align-items:center;gap:6px;">
-              <span style="width:10px;height:10px;border-radius:50%;background:#a78bfa;display:inline-block;"></span>
-              <span style="color:#a78bfa;font-weight:700;">Ar</span>
+              <span style="width:10px;height:10px;border-radius:50%;background:#6d28d9;display:inline-block;"></span>
+              <span style="color:#6d28d9;font-weight:700;">Ar</span>
             </span>
-            <span style="font-size:11px;color:#e3dbfa;">アルゴン（Sweepガス、透過ガスを同伴搬送）</span>
+            <span style="font-size:11px;color:#4a5748;">アルゴン（Sweepガス、透過ガスを同伴搬送）</span>
           </div>
         </div>
 
-<div class="eduCard" style="border-color:rgba(55,198,208,0.4);">
-          <div class="eduCardTitle" style="color:#5ce1ea;">
+<div class="eduCard" style="border-color:rgba(2,132,199,0.3);">
+          <div class="eduCardTitle" style="color:#0369a1;">
             <span>⏱️</span> リアルタイム透過速度メーター
           </div>
           <div>
             <div class="meterRow">
               <span class="meterLabel">CO₂ 透過速度 P(CO₂)</span>
-              <span class="meterVal" id="vis2_Pco2" style="color:#5ed6a4;">–</span>
+              <span class="meterVal" id="vis2_Pco2" style="color:#15803d;">–</span>
             </div>
-            <div class="meterBar"><div class="meterBarFill" id="vis2_barCO2" style="background:#5ed6a4;width:10%;"></div></div>
+            <div class="meterBar"><div class="meterBarFill" id="vis2_barCO2" style="background:#15803d;width:10%;"></div></div>
           </div>
           <div style="margin-top:10px;">
             <div class="meterRow">
               <span class="meterLabel">H₂ 透過速度 P(H₂)</span>
-              <span class="meterVal" id="vis2_Ph2" style="color:#e8825f;">–</span>
+              <span class="meterVal" id="vis2_Ph2" style="color:#c2410c;">–</span>
             </div>
-            <div class="meterBar"><div class="meterBarFill" id="vis2_barH2" style="background:#e8825f;width:60%;"></div></div>
+            <div class="meterBar"><div class="meterBarFill" id="vis2_barH2" style="background:#c2410c;width:60%;"></div></div>
           </div>
-          <div style="margin-top:12px;padding-top:10px;border-top:1px solid #1f3350;">
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid #d8e4d3;">
             <div class="meterRow">
               <span class="meterLabel">CO₂/H₂ 選択比 α</span>
-              <span class="meterVal" id="vis2_sel" style="color:#f4d35e;font-size:16px;">–</span>
+              <span class="meterVal" id="vis2_sel" style="color:#b45309;font-size:16px;">–</span>
             </div>
             <div class="meterRow">
               <span class="meterLabel">水和活性化度 a(t)</span>
-              <span class="meterVal" id="vis2_actVal" style="color:#5aa9e6;">–</span>
+              <span class="meterVal" id="vis2_actVal" style="color:#0284c7;">–</span>
             </div>
           </div>
         </div>
@@ -4145,7 +4150,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
           <div class="eduCardTitle">
             <span>📈</span> 透過速度の推移 (Mini Chart)
           </div>
-          <div style="position:relative;width:100%;height:130px;background:#0b1220;border-radius:8px;padding:6px;border:1px solid #1c2e4a;">
+          <div style="position:relative;width:100%;height:130px;background:#f9f6ee;border-radius:8px;padding:6px;border:1px solid #d8e4d3;">
             <canvas id="vis2MiniChart" style="width:100%;height:100%;"></canvas>
           </div>
         </div>
@@ -5124,7 +5129,8 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
       playBtn.addEventListener('click', () => {
         vis1Options.paused = !vis1Options.paused;
         playBtn.textContent = vis1Options.paused ? '▶ 再生' : '⏸ 一時停止';
-        playBtn.style.background = vis1Options.paused ? '#2292a4' : '#1e3256';
+        playBtn.style.background = vis1Options.paused ? '#5a9f4d' : '#eef4ea';
+        playBtn.style.color = vis1Options.paused ? '#ffffff' : '#1a2118';
       });
     }
 
@@ -5919,16 +5925,16 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     if (badge) {
       if (state.timeHour < 0.1) {
         badge.textContent = '初期乾燥状態 (非活性・H₂優位)';
-        badge.style.background = '#2c1e18';
-        badge.style.color = '#e8825f';
+        badge.style.background = '#ffedd5';
+        badge.style.color = '#c2410c';
       } else if (!isReversed) {
         badge.textContent = '水分浸入・水和中 (逆転前)';
-        badge.style.background = '#1a293b';
-        badge.style.color = '#5ce1ea';
+        badge.style.background = '#e0f2fe';
+        badge.style.color = '#0369a1';
       } else {
         badge.textContent = '⚡ 選択性逆転達成！促進輸送稼働中';
-        badge.style.background = '#14382c';
-        badge.style.color = '#5ed6a4';
+        badge.style.background = '#e8f5e4';
+        badge.style.color = '#15803d';
       }
     }
 
@@ -5984,7 +5990,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     };
 
     // Axes & grid lines
-    ctx.strokeStyle = '#223654';
+    ctx.strokeStyle = '#d8e4d3';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(leftPad, topPad);
@@ -5993,14 +5999,14 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     ctx.stroke();
 
     // Tick labels on Y
-    ctx.fillStyle = '#6b82a6';
+    ctx.fillStyle = '#4a5748';
     ctx.font = '9px ui-monospace, monospace';
     ctx.textAlign = 'right';
     ctx.fillText('10^' + Math.round(maxVal), leftPad - 4, topPad + 10);
     ctx.fillText('10^' + Math.round(minVal), leftPad - 4, topPad + plotH);
 
     // Plot CO2 line (Green)
-    ctx.strokeStyle = '#5ed6a4';
+    ctx.strokeStyle = '#15803d';
     ctx.lineWidth = 2.2;
     ctx.beginPath();
     for (let i = 0; i < hist.length; i++) {
@@ -6012,7 +6018,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     ctx.stroke();
 
     // Plot H2 line (Orange)
-    ctx.strokeStyle = '#e8825f';
+    ctx.strokeStyle = '#c2410c';
     ctx.lineWidth = 2.0;
     ctx.beginPath();
     for (let i = 0; i < hist.length; i++) {
@@ -6026,7 +6032,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     // Current Time Vertical Cursor Line (Yellow Dashed)
     const curHr = Math.max(0, Math.min(maxT, currentHour));
     const curX = leftPad + (curHr / maxT) * plotW;
-    ctx.strokeStyle = '#f4d35e';
+    ctx.strokeStyle = '#d97706';
     ctx.lineWidth = 1.8;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
@@ -6038,11 +6044,11 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     // End-of-line Labels
     ctx.textAlign = 'left';
     ctx.font = 'bold 10px -apple-system, sans-serif';
-    ctx.fillStyle = '#5ed6a4';
+    ctx.fillStyle = '#15803d';
     const lastYCO2 = getY(logCO2[logCO2.length - 1]);
     ctx.fillText('CO₂', leftPad + plotW + 5, lastYCO2 + 3);
 
-    ctx.fillStyle = '#e8825f';
+    ctx.fillStyle = '#c2410c';
     const lastYH2 = getY(logH2[logH2.length - 1]);
     ctx.fillText('H₂', leftPad + plotW + 5, lastYH2 + 3);
   }
@@ -6095,7 +6101,7 @@ ho = r/r_1$ および無次元軸座標 $X = z/L$ を導入する：</p>
     const playBtn = document.getElementById('vis2PlayBtn');
     if (!playBtn) return;
     playBtn.textContent = vis2State.playing ? '⏸ 一時停止' : '▶ 再生';
-    playBtn.style.background = vis2State.playing ? '#e09f3e' : '#2292a4';
+    playBtn.style.background = vis2State.playing ? '#d97706' : '#5a9f4d';
   }
 
 })();

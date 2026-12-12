@@ -196,14 +196,14 @@ function bindSliders() {
       const bDeg = parseFloat(btn.dataset.deg);
       if (Math.abs(bDeg - deg) < 1) {
         btn.classList.add('active');
-        btn.style.background = 'rgba(0,212,255,0.18)';
-        btn.style.borderColor = '#00d4ff';
-        btn.style.color = '#00d4ff';
+        btn.style.background = '#5a9f4d';
+        btn.style.borderColor = '#5a9f4d';
+        btn.style.color = '#ffffff';
       } else {
         btn.classList.remove('active');
-        btn.style.background = 'rgba(255,255,255,0.05)';
-        btn.style.borderColor = 'rgba(255,255,255,0.15)';
-        btn.style.color = '#94a3b8';
+        btn.style.background = '#f9f6ee';
+        btn.style.borderColor = 'rgba(90,159,77,0.25)';
+        btn.style.color = '#4a5748';
       }
     });
   }
@@ -664,14 +664,14 @@ function updateKPIs(result) {
     if (dom.weightCompareBadge) {
       const isMetal = result.material?.isMetal;
       if (isMetal) {
-        dom.weightCompareBadge.style.background = 'rgba(255, 170, 0, 0.15)';
-        dom.weightCompareBadge.style.color = '#ffaa00';
-        dom.weightCompareBadge.style.borderColor = 'rgba(255, 170, 0, 0.3)';
+        dom.weightCompareBadge.style.background = 'rgba(217, 119, 6, 0.12)';
+        dom.weightCompareBadge.style.color = '#b45309';
+        dom.weightCompareBadge.style.borderColor = 'rgba(217, 119, 6, 0.35)';
         dom.weightCompareBadge.textContent = `⚙️ CFRP比: +${(mass * (1 - 1600/2810)).toFixed(0)} kg (約76% 重)`;
       } else {
-        dom.weightCompareBadge.style.background = 'rgba(40, 230, 138, 0.15)';
-        dom.weightCompareBadge.style.color = '#28e68a';
-        dom.weightCompareBadge.style.borderColor = 'rgba(40, 230, 138, 0.3)';
+        dom.weightCompareBadge.style.background = 'rgba(5, 150, 105, 0.12)';
+        dom.weightCompareBadge.style.color = '#059669';
+        dom.weightCompareBadge.style.borderColor = 'rgba(5, 150, 105, 0.3)';
         dom.weightCompareBadge.textContent = `✨ 超々ジュラルミン比: ▲${(mass * (2810/1600 - 1)).toFixed(0)} kg (約43% 軽量)`;
       }
     }
@@ -707,8 +707,8 @@ function initCharts() {
       {
         label: 'Cl (揚力係数)',
         data: [],
-        borderColor: '#00ccff',
-        backgroundColor: 'rgba(0,200,255,0.10)',
+        borderColor: '#0284c7',
+        backgroundColor: 'rgba(2,132,199,0.12)',
         borderWidth: 2,
         fill: true,
         tension: 0.3,
@@ -717,8 +717,8 @@ function initCharts() {
       {
         label: 'Cd × 10 (抗力係数)',
         data: [],
-        borderColor: '#ff6644',
-        backgroundColor: 'rgba(255,100,60,0.08)',
+        borderColor: '#ea580c',
+        backgroundColor: 'rgba(234,88,12,0.08)',
         borderWidth: 1.5,
         fill: false,
         tension: 0.3,
@@ -730,18 +730,18 @@ function initCharts() {
       maintainAspectRatio: false,
       animation: { duration: 300 },
       plugins: {
-        legend: { labels: { color: '#aaa', font: { size: 11 } } },
+        legend: { labels: { color: '#4a5748', font: { size: 11 } } },
         tooltip: { mode: 'index', intersect: false },
       },
       scales: {
         x: {
-          title: { display: true, text: 'α [°]', color: '#888' },
-          ticks: { color: '#777', maxTicksLimit: 8 },
-          grid: { color: 'rgba(255,255,255,0.05)' },
+          title: { display: true, text: 'α [°]', color: '#4a5748' },
+          ticks: { color: '#4a5748', maxTicksLimit: 8 },
+          grid: { color: 'rgba(26,33,24,0.08)' },
         },
         y: {
-          ticks: { color: '#777' },
-          grid: { color: 'rgba(255,255,255,0.05)' },
+          ticks: { color: '#4a5748' },
+          grid: { color: 'rgba(26,33,24,0.08)' },
         },
       },
     },
@@ -755,8 +755,8 @@ function initCharts() {
       {
         label: '最大応力 [MPa]',
         data: [],
-        borderColor: '#ff4488',
-        backgroundColor: 'rgba(255,60,120,0.10)',
+        borderColor: '#dc2626',
+        backgroundColor: 'rgba(220,38,38,0.10)',
         borderWidth: 2,
         fill: true,
         tension: 0.3,
@@ -766,7 +766,7 @@ function initCharts() {
       {
         label: '翼端たわみ [cm]',
         data: [],
-        borderColor: '#88ff44',
+        borderColor: '#5a9f4d',
         borderWidth: 1.5,
         fill: false,
         tension: 0.3,
@@ -779,25 +779,25 @@ function initCharts() {
       maintainAspectRatio: false,
       animation: { duration: 300 },
       plugins: {
-        legend: { labels: { color: '#aaa', font: { size: 11 } } },
+        legend: { labels: { color: '#4a5748', font: { size: 11 } } },
         tooltip: { mode: 'index', intersect: false },
       },
       scales: {
         x: {
-          title: { display: true, text: 'α [°]', color: '#888' },
-          ticks: { color: '#777', maxTicksLimit: 8 },
-          grid: { color: 'rgba(255,255,255,0.05)' },
+          title: { display: true, text: 'α [°]', color: '#4a5748' },
+          ticks: { color: '#4a5748', maxTicksLimit: 8 },
+          grid: { color: 'rgba(26,33,24,0.08)' },
         },
         yStress: {
           type: 'linear', position: 'left',
-          title: { display: true, text: 'σ [MPa]', color: '#ff4488' },
-          ticks: { color: '#ff4488' },
-          grid: { color: 'rgba(255,255,255,0.05)' },
+          title: { display: true, text: 'σ [MPa]', color: '#dc2626' },
+          ticks: { color: '#dc2626' },
+          grid: { color: 'rgba(26,33,24,0.08)' },
         },
         yDefl: {
           type: 'linear', position: 'right',
-          title: { display: true, text: 'δ [cm]', color: '#88ff44' },
-          ticks: { color: '#88ff44' },
+          title: { display: true, text: 'δ [cm]', color: '#3a833d' },
+          ticks: { color: '#3a833d' },
           grid: { display: false },
         },
       },

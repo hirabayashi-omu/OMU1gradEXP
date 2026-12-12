@@ -1,22 +1,22 @@
 /* Industrial Vacuum Emulsifying & Pharmaceutical Formulation Simulator - Modern Theme */
 
 :root {
-  --bg-primary: #090d16;
-  --bg-panel: rgba(15, 23, 42, 0.9);
-  --bg-card: rgba(30, 41, 59, 0.85);
-  --bg-card-hover: rgba(51, 65, 85, 0.95);
-  --border-subtle: rgba(56, 189, 248, 0.25);
-  --border-active: #38bdf8;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --text-accent: #38bdf8;
+  --bg-primary: #f4f8f1;
+  --bg-panel: #fffdf6;
+  --bg-card: #f9f6ee;
+  --bg-card-hover: #eef4ea;
+  --border-subtle: rgba(90, 159, 77, 0.22);
+  --border-active: #5a9f4d;
+  --text-main: #1a2118;
+  --text-muted: #4a5748;
+  --text-accent: #3a833d;
   
-  --color-pink: #ec4899;
-  --color-green: #10b981;
-  --color-orange: #f97316;
-  --color-purple: #a855f7;
-  --color-blue: #0ea5e9;
-  --color-amber: #f59e0b;
+  --color-pink: #be185d;
+  --color-green: #15803d;
+  --color-orange: #c2410c;
+  --color-purple: #7c3aed;
+  --color-blue: #0284c7;
+  --color-amber: #b45309;
 }
 
 * {
@@ -44,16 +44,13 @@ body {
   border: 1px solid var(--border-subtle);
   border-radius: 14px;
   margin-bottom: 16px;
-  backdrop-filter: blur(12px);
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px rgba(40, 45, 39, 0.08);
 }
 
 .header-title-area h1 {
   font-size: 1.35rem;
   font-weight: 800;
-  background: linear-gradient(135deg, #ffffff 0%, #38bdf8 40%, #ec4899 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #1a2118;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -69,9 +66,9 @@ body {
 }
 
 .badge-plant {
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid #10b981;
-  color: #34d399;
+  background: #e8f5e4;
+  border: 1px solid #5a9f4d;
+  color: #3a833d;
   font-size: 0.72rem;
   font-weight: 700;
   padding: 2px 8px;
@@ -96,14 +93,14 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 16px rgba(40, 45, 39, 0.08);
 }
 
 .panel-section-title {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--text-accent);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid #d8e4d3;
   padding-bottom: 6px;
 }
 
@@ -121,14 +118,14 @@ body {
 
 /* 🔬 HLB値 ＆ エマルション型 インジケーターカード */
 .hlb-monitor-card {
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: #f9f6ee;
+  border: 1px solid #d8e4d3;
   border-radius: 10px;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  box-shadow: 0 2px 12px rgba(2, 132, 199, 0.2);
+  box-shadow: 0 2px 8px rgba(40, 45, 39, 0.06);
 }
 
 .hlb-header {
@@ -140,7 +137,7 @@ body {
 .hlb-title {
   font-size: 0.76rem;
   font-weight: 700;
-  color: #f1f5f9;
+  color: #1a2118;
 }
 
 .emulsion-badge {
@@ -151,27 +148,27 @@ body {
 }
 
 .badge-ow {
-  background: rgba(14, 165, 233, 0.2);
-  border: 1px solid #38bdf8;
-  color: #38bdf8;
+  background: #e0f2fe;
+  border: 1px solid #0284c7;
+  color: #0369a1;
 }
 
 .badge-wo {
-  background: rgba(245, 158, 11, 0.2);
-  border: 1px solid #f59e0b;
-  color: #f59e0b;
+  background: #fef3c7;
+  border: 1px solid #d97706;
+  color: #b45309;
 }
 
 .badge-micelle {
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid #10b981;
-  color: #34d399;
+  background: #e8f5e4;
+  border: 1px solid #5a9f4d;
+  color: #15803d;
 }
 
 .badge-gel {
-  background: rgba(168, 85, 247, 0.2);
-  border: 1px solid #a855f7;
-  color: #c084fc;
+  background: #f3e8ff;
+  border: 1px solid #7c3aed;
+  color: #6d28d9;
 }
 
 .hlb-value-row {
@@ -189,12 +186,12 @@ body {
   font-size: 0.95rem;
   font-weight: 800;
   font-family: 'JetBrains Mono', monospace;
-  color: #38bdf8;
+  color: #0369a1;
 }
 
 .hlb-match-tag {
   font-size: 0.72rem;
-  color: #34d399;
+  color: #15803d;
   font-family: 'JetBrains Mono', monospace;
 }
 
@@ -244,15 +241,15 @@ body {
   font-size: 0.75rem;
   font-weight: 700;
   font-family: 'JetBrains Mono', monospace;
-  color: #38bdf8;
-  background: rgba(56, 189, 248, 0.15);
+  color: #0369a1;
+  background: #e0f2fe;
   padding: 2px 6px;
   border-radius: 4px;
 }
 
 select, input[type="text"] {
-  background: rgba(15, 23, 42, 0.95);
-  border: 1px solid var(--border-subtle);
+  background: #f9f6ee;
+  border: 1px solid #d8e4d3;
   color: var(--text-main);
   padding: 8px 12px;
   border-radius: 8px;
@@ -263,7 +260,7 @@ select, input[type="text"] {
 
 select:focus, input[type="text"]:focus {
   border-color: var(--border-active);
-  box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+  box-shadow: 0 0 0 3px rgba(90, 159, 77, 0.15);
 }
 
 /* スライダーリスト */
@@ -277,16 +274,16 @@ select:focus, input[type="text"]:focus {
 }
 
 .material-slider-row {
-  background: rgba(15, 23, 42, 0.8);
-  border-left: 3px solid #38bdf8;
+  background: #f9f6ee;
+  border-left: 3px solid #5a9f4d;
   border-radius: 6px;
   padding: 6px 10px;
   display: flex;
   flex-direction: column;
   gap: 3px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  border-top: 1px solid #d8e4d3;
+  border-right: 1px solid #d8e4d3;
+  border-bottom: 1px solid #d8e4d3;
 }
 
 .material-slider-row.phase-oil {
@@ -306,7 +303,7 @@ select:focus, input[type="text"]:focus {
 .mat-name {
   font-size: 0.78rem;
   font-weight: 700;
-  color: #f1f5f9;
+  color: #1a2118;
 }
 
 .mat-desc {
@@ -322,7 +319,7 @@ select:focus, input[type="text"]:focus {
 
 .mat-slider {
   flex: 1;
-  accent-color: #38bdf8;
+  accent-color: #5a9f4d;
   cursor: pointer;
 }
 
@@ -352,8 +349,8 @@ select:focus, input[type="text"]:focus {
 
 /* 科学解説カード */
 .science-fact-card {
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  background: #eef4ea;
+  border: 1px solid rgba(90, 159, 77, 0.28);
   border-radius: 8px;
   padding: 10px 12px;
   display: flex;
@@ -364,7 +361,7 @@ select:focus, input[type="text"]:focus {
 .science-badge {
   font-size: 0.72rem;
   font-weight: 700;
-  color: #38bdf8;
+  color: #3a833d;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -372,7 +369,7 @@ select:focus, input[type="text"]:focus {
 
 .science-text {
   font-size: 0.75rem;
-  color: #cbd5e1;
+  color: #4a5748;
   line-height: 1.45;
 }
 
@@ -391,7 +388,7 @@ select:focus, input[type="text"]:focus {
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
   padding: 10px 16px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 14px rgba(40, 45, 39, 0.06);
 }
 
 .btn-group {
@@ -414,24 +411,24 @@ select:focus, input[type="text"]:focus {
 }
 
 .btn-make {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  background: #5a9f4d;
   color: #ffffff;
-  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.4);
+  box-shadow: 0 2px 8px rgba(90, 159, 77, 0.3);
 }
 
 .btn-make:hover:not(:disabled) {
-  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  background: #3a833d;
   transform: translateY(-1px);
 }
 
 .btn-secondary {
-  background: rgba(51, 65, 85, 0.8);
+  background: #eef4ea;
   color: var(--text-main);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid #d8e4d3;
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: rgba(71, 85, 105, 0.9);
+  background: #e2ece0;
 }
 
 /* 顕微鏡モード切替ボタングループ */
@@ -439,10 +436,10 @@ select:focus, input[type="text"]:focus {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(15, 23, 42, 0.8);
+  background: #eef4ea;
   padding: 3px 6px;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid #d8e4d3;
 }
 
 .btn-mode {
@@ -458,9 +455,9 @@ select:focus, input[type="text"]:focus {
 }
 
 .btn-mode.active {
-  background: #0284c7;
+  background: #5a9f4d;
   color: #ffffff;
-  box-shadow: 0 1px 6px rgba(2, 132, 199, 0.4);
+  box-shadow: 0 1px 4px rgba(90, 159, 77, 0.3);
 }
 
 .speed-control-group {
@@ -476,7 +473,7 @@ select:focus, input[type="text"]:focus {
 
 .speed-opt {
   font-size: 0.76rem;
-  color: #cbd5e1;
+  color: #4a5748;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -489,7 +486,7 @@ select:focus, input[type="text"]:focus {
   border-radius: 14px;
   padding: 8px;
   overflow: hidden;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 4px 16px rgba(40, 45, 39, 0.08);
 }
 
 #processCanvas {
@@ -519,8 +516,8 @@ select:focus, input[type="text"]:focus {
 }
 
 .step-card.active {
-  border-color: #38bdf8;
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+  border-color: #5a9f4d;
+  box-shadow: 0 0 10px rgba(90, 159, 77, 0.22);
 }
 
 .step-card-header {
@@ -532,12 +529,12 @@ select:focus, input[type="text"]:focus {
 .step-card-stat {
   font-size: 0.74rem;
   font-weight: 600;
-  color: #fff;
+  color: #1a2118;
   font-family: 'JetBrains Mono', monospace;
 }
 
 .progress-bg {
-  background: rgba(255, 255, 255, 0.1);
+  background: #e2ece0;
   height: 6px;
   border-radius: 3px;
   overflow: hidden;
@@ -545,7 +542,7 @@ select:focus, input[type="text"]:focus {
 }
 
 .progress-fill {
-  background: linear-gradient(90deg, #38bdf8, #10b981);
+  background: linear-gradient(90deg, #5a9f4d, #10b981);
   height: 100%;
   width: 0%;
   transition: width 0.1s linear;
@@ -555,7 +552,7 @@ select:focus, input[type="text"]:focus {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.85);
+  background: rgba(26, 33, 24, 0.55);
   backdrop-filter: blur(8px);
   display: flex;
   justify-content: center;
@@ -565,15 +562,15 @@ select:focus, input[type="text"]:focus {
 }
 
 .modal-content {
-  background: #0f172a;
-  border: 2px solid #38bdf8;
+  background: #fffdf6;
+  border: 2px solid #5a9f4d;
   border-radius: 16px;
   width: 100%;
   max-width: 680px;
   max-height: 90vh;
   overflow-y: auto;
   padding: 24px;
-  box-shadow: 0 10px 40px rgba(2, 132, 199, 0.5);
+  box-shadow: 0 12px 36px rgba(40, 45, 39, 0.22);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -581,14 +578,14 @@ select:focus, input[type="text"]:focus {
 
 .coa-header {
   text-align: center;
-  border-bottom: 2px solid rgba(56, 189, 248, 0.4);
+  border-bottom: 2px solid rgba(90, 159, 77, 0.35);
   padding-bottom: 12px;
 }
 
 .coa-badge {
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid #10b981;
-  color: #34d399;
+  background: #e8f5e4;
+  border: 1px solid #5a9f4d;
+  color: #15803d;
   font-size: 0.75rem;
   font-weight: 700;
   padding: 3px 12px;
@@ -600,7 +597,7 @@ select:focus, input[type="text"]:focus {
 .coa-header h2 {
   font-size: 1.35rem;
   font-weight: 800;
-  color: #ffffff;
+  color: #1a2118;
 }
 
 .coa-sub {
@@ -609,8 +606,8 @@ select:focus, input[type="text"]:focus {
 }
 
 .coa-grade-box {
-  background: rgba(30, 41, 59, 0.7);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: #f9f6ee;
+  border: 1px solid #d8e4d3;
   border-radius: 10px;
   padding: 12px;
   text-align: center;
@@ -619,12 +616,12 @@ select:focus, input[type="text"]:focus {
 .coa-grade-title {
   font-size: 1.1rem;
   font-weight: 800;
-  color: #38bdf8;
+  color: #3a833d;
 }
 
 .coa-compliance {
   font-size: 0.75rem;
-  color: #34d399;
+  color: #15803d;
   margin-top: 4px;
 }
 
@@ -636,7 +633,7 @@ select:focus, input[type="text"]:focus {
 
 .coa-table th, .coa-table td {
   padding: 8px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid #d8e4d3;
   text-align: left;
 }
 
@@ -647,16 +644,17 @@ select:focus, input[type="text"]:focus {
 }
 
 .coa-table td {
-  color: #ffffff;
+  color: #1a2118;
   font-family: 'JetBrains Mono', monospace;
 }
 
 .formula-summary {
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #f9f6ee;
+  border: 1px solid #d8e4d3;
   border-radius: 8px;
   padding: 12px;
   font-size: 0.76rem;
+  color: #1a2118;
 }
 
 .formula-summary ul {
@@ -671,6 +669,6 @@ select:focus, input[type="text"]:focus {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid #d8e4d3;
   padding-top: 12px;
 }

@@ -119,7 +119,7 @@
       const w = this.canvasResp.width = this.canvasResp.parentElement.clientWidth || 400;
       const h = this.canvasResp.height = 140;
 
-      ctx.fillStyle = '#0b0f19';
+      ctx.fillStyle = '#fffdf6';
       ctx.fillRect(0, 0, w, h);
 
       const padLeft = 45;
@@ -146,7 +146,7 @@
       const mapY = (val) => padTop + plotH - ((val - yMin) / (yMax - yMin)) * plotH;
 
       // グリッド線
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.strokeStyle = 'rgba(26, 33, 24, 0.1)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       for (let i = 0; i <= 4; i++) {
@@ -155,7 +155,7 @@
         ctx.lineTo(w - padRight, y);
 
         const val = yMax - (i / 4) * (yMax - yMin);
-        ctx.fillStyle = '#64748b';
+        ctx.fillStyle = '#4a5748';
         ctx.font = '10px JetBrains Mono, monospace';
         ctx.textAlign = 'right';
         ctx.fillText(val.toFixed(1), padLeft - 6, y + 3);
@@ -163,7 +163,7 @@
       ctx.stroke();
 
       // 目標値ライン (赤破線)
-      ctx.strokeStyle = '#ef4444';
+      ctx.strokeStyle = '#dc2626';
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -176,11 +176,11 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 実測応答ライン (シアン実線)
-      ctx.strokeStyle = '#38bdf8';
+      // 実測応答ライン (青実線)
+      ctx.strokeStyle = '#0284c7';
       ctx.lineWidth = 2.0;
-      ctx.shadowColor = 'rgba(56, 189, 248, 0.5)';
-      ctx.shadowBlur = 6;
+      ctx.shadowColor = 'rgba(2, 132, 199, 0.25)';
+      ctx.shadowBlur = 4;
       ctx.beginPath();
       this.history.forEach((d, i) => {
         const x = mapX(i + (this.maxDataPoints - this.history.length));
@@ -194,9 +194,9 @@
       // 凡例
       ctx.font = '10px Noto Sans JP, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = '#dc2626';
       ctx.fillText('--- 目標値 r(t)', padLeft + 10, padTop - 6);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#0284c7';
       ctx.fillText('━━ 実測応答 y(t)', padLeft + 100, padTop - 6);
     }
 
@@ -206,7 +206,7 @@
       const w = this.canvasPid.width = this.canvasPid.parentElement.clientWidth || 400;
       const h = this.canvasPid.height = 140;
 
-      ctx.fillStyle = '#0b0f19';
+      ctx.fillStyle = '#fffdf6';
       ctx.fillRect(0, 0, w, h);
 
       const padLeft = 45;
@@ -228,7 +228,7 @@
       const mapY = (val) => padTop + plotH / 2 - (val / maxMag) * (plotH / 2);
 
       // ゼロ基準線
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+      ctx.strokeStyle = 'rgba(26, 33, 24, 0.18)';
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(padLeft, padTop + plotH / 2);
@@ -250,21 +250,21 @@
         ctx.setLineDash([]);
       };
 
-      drawLine('pTerm', '#3b82f6', 1.5);
-      drawLine('iTerm', '#10b981', 1.5);
-      drawLine('dTerm', '#f59e0b', 1.5);
-      drawLine('totalOut', '#a855f7', 2.0);
+      drawLine('pTerm', '#2563eb', 1.5);
+      drawLine('iTerm', '#059669', 1.5);
+      drawLine('dTerm', '#d97706', 1.5);
+      drawLine('totalOut', '#7c3aed', 2.0);
 
       // 凡例
       ctx.font = '9px Noto Sans JP, sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#3b82f6';
+      ctx.fillStyle = '#2563eb';
       ctx.fillText('P成分', padLeft + 5, padTop - 6);
-      ctx.fillStyle = '#10b981';
+      ctx.fillStyle = '#059669';
       ctx.fillText('I成分', padLeft + 55, padTop - 6);
-      ctx.fillStyle = '#f59e0b';
+      ctx.fillStyle = '#d97706';
       ctx.fillText('D成分', padLeft + 105, padTop - 6);
-      ctx.fillStyle = '#a855f7';
+      ctx.fillStyle = '#7c3aed';
       ctx.fillText('総操作量 u(t)', padLeft + 155, padTop - 6);
     }
   }

@@ -54,10 +54,10 @@
     <div id="fillProgressContainer" class="header-fill-progress" style="display:none;">
       <div style="display:flex; justify-content:space-between; font-size:0.75rem;">
         <span style="color:var(--text-secondary); font-weight:600;">充填進捗:</span>
-        <span style="color:#38bdf8; font-weight:700;" id="fillProgressText">0.0 % (0.0 / 50 mL)</span>
+        <span style="color:#2d6e30; font-weight:700;" id="fillProgressText">0.0 % (0.0 / 50 mL)</span>
       </div>
-      <div style="width:100%; height:8px; background:rgba(255,255,255,0.1); border-radius:4px; overflow:hidden;">
-        <div id="fillProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #0284c7, #38bdf8); transition:width 0.1s linear;"></div>
+      <div style="width:100%; height:8px; background:#eef4ea; border-radius:4px; overflow:hidden;">
+        <div id="fillProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #5a9f4d, #3a833d); transition:width 0.1s linear;"></div>
       </div>
     </div>
 
@@ -67,11 +67,11 @@
       <div id="fillingStats" style="display:none; gap:12px;">
         <div class="stat-item">
           <span class="stat-label">ツノ立ち高さ</span>
-          <span class="stat-val" id="peakHeightVal" style="color:#f43f5e;">0.0 mm</span>
+          <span class="stat-val" id="peakHeightVal" style="color:#dc2626;">0.0 mm</span>
         </div>
         <div class="stat-item">
           <span class="stat-label">レベリング平坦度</span>
-          <span class="stat-val" id="flatnessVal" style="color:#10b981;">100.0 %</span>
+          <span class="stat-val" id="flatnessVal" style="color:#059669;">100.0 %</span>
         </div>
       </div>
 
@@ -79,15 +79,15 @@
       <div id="saggingStats" style="display:none; gap:12px;">
         <div class="stat-item">
           <span class="stat-label">たれ移動距離</span>
-          <span class="stat-val" id="sagDistanceVal" style="color:#f43f5e;">0.0 mm</span>
+          <span class="stat-val" id="sagDistanceVal" style="color:#dc2626;">0.0 mm</span>
         </div>
         <div class="stat-item">
           <span class="stat-label">先端流速</span>
-          <span class="stat-val" id="sagVelocityVal" style="color:#38bdf8;">0.0 mm/s</span>
+          <span class="stat-val" id="sagVelocityVal" style="color:#2d6e30;">0.0 mm/s</span>
         </div>
         <div class="stat-item">
           <span class="stat-label">たれ状態</span>
-          <span class="stat-val" id="sagStatusVal" style="color:#10b981;">静止安定</span>
+          <span class="stat-val" id="sagStatusVal" style="color:#059669;">静止安定</span>
         </div>
       </div>
 
@@ -95,34 +95,34 @@
       <div id="coatingStats" style="display:flex; gap:12px;">
         <div class="stat-item">
           <span class="stat-label">湿潤塗膜厚</span>
-          <span class="stat-val" id="coatingFilmThicknessVal" style="color:#10b981;">0.0 μm</span>
+          <span class="stat-val" id="coatingFilmThicknessVal" style="color:#059669;">0.0 μm</span>
         </div>
         <div class="stat-item">
           <span class="stat-label">塗工せん断速度</span>
-          <span class="stat-val" id="coatingShearRateVal" style="color:#38bdf8;">0 s⁻¹</span>
+          <span class="stat-val" id="coatingShearRateVal" style="color:#2d6e30;">0 s⁻¹</span>
         </div>
         <div class="stat-item">
           <span class="stat-label">塗工時粘度</span>
-          <span class="stat-val" id="coatingViscosityVal" style="color:#fbbf24;">0.00 Pa·s</span>
+          <span class="stat-val" id="coatingViscosityVal" style="color:#b45309;">0.00 Pa·s</span>
         </div>
         <div class="stat-item">
           <span class="stat-label">ブレード抵抗</span>
-          <span class="stat-val" id="coatingDragForceVal" style="color:#f43f5e;">0.0 Pa</span>
+          <span class="stat-val" id="coatingDragForceVal" style="color:#dc2626;">0.0 Pa</span>
         </div>
       </div>
 
       <div class="stat-item header-particle-stat">
         <span class="stat-label">粒子数</span>
-        <span class="stat-val" id="particleCountVal" style="color:#38bdf8;">0</span>
+        <span class="stat-val" id="particleCountVal" style="color:#2d6e30;">0</span>
       </div>
       <div class="status-badge gpu-active header-gpu-badge" id="backendStatus">CFD 60FPS</div>
 
       <!-- グラフ＆解説フロートダイアログ開閉ボタン -->
       <div class="header-action-btns" style="display:flex; gap:6px; margin-left:6px;">
-        <button id="openChartDialogBtn" class="btn btn-secondary header-btn-responsive" style="padding:4px 9px; font-size:0.75rem; background:rgba(2,132,199,0.18); border-color:rgba(56,189,248,0.4); color:#38bdf8; font-weight:700;" title="レオロジー流動曲線＆たれ特性グラフ（フロートウィンドウ）を開く">
+        <button id="openChartDialogBtn" class="btn btn-secondary header-btn-responsive" style="padding:4px 9px; font-size:0.75rem; background:#e8f5e4; border-color:rgba(90,159,77,0.35); color:#2d6e30; font-weight:700;" title="レオロジー流動曲線＆たれ特性グラフ（フロートウィンドウ）を開く">
           <span class="icon">📈</span> <span class="btn-text">グラフ</span>
         </button>
-        <button id="openDocDialogBtn" class="btn btn-secondary header-btn-responsive" style="padding:4px 9px; font-size:0.75rem; background:rgba(56,189,248,0.1); border-color:rgba(56,189,248,0.25); color:#cbd5e1;" title="非ニュートン流体・SPH粒子法・充填力学・たれ力学の理論解説を開く">
+        <button id="openDocDialogBtn" class="btn btn-secondary header-btn-responsive" style="padding:4px 9px; font-size:0.75rem; background:#e8f5e4; border-color:rgba(90,159,77,0.35); color:#4a5748;" title="非ニュートン流体・SPH粒子法・充填力学・たれ力学の理論解説を開く">
           <span class="icon">📖</span> <span class="btn-text">理論解説</span>
         </button>
       </div>
@@ -139,13 +139,13 @@
     <aside class="sidebar" id="mainSidebar">
 
       <!-- サイドバーモバイル用ヘッダー (閉じるボタン) -->
-      <div class="sidebar-mobile-header" style="display:none; justify-content:space-between; align-items:center; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid rgba(255,255,255,0.1);">
-        <strong style="font-size:0.85rem; color:#38bdf8;">⚙️ 処方・充填パラメータ設定</strong>
+      <div class="sidebar-mobile-header" style="display:none; justify-content:space-between; align-items:center; margin-bottom:8px; padding-bottom:6px; border:1px solid rgba(90,159,77,0.22);">
+        <strong style="font-size:0.85rem; color:#2d6e30;">⚙️ 処方・充填パラメータ設定</strong>
         <button id="closeSidebarMobileBtn" class="btn btn-secondary" style="padding:2px 8px; font-size:0.8rem;">✕ 閉じる</button>
       </div>
 
       <!-- サイドバー項目別ナビゲーションタブ (5項目) -->
-      <div class="sidebar-category-tabs" style="display:flex; gap:2px; margin-bottom:10px; background:rgba(0,0,0,0.5); padding:3px; border-radius:8px; border:1px solid var(--border-color);">
+      <div class="sidebar-category-tabs" style="display:flex; gap:2px; margin-bottom:10px; background:#eef4ea; padding:3px; border-radius:8px; border:1px solid var(--border-color);">
         <button class="sidebar-tab-btn" id="tabSidebarFluidBtn" data-tab="fluid" style="flex:1; padding:7px 1px; font-size:0.7rem; font-weight:700; border:none; border-radius:6px; cursor:pointer;" title="流体レオロジー処方・物性パラメータ設定">
           🧪 処方
         </button>
@@ -174,41 +174,41 @@
               <span id="activeSolverBadge" style="font-size:0.65rem; padding:1px 6px; border-radius:4px; background:#8b5cf6; color:#fff; font-weight:700;">MPS</span>
             </span>
             <div style="display:flex; align-items:center; gap:4px;">
-              <span style="font-size:0.7rem; color:#38bdf8;">Solver</span>
+              <span style="font-size:0.7rem; color:#2d6e30;">Solver</span>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
           <div class="solver-type-selector" style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:4px;">
-            <label class="solver-radio-label" id="labelSolverSPH" style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:7px 4px; background:rgba(30,41,59,0.5); border:1.5px solid rgba(148,163,184,0.3); border-radius:6px; cursor:pointer; text-align:center; transition:all 0.2s;">
+            <label class="solver-radio-label" id="labelSolverSPH" style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:7px 4px; background:#eef4ea; border:1.5px solid #d8e4d3; border-radius:6px; cursor:pointer; text-align:center; transition:all 0.2s;">
               <input type="radio" name="solverTypeRadio" value="sph" style="margin-bottom:3px;">
-              <strong style="font-size:0.78rem; color:#f8fafc;">SPH 方式</strong>
-              <span style="font-size:0.64rem; color:#94a3b8; line-height:1.2; margin-top:2px;">弱圧縮性・陽解法<br>(高速・流動解析)</span>
+              <strong style="font-size:0.78rem; color:#1a2118;">SPH 方式</strong>
+              <span style="font-size:0.64rem; color:#4a5748; line-height:1.2; margin-top:2px;">弱圧縮性・陽解法<br>(高速・流動解析)</span>
             </label>
-            <label class="solver-radio-label" id="labelSolverMPS" style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:7px 4px; background:rgba(139,92,246,0.22); border:1.5px solid #a78bfa; border-radius:6px; cursor:pointer; text-align:center; transition:all 0.2s;">
+            <label class="solver-radio-label" id="labelSolverMPS" style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:7px 4px; background:#f3e8ff; border:1.5px solid #a78bfa; border-radius:6px; cursor:pointer; text-align:center; transition:all 0.2s;">
               <input type="radio" name="solverTypeRadio" value="mps" checked style="margin-bottom:3px;">
-              <strong style="font-size:0.78rem; color:#f8fafc;">MPS 方式</strong>
-              <span style="font-size:0.64rem; color:#94a3b8; line-height:1.2; margin-top:2px;">半陰解法・ポアソン<br>(厳密非圧縮・保形性)</span>
+              <strong style="font-size:0.78rem; color:#1a2118;">MPS 方式</strong>
+              <span style="font-size:0.64rem; color:#4a5748; line-height:1.2; margin-top:2px;">半陰解法・ポアソン<br>(厳密非圧縮・保形性)</span>
             </label>
           </div>
           
           <!-- MPS専用パラメータ (MPS選択時に展開) -->
-          <div id="mpsParamsContainer" style="display:block; margin-top:8px; padding:8px; background:rgba(0,0,0,0.35); border-radius:6px; border:1px solid rgba(56,189,248,0.2);">
-            <div style="font-size:0.7rem; font-weight:700; color:#38bdf8; margin-bottom:6px;">MPS 圧力ポアソン方程式 (PPE) パラメータ</div>
+          <div id="mpsParamsContainer" style="display:block; margin-top:8px; padding:8px; background:#eef4ea; border-radius:6px; border:1px solid rgba(90,159,77,0.3);">
+            <div style="font-size:0.7rem; font-weight:700; color:#2d6e30; margin-bottom:6px;">MPS 圧力ポアソン方程式 (PPE) パラメータ</div>
             <div class="param-item" style="margin-bottom:6px;">
               <div class="param-header" style="display:flex; justify-content:space-between; font-size:0.72rem; margin-bottom:2px;">
                 <span class="param-name">PPE ヤコビ反復回数</span>
-                <span id="mpsIterVal" style="color:#38bdf8; font-weight:700;">30 回</span>
+                <span id="mpsIterVal" style="color:#2d6e30; font-weight:700;">30 回</span>
               </div>
               <input type="range" id="mpsIterInput" min="10" max="60" step="5" value="30" style="width:100%;">
             </div>
             <div class="param-item">
               <div class="param-header" style="display:flex; justify-content:space-between; font-size:0.72rem; margin-bottom:2px;">
                 <span class="param-name">SOR 緩和係数 ω</span>
-                <span id="mpsRelaxVal" style="color:#38bdf8; font-weight:700;">0.55</span>
+                <span id="mpsRelaxVal" style="color:#2d6e30; font-weight:700;">0.55</span>
               </div>
               <input type="range" id="mpsRelaxInput" min="0.20" max="1.00" step="0.05" value="0.55" style="width:100%;">
             </div>
-            <div style="font-size:0.65rem; color:#94a3b8; margin-top:6px; line-height:1.35; border-top:1px dashed rgba(255,255,255,0.1); padding-top:4px;">
+            <div style="font-size:0.65rem; color:#4a5748; margin-top:6px; line-height:1.35; border:1px dashed rgba(90,159,77,0.22); padding-top:4px;">
               💡 <strong>MPS (Moving Particle Semi-implicit)</strong> は粒子数密度からポアソン方程式を解く半陰解法です。高い非圧縮性と保形性を誇り、高粘度クリームのツノ立ちや垂れ停止の比較に最適です。
             </div>
           </div>
@@ -219,7 +219,7 @@
           <div class="section-title">
             <span>非ニュートン流体の設定 (処方バルク)</span>
             <div style="display:flex; align-items:center; gap:4px;">
-              <span style="font-size:0.7rem; color:#38bdf8;">Prescription</span>
+              <span style="font-size:0.7rem; color:#2d6e30;">Prescription</span>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
@@ -267,7 +267,7 @@
           <div class="section-title" style="display:flex; justify-content:space-between; align-items:center;">
             <span>流動特性数理パラメータ</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              <button id="openRheoFloatBtn" class="btn btn-secondary" style="font-size:0.68rem; padding:3px 8px; background:rgba(56,189,248,0.15); border-color:rgba(56,189,248,0.4); color:#38bdf8;" title="流動曲線（せん断応力・見かけ粘度 vs せん断速度）を移動可能なフロートダイアログで表示">
+              <button id="openRheoFloatBtn" class="btn btn-secondary" style="font-size:0.68rem; padding:3px 8px; background:#e8f5e4; border-color:rgba(90,159,77,0.35); color:#2d6e30;" title="流動曲線（せん断応力・見かけ粘度 vs せん断速度）を移動可能なフロートダイアログで表示">
                 📈 流動曲線 (フロート)
               </button>
               <span class="accordion-chevron">▾</span>
@@ -309,13 +309,13 @@
         </div>
 
         <!-- テクスチャ・マテリアル パレット (化粧品・食品・絵具・工業ペースト) -->
-        <div class="panel-section accordion-collapsible material-palette-section" id="secMaterialPalette" style="padding:10px; background:rgba(15, 23, 42, 0.7); border:1px solid rgba(56, 189, 248, 0.3); border-radius:8px;">
+        <div class="panel-section accordion-collapsible material-palette-section" id="secMaterialPalette" style="padding:10px; background:#f9f6ee; border:1px solid rgba(90,159,77,0.3); border-radius:8px;">
           <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span style="font-size:0.75rem; font-weight:700; color:#38bdf8; display:flex; align-items:center; gap:5px;">
+            <span style="font-size:0.75rem; font-weight:700; color:#2d6e30; display:flex; align-items:center; gap:5px;">
               <span>🎨</span> マテリアル・テクスチャ
             </span>
             <div style="display:flex; align-items:center; gap:6px;">
-              <span id="activeMaterialBadge" style="font-size:0.68rem; color:#f8fafc; background:linear-gradient(135deg, #0284c7, #0d9488); padding:2px 8px; border-radius:4px; font-weight:600; box-shadow:0 0 8px rgba(56,189,248,0.3);">
+              <span id="activeMaterialBadge" style="font-size:0.68rem; color:#1a2118; background:linear-gradient(135deg, #0284c7, #0d9488); padding:2px 8px; border-radius:4px; font-weight:600; box-shadow:0 0 8px rgba(56,189,248,0.3);">
                 🍦 シルキーホワイト
               </span>
               <span class="accordion-chevron">▾</span>
@@ -323,26 +323,26 @@
           </div>
 
           <!-- カテゴリ切り替えタブ -->
-          <div style="display:flex; gap:3px; margin-bottom:8px; background:rgba(0,0,0,0.5); padding:3px; border-radius:6px;">
+          <div style="display:flex; gap:3px; margin-bottom:8px; background:#eef4ea; padding:3px; border-radius:6px;">
             <button class="material-cat-btn active" data-cat="cosmetics" style="flex:1; font-size:0.68rem; padding:4px 2px; border:none; border-radius:4px; cursor:pointer; background:#0284c7; color:#fff; font-weight:600;">💄 化粧品</button>
-            <button class="material-cat-btn" data-cat="foods" style="flex:1; font-size:0.68rem; padding:4px 2px; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8; font-weight:600;">🍫 食品</button>
-            <button class="material-cat-btn" data-cat="paints" style="flex:1; font-size:0.68rem; padding:4px 2px; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8; font-weight:600;">🎨 絵具</button>
-            <button class="material-cat-btn" data-cat="industrial" style="flex:1; font-size:0.68rem; padding:4px 2px; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8; font-weight:600;">⚙️ 工業</button>
+            <button class="material-cat-btn" data-cat="foods" style="flex:1; font-size:0.68rem; padding:4px 2px; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748; font-weight:600;">🍫 食品</button>
+            <button class="material-cat-btn" data-cat="paints" style="flex:1; font-size:0.68rem; padding:4px 2px; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748; font-weight:600;">🎨 絵具</button>
+            <button class="material-cat-btn" data-cat="industrial" style="flex:1; font-size:0.68rem; padding:4px 2px; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748; font-weight:600;">⚙️ 工業</button>
           </div>
 
           <!-- パレットスウォッチ一覧 (動的生成) -->
           <div id="materialPaletteContainer" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; max-height:165px; overflow-y:auto; padding:2px;"></div>
 
           <!-- カスタムカラー & 光沢度調整バー -->
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.12); font-size:0.72rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; padding-top:6px; border:1px dashed rgba(90,159,77,0.22); font-size:0.72rem;">
             <div style="display:flex; align-items:center; gap:5px;">
               <span style="color:var(--text-secondary);">調色:</span>
-              <input type="color" id="customMaterialColorInput" value="#fcfaf5" style="width:26px; height:22px; border:1px solid rgba(255,255,255,0.2); padding:0; background:transparent; cursor:pointer; border-radius:4px;" title="クリックして自由な色に調色">
+              <input type="color" id="customMaterialColorInput" value="#fcfaf5" style="width:26px; height:22px; border:1px solid rgba(90,159,77,0.22); padding:0; background:transparent; cursor:pointer; border-radius:4px;" title="クリックして自由な色に調色">
             </div>
             <div style="display:flex; align-items:center; gap:4px;">
               <span style="color:var(--text-secondary);">光沢度:</span>
-              <input type="range" id="customMaterialGlossInput" min="0" max="1" step="0.05" value="0.65" style="width:55px; accent-color:#38bdf8;">
-              <span id="customMaterialGlossVal" style="color:#38bdf8; font-family:monospace; font-size:0.7rem;">0.65</span>
+              <input type="range" id="customMaterialGlossInput" min="0" max="1" step="0.05" value="0.65" style="width:55px; accent-color:#2d6e30;">
+              <span id="customMaterialGlossVal" style="color:#2d6e30; font-family:monospace; font-size:0.7rem;">0.65</span>
             </div>
           </div>
         </div>
@@ -357,12 +357,12 @@
           <div class="section-title">
             <span>充填容器の設定 (パッケージ規格)</span>
             <div style="display:flex; align-items:center; gap:4px;">
-              <span style="font-size:0.7rem; color:#38bdf8;">Container Spec</span>
+              <span style="font-size:0.7rem; color:#2d6e30;">Container Spec</span>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
           <div style="margin-top:4px;">
-            <select id="containerSelect" class="form-select" style="width:100%; padding:7px 10px; font-size:0.8rem; background:rgba(0,0,0,0.55); border:1px solid #38bdf8; color:#f8fafc; border-radius:6px; outline:none; font-weight:600;">
+            <select id="containerSelect" class="form-select" style="width:100%; padding:7px 10px; font-size:0.8rem; background:rgba(0,0,0,0.55); border:1px solid rgba(90,159,77,0.4); color:#1a2118; border-radius:6px; outline:none; font-weight:600;">
               <option value="petri_dish" selected>🧪 Φ80×H7 超薄平皿 (シャーレ, 20 mL) [推奨]</option>
               <option value="jar">🫙 Φ45×H22 広口円筒 (クリームジャー, 50 mL)</option>
               <option value="bottle">🧴 Φ23×H36 細長円筒 (美容液ボトル, 40 mL)</option>
@@ -370,7 +370,7 @@
               <option value="compact">🪞 Φ60×H13 浅型平皿 (ファンデーション皿, 35 mL)</option>
             </select>
           </div>
-          <div id="containerInfoDesc" style="margin-top:6px; font-size:0.72rem; color:var(--text-secondary); line-height:1.4; background:rgba(2, 132, 199, 0.08); padding:6px 8px; border-radius:4px; border:1px solid rgba(56, 189, 248, 0.2);">
+          <div id="containerInfoDesc" style="margin-top:6px; font-size:0.72rem; color:var(--text-secondary); line-height:1.4; background:rgba(2, 132, 199, 0.08); padding:6px 8px; border-radius:4px; border:1px solid rgba(90,159,77,0.3);">
             全面ぬれ広がり・薄膜レベリング評価に最適な超薄平皿ガラスシャーレ。
           </div>
         </div>
@@ -380,7 +380,7 @@
           <div class="section-title">
             <span>充填方式 (Filling Method)</span>
             <div style="display:flex; align-items:center; gap:4px;">
-              <span style="font-size:0.7rem; color:#38bdf8;">Nozzle Motion</span>
+              <span style="font-size:0.7rem; color:#2d6e30;">Nozzle Motion</span>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
@@ -428,7 +428,7 @@
           <div class="section-title">
             <span>傾斜板・垂直板 角度 θ</span>
             <div style="display:flex; align-items:center; gap:4px;">
-              <span style="font-size:0.7rem; color:#38bdf8;">Plate Inclination</span>
+              <span style="font-size:0.7rem; color:#2d6e30;">Plate Inclination</span>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
@@ -456,7 +456,7 @@
           <div class="section-title">
             <span>放置評価時間設定 t<sub>target</sub></span>
             <div style="display:flex; align-items:center; gap:4px;">
-              <span style="font-size:0.7rem; color:#38bdf8;">Sagging Duration</span>
+              <span style="font-size:0.7rem; color:#2d6e30;">Sagging Duration</span>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
@@ -485,7 +485,7 @@
           <div class="section-title">
             <span>液滴滴下量 &amp; 基板材質</span>
             <div style="display:flex; align-items:center; gap:4px;">
-              <span style="font-size:0.7rem; color:#38bdf8;">Droplet &amp; Substrate</span>
+              <span style="font-size:0.7rem; color:#2d6e30;">Droplet &amp; Substrate</span>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
@@ -507,7 +507,7 @@
               <div class="param-header">
                 <span class="param-name">基板表面材質 (親水性・疎水性)</span>
               </div>
-              <select id="substrateSelect" style="width:100%; background:rgba(0,0,0,0.4); color:#e2e8f0; border:1px solid var(--border-color); padding:6px 8px; border-radius:4px; font-size:0.75rem;">
+              <select id="substrateSelect" style="width:100%; background:#eef4ea; color:#1a2118; border:1px solid var(--border-color); padding:6px 8px; border-radius:4px; font-size:0.75rem;">
                 <option value="sus">SUS304 研磨板 (弱親水性・JIS規格標準面)</option>
                 <option value="glass">親水性ガラス板 (高親水性・高表面エネルギー)</option>
                 <option value="acrylic">疎水性アクリル樹脂板 (疎水性・低表面エネルギー)</option>
@@ -516,22 +516,22 @@
             </div>
 
             <!-- HLB & 基板濡れ性相性カード -->
-            <div id="hlbWettingCard" style="margin-top:8px; padding:8px 10px; background:rgba(2, 132, 199, 0.08); border-radius:6px; border:1px solid rgba(56, 189, 248, 0.3); font-size:0.71rem; line-height:1.5;">
+            <div id="hlbWettingCard" style="margin-top:8px; padding:8px 10px; background:rgba(2, 132, 199, 0.08); border-radius:6px; border:1px solid rgba(90,159,77,0.3); font-size:0.71rem; line-height:1.5;">
               <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
                 <span style="color:var(--text-secondary);">製剤極性・HLB:</span>
-                <span id="formulaHlbText" style="color:#38bdf8; font-weight:700;">HLB 9.5 (両親媒)</span>
+                <span id="formulaHlbText" style="color:#2d6e30; font-weight:700;">HLB 9.5 (両親媒)</span>
               </div>
               <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
                 <span style="color:var(--text-secondary);">基板表面性状:</span>
-                <span id="substrateTypeText" style="color:#cbd5e1; font-weight:600;">超疎水性 (シリコーンコート)</span>
+                <span id="substrateTypeText" style="color:#4a5748; font-weight:600;">超疎水性 (シリコーンコート)</span>
               </div>
               <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
                 <span style="color:var(--text-secondary);">界面濡れ接触角 θ<sub>c</sub>:</span>
-                <span id="contactAngleText" style="color:#34d399; font-weight:700;">約 22° (濡れ広がり)</span>
+                <span id="contactAngleText" style="color:#059669; font-weight:700;">約 22° (濡れ広がり)</span>
               </div>
-              <div style="display:flex; justify-content:space-between; border-top:1px dashed rgba(255,255,255,0.12); padding-top:3px; margin-top:3px;">
+              <div style="display:flex; justify-content:space-between; border:1px dashed rgba(90,159,77,0.22); padding-top:3px; margin-top:3px;">
                 <span style="color:var(--text-secondary);">基板親和判定:</span>
-                <span id="affinityLevelBadge" style="color:#38bdf8; font-weight:700;">良好な親和性 (密着保持)</span>
+                <span id="affinityLevelBadge" style="color:#2d6e30; font-weight:700;">良好な親和性 (密着保持)</span>
               </div>
             </div>
           </div>
@@ -542,22 +542,22 @@
           <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <span>理論たれ限界力学</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              <button id="openSagFloatBtn" class="btn btn-secondary" style="font-size:0.68rem; padding:3px 8px; background:rgba(56,189,248,0.15); border-color:rgba(56,189,248,0.4); color:#38bdf8;" title="たれ先端移動距離-時間 (L-t 曲線) を移動可能なフロートダイアログで表示">
+              <button id="openSagFloatBtn" class="btn btn-secondary" style="font-size:0.68rem; padding:3px 8px; background:#e8f5e4; border-color:rgba(90,159,77,0.35); color:#2d6e30;" title="たれ先端移動距離-時間 (L-t 曲線) を移動可能なフロートダイアログで表示">
                 ⏱️ タレL-t曲線 (フロート)
               </button>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
-          <div style="font-size:0.72rem; line-height:1.5; color:#cbd5e1;">
+          <div style="font-size:0.72rem; line-height:1.5; color:#4a5748;">
             <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
               <span>自重駆動力 ρ·g·sinθ:</span>
-              <strong id="gravityForceText" style="color:#38bdf8;">6.93 N/kg</strong>
+              <strong id="gravityForceText" style="color:#2d6e30;">6.93 N/kg</strong>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
               <span>臨界停止膜厚 h<sub>c</sub> = τ<sub>y</sub>/(ρg·sinθ):</span>
-              <strong id="critThicknessText" style="color:#10b981;">7.9 mm</strong>
+              <strong id="critThicknessText" style="color:#059669;">7.9 mm</strong>
             </div>
-            <div id="theoryStatusBadge" style="text-align:center; padding:4px 6px; background:rgba(16, 185, 129, 0.2); border:1px solid rgba(16, 185, 129, 0.4); border-radius:4px; font-weight:700; color:#34d399; margin-top:6px;">
+            <div id="theoryStatusBadge" style="text-align:center; padding:4px 6px; background:rgba(16, 185, 129, 0.2); border:1px solid rgba(16, 185, 129, 0.4); border-radius:4px; font-weight:700; color:#059669; margin-top:6px;">
               ✅ 降伏保持領域（たれ自立停止）
             </div>
           </div>
@@ -582,7 +582,7 @@
           <div class="section-title">
             <span>液滴衝突・液膜パラメータ</span>
             <div style="display:flex; align-items:center; gap:4px;">
-              <span style="font-size:0.7rem; color:#38bdf8;">Impact Setup</span>
+              <span style="font-size:0.7rem; color:#2d6e30;">Impact Setup</span>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
@@ -632,28 +632,28 @@
             <span>学術力学無次元数・飛散判定</span>
             <span class="accordion-chevron">▾</span>
           </div>
-          <div style="font-size:0.72rem; line-height:1.55; color:#cbd5e1;">
+          <div style="font-size:0.72rem; line-height:1.55; color:#4a5748;">
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
               <span>理論衝突速度 V₀ = √(2gH):</span>
-              <strong id="crownV0Text" style="color:#38bdf8;">0.99 m/s</strong>
+              <strong id="crownV0Text" style="color:#2d6e30;">0.99 m/s</strong>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
               <span>ウェーバー数 We (慣性/張力):</span>
-              <strong id="crownWeText" style="color:#38bdf8;">89.1</strong>
+              <strong id="crownWeText" style="color:#2d6e30;">89.1</strong>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
               <span>レイノルズ数 Re (慣性/粘性):</span>
-              <strong id="crownReText" style="color:#cbd5e1;">79.2</strong>
+              <strong id="crownReText" style="color:#4a5748;">79.2</strong>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
               <span>オーネゾルゲ数 Oh:</span>
-              <strong id="crownOhText" style="color:#cbd5e1;">0.12</strong>
+              <strong id="crownOhText" style="color:#4a5748;">0.12</strong>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
               <span>スプラッシュ係数 K = We·Oh<sup>-0.4</sup>:</span>
-              <strong id="crownKText" style="color:#10b981;">208.5</strong>
+              <strong id="crownKText" style="color:#059669;">208.5</strong>
             </div>
-            <div id="crownRegimeBadge" style="text-align:center; padding:5px 6px; background:rgba(56, 189, 248, 0.2); border:1px solid rgba(56, 189, 248, 0.4); border-radius:4px; font-weight:700; color:#38bdf8; margin-top:6px;">
+            <div id="crownRegimeBadge" style="text-align:center; padding:5px 6px; background:rgba(56, 189, 248, 0.2); border:1px solid rgba(90,159,77,0.3); border-radius:4px; font-weight:700; color:#2d6e30; margin-top:6px;">
               👑 美麗クラウン形成 (Stable Milk Crown)
             </div>
           </div>
@@ -678,7 +678,7 @@
           <div class="section-title">
             <span>ドクターブレード・塗工条件</span>
             <div style="display:flex; align-items:center; gap:4px;">
-              <span style="font-size:0.7rem; color:#38bdf8;">Blade Coating</span>
+              <span style="font-size:0.7rem; color:#2d6e30;">Blade Coating</span>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
@@ -710,7 +710,7 @@
                   <span class="param-value" id="fingerRadiusVal" style="font-size:0.7rem;">8.0 mm (成人人差し指)</span>
                 </div>
                 <input type="range" id="fingerRadiusInput" min="4.0" max="16.0" step="0.5" value="8.0" class="form-range">
-                <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:#94a3b8;">
+                <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:#4a5748;">
                   <span>4.0 mm (小指/細径)</span>
                   <span>8.0 mm (標準人差し指)</span>
                   <span>16.0 mm (親指/大丸)</span>
@@ -725,7 +725,7 @@
                 <span class="param-value" id="bladeGapVal">150 μm</span>
               </div>
               <input type="range" id="bladeGapInput" min="20" max="500" step="10" value="150" class="form-range">
-              <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:#64748b;">
+              <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:#6b7a68;">
                 <span>20 μm (極薄膜)</span>
                 <span>150 μm (標準)</span>
                 <span>500 μm (厚塗り)</span>
@@ -739,7 +739,7 @@
                 <span class="param-value" id="bladeSpeedVal">60 mm/s</span>
               </div>
               <input type="range" id="bladeSpeedInput" min="10" max="200" step="5" value="60" class="form-range">
-              <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:#64748b;">
+              <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:#6b7a68;">
                 <span>10 mm/s (低速)</span>
                 <span>60 mm/s (標準)</span>
                 <span>200 mm/s (高速塗工)</span>
@@ -760,7 +760,7 @@
                   📏 水平移動 (定高走査)
                 </button>
               </div>
-              <div id="bladeTrackingDesc" style="font-size:0.68rem; color:#38bdf8; margin-top:4px; line-height:1.4;">
+              <div id="bladeTrackingDesc" style="font-size:0.68rem; color:#2d6e30; margin-top:4px; line-height:1.4;">
                 🌊 凹凸追従: 皮膚凹凸・ニキビ隆起に沿って上下追従し隙間ギャップを維持（指塗り・パフを模擬）
               </div>
             </div>
@@ -793,9 +793,9 @@
             <div id="coatingSkinModelPanel" style="display:flex; flex-direction:column; gap:10px; background:rgba(244,114,182,0.06); padding:10px; border-radius:6px; border:1px solid rgba(244,114,182,0.25);">
               
               <!-- 材質固定表示 -->
-              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72rem; padding:4px 6px; background:rgba(0,0,0,0.3); border-radius:4px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.72rem; padding:4px 6px; background:#eef4ea; border-radius:4px;">
                 <span style="color:#f472b6; font-weight:600;">基板材質:</span>
-                <span style="color:#f8fafc; font-weight:700;">🔘 シリコンゴム (バイオスキン模擬材)</span>
+                <span style="color:#1a2118; font-weight:700;">🔘 シリコンゴム (バイオスキン模擬材)</span>
               </div>
 
               <!-- 年代別ワンクリックプリセット -->
@@ -812,7 +812,7 @@
 
               <!-- A. 毛穴パラメータ -->
               <div style="border-top:1px dashed rgba(244,114,182,0.3); padding-top:8px;">
-                <div style="font-size:0.71rem; color:#38bdf8; font-weight:700; margin-bottom:6px;">🕳️ 毛穴パラメータ</div>
+                <div style="font-size:0.71rem; color:#2d6e30; font-weight:700; margin-bottom:6px;">🕳️ 毛穴パラメータ</div>
                 <div class="param-item" style="margin-bottom:6px;">
                   <div class="param-header">
                     <span class="param-name" style="font-size:0.7rem;">毛穴密度 (個数/cm²)</span>
@@ -865,14 +865,14 @@
             </div>
 
             <!-- ② 🔬 簡易試験モデル調整パネル (一方選択時、他方は非表示) -->
-            <div id="coatingTestModelPanel" style="display:none; flex-direction:column; gap:10px; background:rgba(2,132,199,0.06); padding:10px; border-radius:6px; border:1px solid rgba(56,189,248,0.25);">
+            <div id="coatingTestModelPanel" style="display:none; flex-direction:column; gap:10px; background:rgba(2,132,199,0.06); padding:10px; border-radius:6px; border:1px solid rgba(90,159,77,0.3);">
               
               <!-- 塗工基板材質 (SUS, ガラス, アクリル, シリコンゴム) -->
               <div class="param-item">
                 <div class="param-header">
                   <span class="param-name">基板材質 (親水・疎水性)</span>
                 </div>
-                <select id="coatingSubstrateSelect" style="width:100%; background:rgba(0,0,0,0.4); color:#e2e8f0; border:1px solid var(--border-color); padding:6px 8px; border-radius:4px; font-size:0.75rem;">
+                <select id="coatingSubstrateSelect" style="width:100%; background:#eef4ea; color:#1a2118; border:1px solid var(--border-color); padding:6px 8px; border-radius:4px; font-size:0.75rem;">
                   <option value="sus" selected>🛡️ SUS (SUS304 研磨板: 弱親水性)</option>
                   <option value="glass">🪟 ガラス (親水性ガラス板: 高親水性)</option>
                   <option value="acrylic">🧪 アクリル (PMMA樹脂板: 疎水性)</option>
@@ -890,7 +890,7 @@
                   <button type="button" class="btn btn-secondary coating-rough-btn" data-rough="rough" style="padding:4px 2px; font-size:0.7rem; font-weight:700;" title="サンドブラスト微細粗面 (Ra ≈ 5 μm)">🏜️ ざらざら</button>
                   <button type="button" class="btn btn-secondary coating-rough-btn" data-rough="textured" style="padding:4px 2px; font-size:0.7rem; font-weight:700;" title="周期微細リブ溝 (Ra ≈ 25 μm, ピッチ 4.5mm)">〰️ 凸凹リブ</button>
                 </div>
-                <div id="coatingRoughDesc" style="font-size:0.68rem; color:#38bdf8; margin-top:4px; line-height:1.4;">
+                <div id="coatingRoughDesc" style="font-size:0.68rem; color:#2d6e30; margin-top:4px; line-height:1.4;">
                   ✨ 鏡面研磨面 (Ra ≈ 0.05 μm) : 均一レベリング・壁面滑り最小
                 </div>
               </div>
@@ -905,30 +905,30 @@
           <div class="section-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
             <span>塗工せん断力学・流動解析</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              <button id="openCoatingFloatBtn" class="btn btn-secondary" style="font-size:0.68rem; padding:3px 8px; background:rgba(56,189,248,0.15); border-color:rgba(56,189,248,0.4); color:#38bdf8;" title="塗膜プロファイル (h-x 曲線) をフロート表示">
+              <button id="openCoatingFloatBtn" class="btn btn-secondary" style="font-size:0.68rem; padding:3px 8px; background:#e8f5e4; border-color:rgba(90,159,77,0.35); color:#2d6e30;" title="塗膜プロファイル (h-x 曲線) をフロート表示">
                 📈 膜厚h-x (フロート)
               </button>
               <span class="accordion-chevron">▾</span>
             </div>
           </div>
-          <div style="font-size:0.72rem; line-height:1.55; color:#cbd5e1;">
+          <div style="font-size:0.72rem; line-height:1.55; color:#4a5748;">
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
               <span>塗工せん断速度 γ̇ = V/h:</span>
-              <strong id="coatingShearRateText" style="color:#38bdf8;">400.0 s⁻¹</strong>
+              <strong id="coatingShearRateText" style="color:#2d6e30;">400.0 s⁻¹</strong>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
               <span>塗工時見かけ粘度 η(γ̇):</span>
-              <strong id="coatingViscosityText" style="color:#fbbf24;">0.05 Pa·s</strong>
+              <strong id="coatingViscosityText" style="color:#b45309;">0.05 Pa·s</strong>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
               <span>ブレード壁面せん断応力 τ_w:</span>
-              <strong id="coatingStressText" style="color:#f43f5e;">20.0 Pa</strong>
+              <strong id="coatingStressText" style="color:#dc2626;">20.0 Pa</strong>
             </div>
             <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
               <span>湿潤塗膜予測厚さ h_wet:</span>
-              <strong id="coatingWetThicknessText" style="color:#10b981;">85.0 μm (56.7%)</strong>
+              <strong id="coatingWetThicknessText" style="color:#059669;">85.0 μm (56.7%)</strong>
             </div>
-            <div id="coatingQualityBadge" style="text-align:center; padding:5px 6px; background:rgba(16, 185, 129, 0.2); border:1px solid rgba(16, 185, 129, 0.4); border-radius:4px; font-weight:700; color:#10b981; margin-top:6px;">
+            <div id="coatingQualityBadge" style="text-align:center; padding:5px 6px; background:rgba(16, 185, 129, 0.2); border:1px solid rgba(16, 185, 129, 0.4); border-radius:4px; font-weight:700; color:#059669; margin-top:6px;">
               ✨ 良好な均一塗膜形成 (Uniform Coating)
             </div>
           </div>
@@ -954,8 +954,8 @@
         </div>
 
         <div class="toolbar-group">
-          <label style="font-size:0.75rem; color:#38bdf8; font-weight:600; white-space:nowrap;">表面平滑化:</label>
-          <select id="smoothingSelect" class="form-select toolbar-select" style="padding:4px 8px; border-color:#38bdf8;">
+          <label style="font-size:0.75rem; color:#2d6e30; font-weight:600; white-space:nowrap;">表面平滑化:</label>
+          <select id="smoothingSelect" class="form-select toolbar-select" style="padding:4px 8px; border-color:#2d6e30;">
             <option value="laplacian" selected>✨ ラプラシアン平滑化 (標準・粒感除去)</option>
             <option value="taubin">🌊 Taubin平滑化 (体積保持・平滑化)</option>
             <option value="raw">⚪ 未処理 (SPH生粒子・粒感あり)</option>
@@ -966,7 +966,7 @@
           <!-- 🔍➖ 描画縮小 -->
           <button class="btn btn-secondary toolbar-icon-btn" id="viewportZoomOutBtn" title="描画を縮小 (Zoom Out)" style="padding:4px 9px; font-size:0.85rem;"><span class="icon">➖</span></button>
           <!-- 🔢 現在のズーム率表示 -->
-          <span id="viewportZoomLabel" style="min-width:40px; text-align:center; font-size:0.75rem; font-weight:700; color:#94a3b8; user-select:none;">100%</span>
+          <span id="viewportZoomLabel" style="min-width:40px; text-align:center; font-size:0.75rem; font-weight:700; color:#4a5748; user-select:none;">100%</span>
           <!-- 🔍➕ 描画拡大 -->
           <button class="btn btn-secondary toolbar-icon-btn" id="viewportZoomInBtn" title="描画を拡大 (Zoom In)" style="padding:4px 9px; font-size:0.85rem;"><span class="icon">➕</span></button>
           <!-- ⛶ 最大化 -->
@@ -1016,11 +1016,11 @@
           </button>
           <div class="floating-divider"></div>
           <!-- 💧 ドロップ滴下 (クラウン/たれ試験時) -->
-          <button class="btn btn-primary floating-btn floating-icon-btn" id="floatDropBtn" style="display:none; background:linear-gradient(135deg, #0284c7, #0d9488); border-color:#38bdf8;" title="液滴を滴下（ドロップ）">
+          <button class="btn btn-primary floating-btn floating-icon-btn" id="floatDropBtn" style="display:none; background:linear-gradient(135deg, #0284c7, #0d9488); border-color:#2d6e30;" title="液滴を滴下（ドロップ）">
             <span class="icon">💧</span>
           </button>
           <!-- 🔪 塗工開始 (塗布試験時) -->
-          <button class="btn btn-primary floating-btn floating-icon-btn" id="floatCoatingBtn" style="display:none; background:linear-gradient(135deg, #0284c7, #0d9488); border-color:#38bdf8;" title="塗工開始（ブレード走査）">
+          <button class="btn btn-primary floating-btn floating-icon-btn" id="floatCoatingBtn" style="display:none; background:linear-gradient(135deg, #0284c7, #0d9488); border-color:#2d6e30;" title="塗工開始（ブレード走査）">
             <span class="icon">🔪</span>
           </button>
           <!-- 📱 スマホセンサー連携 -->
@@ -1052,114 +1052,114 @@
     <div class="draggable-dialog-header" id="floatingChartHeader">
       <div style="display:flex; align-items:center; gap:6px;">
         <span style="font-size:0.95rem;">📈</span>
-        <strong style="font-size:0.82rem; color:#38bdf8;">学術解析プロット (Academic Rheology &amp; Sagging Plot)</strong>
+        <strong style="font-size:0.82rem; color:#2d6e30;">学術解析プロット (Academic Rheology &amp; Sagging Plot)</strong>
       </div>
       <button class="dialog-close-btn" id="closeFloatChartBtn" title="グラフウィンドウを閉じる">✕</button>
     </div>
 
     <div class="draggable-dialog-body" style="padding:10px; display:flex; flex-direction:column; gap:8px;">
       <!-- グラフ種別切り替えタブ -->
-      <div style="display:flex; gap:4px; background:rgba(0,0,0,0.5); padding:3px; border-radius:6px; border:1px solid rgba(255,255,255,0.1);">
+      <div style="display:flex; gap:4px; background:#eef4ea; padding:3px; border-radius:6px; border:1px solid rgba(90,159,77,0.22);">
         <button class="float-chart-tab-btn active" id="tabFloatRheoBtn" data-charttab="rheo" style="flex:1; padding:5px 2px; font-size:0.7rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:#0284c7; color:#fff;">
           📈 レオロジー曲線
         </button>
-        <button class="float-chart-tab-btn" id="tabFloatSagBtn" data-charttab="sag" style="flex:1; padding:5px 2px; font-size:0.7rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8;">
+        <button class="float-chart-tab-btn" id="tabFloatSagBtn" data-charttab="sag" style="flex:1; padding:5px 2px; font-size:0.7rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748;">
           ⏱️ 垂れ推移 (L-t)
         </button>
-        <button class="float-chart-tab-btn" id="tabFloatCoatingBtn" data-charttab="coating" style="flex:1; padding:5px 2px; font-size:0.7rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8;">
+        <button class="float-chart-tab-btn" id="tabFloatCoatingBtn" data-charttab="coating" style="flex:1; padding:5px 2px; font-size:0.7rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748;">
           🎨 塗膜均一性 (h-x)
         </button>
-        <button class="float-chart-tab-btn" id="tabFloatParamBtn" data-charttab="param" style="flex:0.8; padding:5px 2px; font-size:0.7rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8;">
+        <button class="float-chart-tab-btn" id="tabFloatParamBtn" data-charttab="param" style="flex:0.8; padding:5px 2px; font-size:0.7rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748;">
           📋 処方物性
         </button>
       </div>
 
       <!-- ① レオロジー流動曲線パネル -->
       <div id="floatPanelRheo" class="float-chart-panel" style="display:flex; flex-direction:column; gap:6px;">
-        <div id="floatRheologyFormulaBadge" style="width:100%; background:rgba(0,0,0,0.45); border:1px solid rgba(56,189,248,0.25); border-radius:5px; padding:4px 8px; font-size:0.75rem; color:#38bdf8; font-family:'Times New Roman', serif; text-align:center;">
+        <div id="floatRheologyFormulaBadge" style="width:100%; background:#eef4ea; border:1px solid rgba(90,159,77,0.3); border-radius:5px; padding:4px 8px; font-size:0.75rem; color:#2d6e30; font-family:'Times New Roman', serif; text-align:center;">
           Herschel-Bulkley: τ = 55.0 + 8.50·γ̇<sup>0.38</sup> [Pa]
         </div>
-        <div style="display:flex; justify-content:space-around; font-size:0.72rem; background:rgba(255,255,255,0.03); padding:3px; border-radius:4px;">
+        <div style="display:flex; justify-content:space-around; font-size:0.72rem; background:#eef4ea; padding:3px; border-radius:4px;">
           <span style="color:#ef4444; font-weight:600;">― せん断応力 τ (Pa)</span>
           <span style="color:#0284c7; font-weight:600;">--- 見かけ粘度 η (Pa·s)</span>
         </div>
-        <canvas id="floatRheologyCanvas" width="430" height="260" style="width:100%; height:260px; background:#020617; border-radius:6px; border:1px solid #1e293b;"></canvas>
-        <div style="font-size:0.68rem; color:#94a3b8; font-family:'Times New Roman', serif; text-align:center;">
+        <canvas id="floatRheologyCanvas" width="430" height="260" style="width:100%; height:260px; background:#eef4ea; border-radius:6px; border:1px solid #d8e4d3;"></canvas>
+        <div style="font-size:0.68rem; color:#4a5748; font-family:'Times New Roman', serif; text-align:center;">
           <em>Fig. 1</em> &nbsp; Rheological flow curves: Shear stress τ and Apparent viscosity η vs. Shear rate γ̇
         </div>
       </div>
 
       <!-- ② 垂れ先端推移 (L-t) パネル -->
       <div id="floatPanelSag" class="float-chart-panel" style="display:none; flex-direction:column; gap:6px;">
-        <div id="floatSagInfoBadge" style="width:100%; background:rgba(0,0,0,0.45); border:1px solid rgba(56,189,248,0.25); border-radius:5px; padding:4px 8px; font-size:0.75rem; color:#38bdf8; text-align:center;">
+        <div id="floatSagInfoBadge" style="width:100%; background:#eef4ea; border:1px solid rgba(90,159,77,0.3); border-radius:5px; padding:4px 8px; font-size:0.75rem; color:#2d6e30; text-align:center;">
           傾斜板放置試験: θ = 15° / SILICONE基板 (滴下量: 1.5 mL)
         </div>
-        <div style="display:flex; justify-content:space-around; font-size:0.72rem; background:rgba(255,255,255,0.03); padding:3px; border-radius:4px;">
+        <div style="display:flex; justify-content:space-around; font-size:0.72rem; background:#eef4ea; padding:3px; border-radius:4px;">
           <span style="color:#0284c7; font-weight:600;">― 垂れ移動距離 L (mm)</span>
           <span style="color:#f97316; font-weight:600;">--- 先端流速 v (mm/s)</span>
         </div>
-        <canvas id="floatSaggingCanvas" width="430" height="260" style="width:100%; height:260px; background:#020617; border-radius:6px; border:1px solid #1e293b;"></canvas>
-        <div style="font-size:0.68rem; color:#94a3b8; font-family:'Times New Roman', serif; text-align:center;">
+        <canvas id="floatSaggingCanvas" width="430" height="260" style="width:100%; height:260px; background:#eef4ea; border-radius:6px; border:1px solid #d8e4d3;"></canvas>
+        <div style="font-size:0.68rem; color:#4a5748; font-family:'Times New Roman', serif; text-align:center;">
           <em>Fig. 2</em> &nbsp; Kinetic sagging curve: Front displacement <em>L</em>(<em>t</em>) and velocity <em>v</em>(<em>t</em>)
         </div>
       </div>
 
       <!-- ④ 塗膜均一性プロファイル (h-x) パネル -->
       <div id="floatPanelCoating" class="float-chart-panel" style="display:none; flex-direction:column; gap:6px;">
-        <div id="floatCoatingInfoBadge" style="width:100%; background:rgba(0,0,0,0.45); border:1px solid rgba(56,189,248,0.25); border-radius:5px; padding:4px 8px; font-size:0.75rem; color:#38bdf8; text-align:center;">
+        <div id="floatCoatingInfoBadge" style="width:100%; background:#eef4ea; border:1px solid rgba(90,159,77,0.3); border-radius:5px; padding:4px 8px; font-size:0.75rem; color:#2d6e30; text-align:center;">
           指先塗布試験: 指先隙間ギャップ h<sub>gap</sub> = 150 μm / 速度 60 mm/s
         </div>
-        <div style="display:flex; justify-content:space-around; font-size:0.72rem; background:rgba(255,255,255,0.03); padding:3px; border-radius:4px;">
+        <div style="display:flex; justify-content:space-around; font-size:0.72rem; background:#eef4ea; padding:3px; border-radius:4px;">
           <span style="color:#0284c7; font-weight:600;">― 実測膜厚 h(x)</span>
           <span style="color:#ef4444; font-weight:600;">--- 設定隙間 h<sub>gap</sub></span>
           <span style="color:#059669; font-weight:600;">-·- 平均膜厚 h̄</span>
         </div>
-        <canvas id="floatCoatingCanvas" width="430" height="260" style="width:100%; height:260px; background:#ffffff; border-radius:6px; border:1px solid #1e293b;"></canvas>
-        <div style="font-size:0.68rem; color:#94a3b8; font-family:'Times New Roman', serif; text-align:center;">
+        <canvas id="floatCoatingCanvas" width="430" height="260" style="width:100%; height:260px; background:#ffffff; border-radius:6px; border:1px solid #d8e4d3;"></canvas>
+        <div style="font-size:0.68rem; color:#4a5748; font-family:'Times New Roman', serif; text-align:center;">
           <em>Fig. 3</em> &nbsp; Wet coating film thickness profile: Local thickness <em>h</em>(<em>x</em>) vs. blade position <em>x</em>
         </div>
       </div>
 
       <!-- ③ 処方物性表パネル -->
       <div id="floatPanelParam" class="float-chart-panel" style="display:none; flex-direction:column; gap:6px;">
-        <table style="width:100%; border-collapse:collapse; font-size:0.75rem; color:#cbd5e1;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.75rem; color:#4a5748;">
           <thead>
-            <tr style="border-bottom:1px solid rgba(255,255,255,0.1); text-align:left; color:#94a3b8;">
+            <tr style="border:1px solid rgba(90,159,77,0.22); text-align:left; color:#4a5748;">
               <th style="padding:4px 0;">物理量</th>
               <th style="padding:4px 0;">記号</th>
               <th style="padding:4px 0; text-align:right;">設定値</th>
             </tr>
           </thead>
           <tbody>
-            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <tr style="border:1px solid rgba(90,159,77,0.22);">
               <td style="padding:5px 0;">HLB値 / 親水性</td>
               <td><code>HLB</code></td>
-              <td style="text-align:right; font-weight:700; color:#38bdf8;" id="tableHlb">9.5 (両親媒)</td>
+              <td style="text-align:right; font-weight:700; color:#2d6e30;" id="tableHlb">9.5 (両親媒)</td>
             </tr>
-            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <tr style="border:1px solid rgba(90,159,77,0.22);">
               <td style="padding:5px 0;">製剤形態</td>
               <td><code>Type</code></td>
-              <td style="text-align:right; font-weight:700; color:#cbd5e1;" id="tableEmulsion">高内相O/W型</td>
+              <td style="text-align:right; font-weight:700; color:#4a5748;" id="tableEmulsion">高内相O/W型</td>
             </tr>
-            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <tr style="border:1px solid rgba(90,159,77,0.22);">
               <td style="padding:5px 0;">降伏応力</td>
               <td><code>τ<sub>y</sub></code></td>
               <td style="text-align:right; font-weight:700; color:#ef4444;" id="tableTauY">55.0 Pa</td>
             </tr>
-            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <tr style="border:1px solid rgba(90,159,77,0.22);">
               <td style="padding:5px 0;">粘性係数</td>
               <td><code>K</code></td>
-              <td style="text-align:right; font-weight:700; color:#38bdf8;" id="tableK">8.50 Pa·s<sup>n</sup></td>
+              <td style="text-align:right; font-weight:700; color:#2d6e30;" id="tableK">8.50 Pa·s<sup>n</sup></td>
             </tr>
-            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <tr style="border:1px solid rgba(90,159,77,0.22);">
               <td style="padding:5px 0;">流動特性指数</td>
               <td><code>n</code></td>
-              <td style="text-align:right; font-weight:700; color:#a78bfa;" id="tableN">0.38 (擬塑性)</td>
+              <td style="text-align:right; font-weight:700; color:#6d28d9;" id="tableN">0.38 (擬塑性)</td>
             </tr>
             <tr>
               <td style="padding:5px 0;">界面張力</td>
               <td><code>σ</code></td>
-              <td style="text-align:right; font-weight:700; color:#10b981;" id="tableSigma">40.0 mN/m</td>
+              <td style="text-align:right; font-weight:700; color:#059669;" id="tableSigma">40.0 mN/m</td>
             </tr>
           </tbody>
         </table>
@@ -1173,22 +1173,22 @@
     <div class="draggable-dialog-header" id="floatingDocHeader">
       <div style="display:flex; align-items:center; gap:6px;">
         <span style="font-size:0.95rem;">📖</span>
-        <strong style="font-size:0.85rem; color:#38bdf8;">非ニュートン流体＆充填・たれ・塗布力学 総合学術解説</strong>
+        <strong style="font-size:0.85rem; color:#2d6e30;">非ニュートン流体＆充填・たれ・塗布力学 総合学術解説</strong>
       </div>
       <button class="dialog-close-btn" id="closeFloatDocBtn">✕</button>
     </div>
     <div class="draggable-dialog-body" style="padding:14px; display:flex; flex-direction:column; gap:10px;">
       <!-- 解説タブナビゲーション -->
-      <div style="display:flex; gap:4px; background:rgba(0,0,0,0.5); padding:3px; border-radius:6px; border:1px solid rgba(255,255,255,0.1);">
+      <div style="display:flex; gap:4px; background:#eef4ea; padding:3px; border-radius:6px; border:1px solid rgba(90,159,77,0.22);">
         <button class="float-doc-tab-btn active" data-doctab="non_newtonian" style="flex:1; padding:6px 2px; font-size:0.72rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:#0284c7; color:#fff;">🧪 非ニュートン流体</button>
-        <button class="float-doc-tab-btn" data-doctab="sph" style="flex:1; padding:6px 2px; font-size:0.72rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8;">🌊 SPH粒子法</button>
-        <button class="float-doc-tab-btn" data-doctab="filling_mechanics" style="flex:1; padding:6px 2px; font-size:0.72rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8;">🧴 充填力学</button>
-        <button class="float-doc-tab-btn" data-doctab="sagging_mechanics" style="flex:1; padding:6px 2px; font-size:0.72rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8;">📐 たれ力学</button>
-        <button class="float-doc-tab-btn" data-doctab="coating_modelsel_v112" style="flex:1; padding:6px 2px; font-size:0.72rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#94a3b8;">🎨 塗布力学・評価系</button>
+        <button class="float-doc-tab-btn" data-doctab="sph" style="flex:1; padding:6px 2px; font-size:0.72rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748;">🌊 SPH粒子法</button>
+        <button class="float-doc-tab-btn" data-doctab="filling_mechanics" style="flex:1; padding:6px 2px; font-size:0.72rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748;">🧴 充填力学</button>
+        <button class="float-doc-tab-btn" data-doctab="sagging_mechanics" style="flex:1; padding:6px 2px; font-size:0.72rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748;">📐 たれ力学</button>
+        <button class="float-doc-tab-btn" data-doctab="coating_modelsel_v112" style="flex:1; padding:6px 2px; font-size:0.72rem; font-weight:700; border:none; border-radius:4px; cursor:pointer; background:transparent; color:#4a5748;">🎨 塗布力学・評価系</button>
       </div>
 
       <!-- 選択された解説内容 -->
-      <div id="floatDocContent" style="background:rgba(15, 23, 42, 0.7); border:1px solid rgba(56, 189, 248, 0.2); border-radius:8px; padding:12px; font-size:0.78rem; line-height:1.6; color:#cbd5e1; max-height:360px; overflow-y:auto;">
+      <div id="floatDocContent" style="background:#f9f6ee; border:1px solid rgba(90,159,77,0.3); border-radius:8px; padding:12px; font-size:0.78rem; line-height:1.6; color:#4a5748; max-height:360px; overflow-y:auto;">
         <!-- 動的に切り替え -->
       </div>
     </div>
@@ -1196,49 +1196,49 @@
 
   <!-- プリセット登録モーダル -->
   <div id="savePresetModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.85); backdrop-filter:blur(6px); z-index:9999; justify-content:center; align-items:center;">
-    <div style="background:#0f172a; border:1px solid #38bdf8; border-radius:12px; width:460px; max-width:92vw; padding:20px; box-shadow:0 10px 40px rgba(0,0,0,0.8); display:flex; flex-direction:column; gap:14px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:10px;">
-        <h3 style="margin:0; font-size:1.05rem; color:#38bdf8; display:flex; align-items:center; gap:8px;">
+    <div style="background:#f9f6ee; border:1px solid rgba(90,159,77,0.4); border-radius:12px; width:460px; max-width:92vw; padding:20px; box-shadow:0 10px 40px rgba(0,0,0,0.8); display:flex; flex-direction:column; gap:14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #d8e4d3; padding-bottom:10px;">
+        <h3 style="margin:0; font-size:1.05rem; color:#2d6e30; display:flex; align-items:center; gap:8px;">
           <span>💾</span> レオロジープリセット登録 (ブラウザキャッシュ)
         </h3>
-        <button id="closePresetModalBtn" style="background:none; border:none; color:#94a3b8; font-size:1.2rem; cursor:pointer;">✕</button>
+        <button id="closePresetModalBtn" style="background:none; border:none; color:#4a5748; font-size:1.2rem; cursor:pointer;">✕</button>
       </div>
 
       <div style="display:flex; flex-direction:column; gap:10px; font-size:0.8rem;">
         <div>
-          <label style="color:#cbd5e1; font-weight:600; display:block; margin-bottom:4px;">処方プリセット名 (必須):</label>
-          <input type="text" id="modalPresetName" placeholder="例: 試作フェイスクリームA" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid #38bdf8; color:#f8fafc; padding:6px 10px; border-radius:6px; font-size:0.85rem;">
+          <label style="color:#4a5748; font-weight:600; display:block; margin-bottom:4px;">処方プリセット名 (必須):</label>
+          <input type="text" id="modalPresetName" placeholder="例: 試作フェイスクリームA" style="width:100%; background:#eef4ea; border:1px solid rgba(90,159,77,0.4); color:#1a2118; padding:6px 10px; border-radius:6px; font-size:0.85rem;">
         </div>
 
         <div>
-          <label style="color:#cbd5e1; font-weight:600; display:block; margin-bottom:4px;">説明・特徴 (任意):</label>
-          <textarea id="modalPresetDesc" placeholder="例: 降伏応力 τy=45Pa、シアシニング性。ツノ立ち良好で垂れにくい。" rows="2" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid #334155; color:#cbd5e1; padding:6px 10px; border-radius:6px; font-size:0.78rem; resize:none;"></textarea>
+          <label style="color:#4a5748; font-weight:600; display:block; margin-bottom:4px;">説明・特徴 (任意):</label>
+          <textarea id="modalPresetDesc" placeholder="例: 降伏応力 τy=45Pa、シアシニング性。ツノ立ち良好で垂れにくい。" rows="2" style="width:100%; background:#eef4ea; border:1px solid #d8e4d3; color:#4a5748; padding:6px 10px; border-radius:6px; font-size:0.78rem; resize:none;"></textarea>
         </div>
 
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
           <div>
-            <label style="color:#94a3b8; font-size:0.75rem;">乳化タイプ:</label>
-            <input type="text" id="modalPresetEmulsion" value="O/W エマルションゲル" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid #334155; color:#f8fafc; padding:4px 8px; border-radius:4px; font-size:0.75rem;">
+            <label style="color:#4a5748; font-size:0.75rem;">乳化タイプ:</label>
+            <input type="text" id="modalPresetEmulsion" value="O/W エマルションゲル" style="width:100%; background:#eef4ea; border:1px solid #d8e4d3; color:#1a2118; padding:4px 8px; border-radius:4px; font-size:0.75rem;">
           </div>
           <div>
-            <label style="color:#94a3b8; font-size:0.75rem;">製剤極性・HLB:</label>
-            <input type="number" id="modalPresetHlb" step="0.5" min="0" max="20" value="10.5" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid #334155; color:#f8fafc; padding:4px 8px; border-radius:4px; font-size:0.75rem;">
+            <label style="color:#4a5748; font-size:0.75rem;">製剤極性・HLB:</label>
+            <input type="number" id="modalPresetHlb" step="0.5" min="0" max="20" value="10.5" style="width:100%; background:#eef4ea; border:1px solid #d8e4d3; color:#1a2118; padding:4px 8px; border-radius:4px; font-size:0.75rem;">
           </div>
         </div>
 
         <!-- パラメータサマリープレビュー -->
-        <div style="background:rgba(2, 132, 199, 0.1); border:1px solid rgba(56, 189, 248, 0.3); border-radius:6px; padding:8px 12px; font-size:0.75rem; color:#cbd5e1; line-height:1.6;">
-          <strong style="color:#38bdf8;">登録されるパラメータ値:</strong><br>
-          ・質感テクスチャ = <span id="modalSummaryMaterial" style="color:#38bdf8; font-weight:700;">🍦 シルキーホワイト</span><br>
-          ・降伏応力 τ<sub>y</sub> = <span id="modalSummaryTauY" style="color:#34d399; font-weight:700;">55.0</span> Pa<br>
-          ・粘性係数 K = <span id="modalSummaryK" style="color:#34d399; font-weight:700;">8.50</span> Pa·s<sup>n</sup><br>
-          ・流動特性指数 n = <span id="modalSummaryN" style="color:#34d399; font-weight:700;">0.38</span><br>
-          ・界面張力 σ = <span id="modalSummarySigma" style="color:#34d399; font-weight:700;">40.0</span> mN/m<br>
-          ・流入速度 v<sub>in</sub> = <span id="modalSummaryInletVel" style="color:#34d399; font-weight:700;">1.15</span> m/s
+        <div style="background:#e8f5e4; border:1px solid rgba(90,159,77,0.3); border-radius:6px; padding:8px 12px; font-size:0.75rem; color:#4a5748; line-height:1.6;">
+          <strong style="color:#2d6e30;">登録されるパラメータ値:</strong><br>
+          ・質感テクスチャ = <span id="modalSummaryMaterial" style="color:#2d6e30; font-weight:700;">🍦 シルキーホワイト</span><br>
+          ・降伏応力 τ<sub>y</sub> = <span id="modalSummaryTauY" style="color:#059669; font-weight:700;">55.0</span> Pa<br>
+          ・粘性係数 K = <span id="modalSummaryK" style="color:#059669; font-weight:700;">8.50</span> Pa·s<sup>n</sup><br>
+          ・流動特性指数 n = <span id="modalSummaryN" style="color:#059669; font-weight:700;">0.38</span><br>
+          ・界面張力 σ = <span id="modalSummarySigma" style="color:#059669; font-weight:700;">40.0</span> mN/m<br>
+          ・流入速度 v<sub>in</sub> = <span id="modalSummaryInletVel" style="color:#059669; font-weight:700;">1.15</span> m/s
         </div>
       </div>
 
-      <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #334155; padding-top:10px;">
+      <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #d8e4d3; padding-top:10px;">
         <button id="cancelPresetModalBtn" class="btn btn-secondary" style="font-size:0.8rem; padding:6px 14px;">キャンセル</button>
         <button id="confirmSavePresetBtn" class="btn btn-primary" style="font-size:0.8rem; padding:6px 16px;">💾 プリセットを保存</button>
       </div>
@@ -1247,28 +1247,28 @@
 
   <!-- コマ送り静止画（Filmstrip）設定＆プレビューモーダル -->
   <div id="filmstripModal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.88); backdrop-filter:blur(8px); z-index:9999; justify-content:center; align-items:center;">
-    <div style="background:#0f172a; border:1px solid #38bdf8; border-radius:14px; width:96vw; max-width:1100px; max-height:92vh; padding:22px; box-shadow:0 12px 50px rgba(0,0,0,0.85); display:flex; flex-direction:column; gap:14px; overflow-y:auto;">
+    <div style="background:#f9f6ee; border:1px solid rgba(90,159,77,0.4); border-radius:14px; width:96vw; max-width:1100px; max-height:92vh; padding:22px; box-shadow:0 12px 50px rgba(0,0,0,0.85); display:flex; flex-direction:column; gap:14px; overflow-y:auto;">
       
       <!-- ヘッダー -->
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:12px;">
-        <h3 style="margin:0; font-size:1.1rem; color:#38bdf8; display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #d8e4d3; padding-bottom:12px;">
+        <h3 style="margin:0; font-size:1.1rem; color:#2d6e30; display:flex; align-items:center; gap:8px;">
           <span>🎬</span> コマ送り静止画 (Filmstrip) 切り出し設定 & プレビュー
         </h3>
-        <button id="closeFilmstripModalBtn" style="background:none; border:none; color:#94a3b8; font-size:1.3rem; cursor:pointer; padding:2px 8px; border-radius:4px;" title="閉じる">✕</button>
+        <button id="closeFilmstripModalBtn" style="background:none; border:none; color:#4a5748; font-size:1.3rem; cursor:pointer; padding:2px 8px; border-radius:4px;" title="閉じる">✕</button>
       </div>
 
       <!-- 対象試験種別バッジ & 塗布視野セレクタ (全体 vs 拡大) -->
-      <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(30, 41, 59, 0.45); padding:8px 14px; border-radius:8px; border:1px solid rgba(56, 189, 248, 0.2); margin-top:2px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#eef4ea; padding:8px 14px; border-radius:8px; border:1px solid rgba(90,159,77,0.3); margin-top:2px;">
         <div style="display:flex; align-items:center; gap:8px; font-size:0.82rem;">
-          <span style="color:#94a3b8; font-weight:600;">対象試験:</span>
+          <span style="color:#4a5748; font-weight:600;">対象試験:</span>
           <span id="filmstripCurrentModeBadge" style="background:#0284c7; color:#fff; padding:3px 10px; border-radius:6px; font-weight:700; font-size:0.75rem;">
             🎨 塗布・引き延ばし試験 (指先塗布)
           </span>
         </div>
         <!-- 塗布試験専用: 視野切り替え (全体 vs 拡大) -->
         <div id="filmstripCoatingViewContainer" style="display:flex; align-items:center; gap:8px; font-size:0.8rem;">
-          <span style="color:#cbd5e1; font-weight:600;">塗布視野:</span>
-          <div style="display:flex; gap:4px; background:rgba(0,0,0,0.4); padding:2px; border-radius:6px; border:1px solid rgba(255,255,255,0.1);">
+          <span style="color:#4a5748; font-weight:600;">塗布視野:</span>
+          <div style="display:flex; gap:4px; background:#eef4ea; padding:2px; border-radius:6px; border:1px solid rgba(90,159,77,0.22);">
             <button type="button" class="btn btn-secondary fs-view-btn" data-view="full" style="padding:4px 10px; font-size:0.75rem; font-weight:700;">
               🌐 全体 (ステージ全景)
             </button>
@@ -1280,14 +1280,14 @@
       </div>
 
       <!-- タイムライン視覚表示バー -->
-      <div style="background:rgba(15, 23, 42, 0.8); border:1px solid rgba(56, 189, 248, 0.3); border-radius:8px; padding:12px 16px;">
-        <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#94a3b8; margin-bottom:6px; font-weight:600;">
-          <span style="color:#38bdf8;">⏱️ シミュレーション進捗タイムライン</span>
-          <span id="filmstripTimelineRangeText" style="color:#34d399;">範囲: 0.0% 〜 100.0% (7コマ抽出)</span>
+      <div style="background:#f9f6ee; border:1px solid rgba(90,159,77,0.3); border-radius:8px; padding:12px 16px;">
+        <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#4a5748; margin-bottom:6px; font-weight:600;">
+          <span style="color:#2d6e30;">⏱️ シミュレーション進捗タイムライン</span>
+          <span id="filmstripTimelineRangeText" style="color:#059669;">範囲: 0.0% 〜 100.0% (7コマ抽出)</span>
         </div>
 
         <!-- タイムラインバーコンテナ -->
-        <div style="position:relative; width:100%; height:26px; background:#1e293b; border-radius:13px; overflow:visible; margin:10px 0 16px 0; border:1px solid #475569;">
+        <div style="position:relative; width:100%; height:26px; background:#eef4ea; border-radius:13px; overflow:visible; margin:10px 0 16px 0; border:1px solid #475569;">
           <!-- 選択範囲ハイライト -->
           <div id="timelineSelectedRange" style="position:absolute; top:0; left:0%; width:100%; height:100%; background:linear-gradient(90deg, rgba(2, 132, 199, 0.4), rgba(13, 148, 136, 0.5)); border-radius:12px; pointer-events:none;"></div>
           <!-- 動的サンプリングマーカー（JavaScriptで生成） -->
@@ -1295,72 +1295,72 @@
         </div>
 
         <!-- タイムライン目盛り -->
-        <div id="filmstripTimelineTicks" style="display:flex; justify-content:space-between; font-size:0.7rem; color:#64748b; font-family:monospace; padding:0 4px;">
+        <div id="filmstripTimelineTicks" style="display:flex; justify-content:space-between; font-size:0.7rem; color:#6b7a68; font-family:monospace; padding:0 4px;">
           <span>0% (開始)</span>
           <span>25%</span>
           <span>50%</span>
           <span>75%</span>
           <span>100% (満杯)</span>
-          <span style="color:#a78bfa;">+レベリング</span>
+          <span style="color:#6d28d9;">+レベリング</span>
         </div>
       </div>
 
       <!-- 切り出し設定コントロール (スライダー & 数値入力) -->
-      <div style="background:rgba(30, 41, 59, 0.5); border:1px solid #334155; border-radius:8px; padding:14px; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px; font-size:0.8rem;">
+      <div style="background:#eef4ea; border:1px solid #d8e4d3; border-radius:8px; padding:14px; display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:14px; font-size:0.8rem;">
         
         <!-- 切り出し開始位置 -->
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <label style="color:#cbd5e1; font-weight:600;">開始進捗 (Start):</label>
+            <label style="color:#4a5748; font-weight:600;">開始進捗 (Start):</label>
             <div style="display:flex; align-items:center; gap:4px;">
-              <input type="number" id="fsStartNum" min="0" max="100" step="1" value="0" style="width:58px; background:rgba(0,0,0,0.6); border:1px solid #38bdf8; color:#38bdf8; font-weight:700; text-align:right; padding:2px 4px; border-radius:4px; font-size:0.8rem;">
-              <span style="color:#94a3b8; font-size:0.75rem;">%</span>
+              <input type="number" id="fsStartNum" min="0" max="100" step="1" value="0" style="width:58px; background:#eef4ea; border:1px solid rgba(90,159,77,0.4); color:#2d6e30; font-weight:700; text-align:right; padding:2px 4px; border-radius:4px; font-size:0.8rem;">
+              <span style="color:#4a5748; font-size:0.75rem;">%</span>
             </div>
           </div>
-          <input type="range" id="fsStartRange" min="0" max="100" step="1" value="0" style="width:100%; accent-color:#38bdf8;">
+          <input type="range" id="fsStartRange" min="0" max="100" step="1" value="0" style="width:100%; accent-color:#2d6e30;">
         </div>
 
         <!-- 切り出し終了位置 -->
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <label style="color:#cbd5e1; font-weight:600;">終了進捗 (End):</label>
+            <label style="color:#4a5748; font-weight:600;">終了進捗 (End):</label>
             <div style="display:flex; align-items:center; gap:4px;">
-              <input type="number" id="fsEndNum" min="0" max="100" step="1" value="100" style="width:58px; background:rgba(0,0,0,0.6); border:1px solid #38bdf8; color:#38bdf8; font-weight:700; text-align:right; padding:2px 4px; border-radius:4px; font-size:0.8rem;">
-              <span style="color:#94a3b8; font-size:0.75rem;">%</span>
+              <input type="number" id="fsEndNum" min="0" max="100" step="1" value="100" style="width:58px; background:#eef4ea; border:1px solid rgba(90,159,77,0.4); color:#2d6e30; font-weight:700; text-align:right; padding:2px 4px; border-radius:4px; font-size:0.8rem;">
+              <span style="color:#4a5748; font-size:0.75rem;">%</span>
             </div>
           </div>
-          <input type="range" id="fsEndRange" min="0" max="100" step="1" value="100" style="width:100%; accent-color:#38bdf8;">
+          <input type="range" id="fsEndRange" min="0" max="100" step="1" value="100" style="width:100%; accent-color:#2d6e30;">
         </div>
 
         <!-- 切り出しコマ数 (フレーム数) -->
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <label style="color:#cbd5e1; font-weight:600;">切り出しコマ数:</label>
+            <label style="color:#4a5748; font-weight:600;">切り出しコマ数:</label>
             <div style="display:flex; align-items:center; gap:4px;">
-              <input type="number" id="fsFrameCountNum" min="3" max="12" step="1" value="7" style="width:58px; background:rgba(0,0,0,0.6); border:1px solid #34d399; color:#34d399; font-weight:700; text-align:right; padding:2px 4px; border-radius:4px; font-size:0.8rem;">
-              <span style="color:#94a3b8; font-size:0.75rem;">コマ</span>
+              <input type="number" id="fsFrameCountNum" min="3" max="12" step="1" value="7" style="width:58px; background:#eef4ea; border:1px solid #34d399; color:#059669; font-weight:700; text-align:right; padding:2px 4px; border-radius:4px; font-size:0.8rem;">
+              <span style="color:#4a5748; font-size:0.75rem;">コマ</span>
             </div>
           </div>
-          <input type="range" id="fsFrameCountRange" min="3" max="12" step="1" value="7" style="width:100%; accent-color:#34d399;">
+          <input type="range" id="fsFrameCountRange" min="3" max="12" step="1" value="7" style="width:100%; accent-color:#059669;">
         </div>
 
         <!-- 充填後レベリング安定時間 -->
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <label style="color:#cbd5e1; font-weight:600;">レベリング静止時間:</label>
+            <label style="color:#4a5748; font-weight:600;">レベリング静止時間:</label>
             <div style="display:flex; align-items:center; gap:4px;">
-              <input type="number" id="fsExtraTimeNum" min="0" max="3" step="0.1" value="0.8" style="width:58px; background:rgba(0,0,0,0.6); border:1px solid #a78bfa; color:#a78bfa; font-weight:700; text-align:right; padding:2px 4px; border-radius:4px; font-size:0.8rem;">
-              <span style="color:#94a3b8; font-size:0.75rem;">秒</span>
+              <input type="number" id="fsExtraTimeNum" min="0" max="3" step="0.1" value="0.8" style="width:58px; background:#eef4ea; border:1px solid #a78bfa; color:#6d28d9; font-weight:700; text-align:right; padding:2px 4px; border-radius:4px; font-size:0.8rem;">
+              <span style="color:#4a5748; font-size:0.75rem;">秒</span>
             </div>
           </div>
-          <input type="range" id="fsExtraTimeRange" min="0" max="3" step="0.1" value="0.8" style="width:100%; accent-color:#a78bfa;">
+          <input type="range" id="fsExtraTimeRange" min="0" max="3" step="0.1" value="0.8" style="width:100%; accent-color:#6d28d9;">
         </div>
 
       </div>
 
       <!-- 更新ボタンバー -->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:2px 0;">
-        <span style="font-size:0.75rem; color:#94a3b8;">
+        <span style="font-size:0.75rem; color:#4a5748;">
           💡 パラメータを変更後「🔄 プレビュー更新」を押すと、指定した範囲・コマ数の静止画を再サンプリングします。
         </span>
         <button id="refreshFilmstripPreviewBtn" class="btn btn-primary" style="font-size:0.8rem; padding:6px 16px; background:linear-gradient(135deg, #0284c7, #0d9488); border:none; box-shadow:0 2px 8px rgba(13,148,136,0.3);">
@@ -1369,18 +1369,18 @@
       </div>
 
       <!-- プレビュー画像表示エリア (横スクロール対応) -->
-      <div style="background:#020617; border:1px solid #1e293b; border-radius:8px; padding:12px; overflow-x:auto; overflow-y:hidden; min-height:260px; display:flex; justify-content:center; align-items:center; position:relative;">
+      <div style="background:#eef4ea; border:1px solid #d8e4d3; border-radius:8px; padding:12px; overflow-x:auto; overflow-y:hidden; min-height:260px; display:flex; justify-content:center; align-items:center; position:relative;">
         <div id="filmstripLoadingSpinner" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(2,6,23,0.85); backdrop-filter:blur(4px); z-index:10; justify-content:center; align-items:center; flex-direction:column; gap:10px;">
-          <div style="width:36px; height:36px; border:3px solid #334155; border-top-color:#38bdf8; border-radius:50%; animation:spin 1s linear infinite;"></div>
-          <span style="color:#38bdf8; font-size:0.85rem; font-weight:600;">コマ送り画像をオフスクリーン生成中...</span>
+          <div style="width:36px; height:36px; border:3px solid #d8e4d3; border-top-color:#2d6e30; border-radius:50%; animation:spin 1s linear infinite;"></div>
+          <span style="color:#2d6e30; font-size:0.85rem; font-weight:600;">コマ送り画像をオフスクリーン生成中...</span>
         </div>
         <img id="filmstripImagePreview" alt="Filmstrip Preview" style="max-height:360px; width:auto; border-radius:6px; box-shadow:0 4px 20px rgba(0,0,0,0.6); display:block;">
       </div>
 
       <!-- フッター操作エリア -->
-      <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #334155; padding-top:12px;">
-        <div style="font-size:0.75rem; color:#cbd5e1;">
-          画像形式: <strong style="color:#38bdf8;">PNG (高解像度フィルムストリップ)</strong> | 充填プロセスの推移とレオロジー数値を完全記録
+      <div style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #d8e4d3; padding-top:12px;">
+        <div style="font-size:0.75rem; color:#4a5748;">
+          画像形式: <strong style="color:#2d6e30;">PNG (高解像度フィルムストリップ)</strong> | 充填プロセスの推移とレオロジー数値を完全記録
         </div>
         <div style="display:flex; gap:10px;">
           <button id="cancelFilmstripModalBtn" class="btn btn-secondary" style="font-size:0.8rem; padding:7px 16px;">✕ 閉じる</button>

@@ -77,13 +77,13 @@ header {
   width: 36px;
   height: 36px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(135deg, var(--accent-blue), var(--accent-cyan));
+  background: #5a9f4d;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 20px;
-  color: #000;
-  box-shadow: var(--glow-cyan);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(90, 159, 77, 0.3);
 }
 
 .brand-title {
@@ -352,67 +352,67 @@ header {
 
 /* Light Mode Overrides for Drawer & Canvas Controls */
 body.light-mode .side-panel {
-  background: rgba(255, 255, 255, 0.96);
-  border-right-color: #cbd5e1;
-  box-shadow: 12px 0 35px rgba(0, 0, 0, 0.12);
+  background: rgba(255, 253, 246, 0.96);
+  border-right-color: #d8e4d3;
+  box-shadow: 12px 0 35px rgba(40, 45, 39, 0.12);
 }
 
 body.light-mode .sidebar-header {
-  border-bottom-color: #e2e8f0;
+  border-bottom-color: #d8e4d3;
 }
 
 body.light-mode .sidebar-title {
-  color: #0f172a;
+  color: #1a2118;
 }
 
 body.light-mode .hud-scenario-btn {
-  background: rgba(37, 99, 235, 0.12);
-  border-color: #93c5fd;
-  color: #1d4ed8;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  background: #e8f5e4;
+  border-color: rgba(90, 159, 77, 0.45);
+  color: #3a833d;
+  box-shadow: 0 2px 8px rgba(40, 45, 39, 0.06);
 }
 
 body.light-mode .hud-scenario-btn:hover {
-  background: #2563eb;
+  background: #5a9f4d;
   color: #fff;
 }
 
 body.light-mode .canvas-coupler-controls {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: #bfdbfe;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+  background: rgba(255, 253, 246, 0.95);
+  border-color: rgba(90, 159, 77, 0.35);
+  box-shadow: 0 8px 24px rgba(40, 45, 39, 0.1);
 }
 
 body.light-mode .ccc-header {
-  color: #64748b;
+  color: #4a5748;
 }
 
 body.light-mode .ccc-btn-lever {
-  background: rgba(37, 99, 235, 0.12);
-  border-color: #93c5fd;
-  color: #1d4ed8;
+  background: #e8f5e4;
+  border-color: rgba(90, 159, 77, 0.45);
+  color: #3a833d;
 }
 
 body.light-mode .ccc-btn-lever:hover {
-  background: #2563eb;
+  background: #5a9f4d;
   color: #fff;
 }
 
 body.light-mode .ccc-btn-knuckle {
-  background: rgba(241, 245, 249, 0.9);
-  border-color: #cbd5e1;
-  color: #334155;
+  background: #f9f6ee;
+  border-color: #d8e4d3;
+  color: #1a2118;
 }
 
 body.light-mode .ccc-btn-knuckle:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: #eef4ea;
+  color: #1a2118;
 }
 
 body.light-mode .ccc-btn kbd {
-  background: rgba(0, 0, 0, 0.06);
-  color: #2563eb;
-  border-color: #bfdbfe;
+  background: #eef4ea;
+  color: #3a833d;
+  border-color: rgba(90, 159, 77, 0.35);
 }
 
 /* Card Sections */
@@ -761,256 +761,258 @@ footer {
 }
 /* Light Theme and High Visibility Styles */
 body.light-mode {
-  background-color: #f1f5f9;
-  color: #1e293b;
+  background-color: #f4f8f1;
+  color: #1a2118;
 }
 
 body.light-mode .app-header {
-  background: rgba(255, 255, 255, 0.88);
-  border-bottom: 1px solid #cbd5e1;
+  background: rgba(255, 253, 246, 0.92);
+  border-bottom: 1px solid #d8e4d3;
 }
 
 body.light-mode .brand h1 {
-  color: #0f172a;
+  color: #1a2118;
 }
 
 body.light-mode .control-panel,
 body.light-mode .telemetry-panel {
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid #cbd5e1;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 253, 246, 0.92);
+  border: 1px solid #d8e4d3;
+  box-shadow: 0 8px 24px rgba(40, 45, 39, 0.08);
 }
 
 body.light-mode .panel-card {
-  background: rgba(248, 250, 252, 0.95);
-  border: 1px solid #e2e8f0;
+  background: #f9f6ee;
+  border: 1px solid #d8e4d3;
 }
 
 body.light-mode .panel-card h2 {
-  color: #0284c7;
-  border-bottom-color: #e2e8f0;
+  color: #3a833d;
+  border-bottom-color: #d8e4d3;
 }
 
 body.light-mode .hud-pill {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #cbd5e1;
+  background: rgba(255, 253, 246, 0.94);
+  border: 1px solid #d8e4d3;
 }
 
 body.light-mode .hud-label {
-  color: #64748b;
+  color: #4a5748;
 }
 
 body.light-mode .hud-val {
-  color: #0284c7;
+  color: #3a833d;
 }
 
 body.light-mode .tool-btn {
-  background: rgba(255, 255, 255, 0.92);
-  color: #334155;
-  border: 1px solid #cbd5e1;
+  background: rgba(255, 253, 246, 0.94);
+  color: #1a2118;
+  border: 1px solid #d8e4d3;
 }
 
 body.light-mode .tool-btn:hover {
-  background: #e0f2fe;
-  color: #0284c7;
-  border-color: #38bdf8;
+  background: #e8f5e4;
+  color: #3a833d;
+  border-color: #5a9f4d;
 }
 
 body.light-mode .app-footer {
-  background: rgba(255, 255, 255, 0.88);
-  border-top: 1px solid #cbd5e1;
-  color: #64748b;
+  background: rgba(255, 253, 246, 0.92);
+  border-top: 1px solid #d8e4d3;
+  color: #4a5748;
 }
 
 body.light-mode .status-indicator {
-  background: #f8fafc;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
+  background: #f9f6ee;
+  color: #1a2118;
+  border: 1px solid #d8e4d3;
 }
 
 body.light-mode .tel-item {
-  background: #f8fafc;
-  border-color: #e2e8f0;
+  background: #f9f6ee;
+  border-color: #d8e4d3;
 }
 
 body.light-mode .tel-label {
-  color: #64748b;
+  color: #4a5748;
 }
 
 body.light-mode .tel-value {
-  color: #0f172a;
+  color: #1a2118;
 }
 
 /* ==========================================================================
    HIGH-VISIBILITY LIGHT MODE STYLES
    ========================================================================== */
 body.light-mode {
-  --bg-main: #f1f5f9;
-  --bg-panel: rgba(255, 255, 255, 0.88);
-  --bg-panel-hover: rgba(248, 250, 252, 0.95);
-  --bg-input: #e2e8f0;
-  --border-color: #cbd5e1;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  background-color: #f1f5f9;
-  color: #0f172a;
+  --bg-main: #f4f8f1;
+  --bg-panel: rgba(255, 253, 246, 0.94);
+  --bg-panel-hover: #eef4ea;
+  --bg-input: #f9f6ee;
+  --border-color: #d8e4d3;
+  --accent-cyan: #5a9f4d;
+  --accent-blue: #5a9f4d;
+  --text-primary: #1a2118;
+  --text-secondary: #4a5748;
+  --text-muted: #6b7a68;
+  background-color: #f4f8f1;
+  color: #1a2118;
 }
 
 body.light-mode header {
-  background: rgba(255, 255, 255, 0.95);
-  border-bottom: 1px solid #cbd5e1;
-  color: #0f172a;
+  background: rgba(255, 253, 246, 0.95);
+  border-bottom: 1px solid #d8e4d3;
+  color: #1a2118;
 }
 
 body.light-mode .brand-title {
-  color: #0f172a;
+  color: #1a2118;
 }
 
 body.light-mode .brand-sub {
-  color: #64748b;
+  color: #4a5748;
 }
 
 body.light-mode .side-panel {
-  background: rgba(255, 255, 255, 0.88);
-  border-color: #cbd5e1;
+  background: rgba(255, 253, 246, 0.94);
+  border-color: #d8e4d3;
 }
 
 body.light-mode .panel-card {
-  background: rgba(248, 250, 252, 0.95);
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  background: #f9f6ee;
+  border: 1px solid #d8e4d3;
+  box-shadow: 0 2px 8px rgba(40, 45, 39, 0.05);
 }
 
 body.light-mode .card-title {
-  color: #0284c7;
-  border-bottom-color: #e2e8f0;
+  color: #3a833d;
+  border-bottom-color: #d8e4d3;
 }
 
 body.light-mode .control-label-row span {
-  color: #334155;
+  color: #1a2118;
 }
 
 body.light-mode .val-badge {
-  background: #e0f2fe;
-  color: #0284c7;
-  border: 1px solid #bae6fd;
+  background: #e8f5e4;
+  color: #3a833d;
+  border: 1px solid rgba(90, 159, 77, 0.35);
 }
 
 body.light-mode .btn-toggle {
-  background: #f1f5f9;
-  color: #475569;
-  border-color: #cbd5e1;
+  background: #f9f6ee;
+  color: #4a5748;
+  border-color: #d8e4d3;
 }
 
 body.light-mode .btn-toggle.active {
-  background: #0284c7;
+  background: #5a9f4d;
   color: #ffffff;
-  border-color: #0284c7;
+  border-color: #3a833d;
 }
 
 body.light-mode .btn-action {
-  background: #0284c7;
+  background: #5a9f4d;
   color: #ffffff;
 }
 
 body.light-mode .btn-scenario {
-  background: #f8fafc;
-  color: #1e293b;
-  border-color: #cbd5e1;
+  background: #f9f6ee;
+  color: #1a2118;
+  border-color: #d8e4d3;
 }
 
 body.light-mode .btn-scenario:hover {
-  background: #e0f2fe;
-  border-color: #38bdf8;
+  background: #e8f5e4;
+  border-color: #5a9f4d;
 }
 
 body.light-mode .hud-pill {
-  background: rgba(255, 255, 255, 0.95);
-  border: 1px solid #cbd5e1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+  background: rgba(255, 253, 246, 0.95);
+  border: 1px solid #d8e4d3;
+  box-shadow: 0 4px 12px rgba(40, 45, 39, 0.06);
 }
 
 body.light-mode .hud-label {
-  color: #64748b;
+  color: #4a5748;
 }
 
 body.light-mode .hud-val {
-  color: #0284c7;
+  color: #3a833d;
 }
 
 body.light-mode .tool-btn {
-  background: rgba(255, 255, 255, 0.95);
-  color: #334155;
-  border: 1px solid #cbd5e1;
+  background: rgba(255, 253, 246, 0.95);
+  color: #1a2118;
+  border: 1px solid #d8e4d3;
 }
 
 body.light-mode .tool-btn:hover {
-  background: #e0f2fe;
-  color: #0284c7;
-  border-color: #38bdf8;
+  background: #e8f5e4;
+  color: #3a833d;
+  border-color: #5a9f4d;
 }
 
 body.light-mode .fem-legend {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid #cbd5e1;
-  color: #334155;
+  background: rgba(255, 253, 246, 0.94);
+  border: 1px solid #d8e4d3;
+  color: #1a2118;
 }
 
 body.light-mode .telemetry-item {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #f9f6ee;
+  border: 1px solid #d8e4d3;
 }
 
 body.light-mode .tel-label {
-  color: #64748b;
+  color: #4a5748;
 }
 
 body.light-mode .tel-val {
-  color: #0f172a;
+  color: #1a2118;
 }
 
 body.light-mode .spec-item {
-  border-bottom-color: #e2e8f0;
+  border-bottom-color: #d8e4d3;
 }
 
 body.light-mode .spec-item span {
-  color: #64748b;
+  color: #4a5748;
 }
 
 body.light-mode .spec-item strong {
-  color: #0f172a;
+  color: #1a2118;
 }
 
 body.light-mode footer {
-  background: rgba(255, 255, 255, 0.95);
-  border-top: 1px solid #cbd5e1;
-  color: #475569;
+  background: rgba(255, 253, 246, 0.95);
+  border-top: 1px solid #d8e4d3;
+  color: #4a5748;
 }
 
 body.light-mode .log-box {
-  color: #334155;
+  color: #1a2118;
 }
 
 body.light-mode .key-shortcuts {
-  color: #64748b;
+  color: #4a5748;
 }
 
 body.light-mode .brand-title {
-  color: #0f172a !important;
+  color: #1a2118 !important;
   font-weight: 700;
   font-size: 1.15rem;
 }
 
 body.light-mode .brand-sub {
-  color: #475569 !important;
+  color: #4a5748 !important;
   font-weight: 500;
 }
 
 body.light-mode header {
-  background: #ffffff !important;
-  border-bottom: 2px solid #e2e8f0 !important;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  background: #fffdf6 !important;
+  border-bottom: 2px solid #d8e4d3 !important;
+  box-shadow: 0 1px 3px rgba(40, 45, 39, 0.06);
 }
 
 body.light-mode .status-badge {
@@ -1438,152 +1440,152 @@ body.light-mode .status-badge {
    ========================================================================== */
 body.light-mode .analysis-float,
 body.light-mode .knuckle-fem-float {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border: 1px solid #cbd5e1 !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05) !important;
-  color: #1e293b !important;
+  background: rgba(255, 253, 246, 0.96) !important;
+  border: 1px solid #d8e4d3 !important;
+  box-shadow: 0 14px 36px rgba(40, 45, 39, 0.14), 0 0 0 1px rgba(90, 159, 77, 0.08) !important;
+  color: #1a2118 !important;
 }
 
 body.light-mode .fem-float-header {
-  background: linear-gradient(90deg, #f8fafc, #f1f5f9) !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+  background: linear-gradient(90deg, #f4f8f1, #eef4ea) !important;
+  border-bottom: 1px solid #d8e4d3 !important;
 }
 
 body.light-mode .float-title {
-  color: #0f172a !important;
+  color: #1a2118 !important;
 }
 
 body.light-mode .float-btn {
-  background: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #475569 !important;
+  background: #fffdf6 !important;
+  border: 1px solid #d8e4d3 !important;
+  color: #4a5748 !important;
 }
 
 body.light-mode .float-btn:hover {
-  background: #e2e8f0 !important;
-  color: #0f172a !important;
+  background: #e8f5e4 !important;
+  color: #1a2118 !important;
 }
 
 body.light-mode .float-tab-bar {
-  background: #f1f5f9 !important;
-  border-bottom: 1px solid #e2e8f0 !important;
+  background: #f4f8f1 !important;
+  border-bottom: 1px solid #d8e4d3 !important;
 }
 
 body.light-mode .float-tab-btn {
-  color: #64748b !important;
+  color: #4a5748 !important;
 }
 
 body.light-mode .float-tab-btn:hover {
-  color: #0f172a !important;
-  background: rgba(0, 0, 0, 0.04) !important;
+  color: #1a2118 !important;
+  background: rgba(90, 159, 77, 0.08) !important;
 }
 
 body.light-mode .float-tab-btn.active {
-  color: #0284c7 !important;
-  background: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08) !important;
+  color: #3a833d !important;
+  background: #fffdf6 !important;
+  border-color: #d8e4d3 !important;
+  box-shadow: 0 1px 3px rgba(40, 45, 39, 0.08) !important;
 }
 
 body.light-mode .metric-row .m-lbl {
-  color: #64748b !important;
+  color: #4a5748 !important;
 }
 
 body.light-mode .material-select-styled {
-  background: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #0f172a !important;
+  background: #fffdf6 !important;
+  border: 1px solid #d8e4d3 !important;
+  color: #1a2118 !important;
 }
 
 body.light-mode .spec-grid-compact,
 body.light-mode .force-metrics-compact {
-  background: #f8fafc !important;
-  border: 1px solid #e2e8f0 !important;
+  background: #f9f6ee !important;
+  border: 1px solid #d8e4d3 !important;
 }
 
 body.light-mode .spec-cell span,
 body.light-mode .f-cell .f-lbl {
-  color: #64748b !important;
+  color: #4a5748 !important;
 }
 
 body.light-mode .spec-cell strong,
 body.light-mode .f-cell .f-val {
-  color: #0f172a !important;
+  color: #1a2118 !important;
 }
 
 /* ライトモード時の時間制御バー */
 body.light-mode .time-control-bar {
-  background: rgba(255, 255, 255, 0.94) !important;
-  border: 1px solid #cbd5e1 !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08) !important;
-  color: #1e293b !important;
+  background: rgba(255, 253, 246, 0.95) !important;
+  border: 1px solid #d8e4d3 !important;
+  box-shadow: 0 6px 20px rgba(40, 45, 39, 0.08) !important;
+  color: #1a2118 !important;
 }
 
 body.light-mode .time-ctrl-btn {
-  background: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #334155 !important;
+  background: #fffdf6 !important;
+  border: 1px solid #d8e4d3 !important;
+  color: #1a2118 !important;
 }
 
 body.light-mode .time-ctrl-btn:hover {
-  background: #f0f9ff !important;
-  border-color: #0284c7 !important;
-  color: #0284c7 !important;
+  background: #e8f5e4 !important;
+  border-color: #5a9f4d !important;
+  color: #3a833d !important;
 }
 
 body.light-mode .speed-label {
-  color: #64748b !important;
+  color: #4a5748 !important;
 }
 
 body.light-mode .speed-btn {
-  color: #64748b !important;
+  color: #4a5748 !important;
 }
 
 body.light-mode .speed-btn:hover {
-  color: #0f172a !important;
-  background: #f1f5f9 !important;
+  color: #1a2118 !important;
+  background: #eef4ea !important;
 }
 
 body.light-mode .speed-btn.active {
-  background: #e0f2fe !important;
-  border-color: #38bdf8 !important;
-  color: #0284c7 !important;
+  background: #e8f5e4 !important;
+  border-color: #5a9f4d !important;
+  color: #3a833d !important;
 }
 
 /* ライトモード時の右サイドパネル */
 body.light-mode .compact-card {
-  background: rgba(255, 255, 255, 0.95) !important;
-  border: 1px solid #e2e8f0 !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03) !important;
+  background: rgba(255, 253, 246, 0.95) !important;
+  border: 1px solid #d8e4d3 !important;
+  box-shadow: 0 2px 6px rgba(40, 45, 39, 0.04) !important;
 }
 
 body.light-mode .card-title-compact {
-  color: #0f172a !important;
-  border-bottom: 1px solid #f1f5f9 !important;
+  color: #1a2118 !important;
+  border-bottom: 1px solid #d8e4d3 !important;
 }
 
 body.light-mode .tel-item-c {
-  background: #f8fafc !important;
-  border: 1px solid #e2e8f0 !important;
+  background: #f9f6ee !important;
+  border: 1px solid #d8e4d3 !important;
 }
 
 body.light-mode .tel-item-c .t-lbl {
-  color: #64748b !important;
+  color: #4a5748 !important;
 }
 
 body.light-mode .tel-item-c .t-val {
-  color: #0f172a !important;
+  color: #1a2118 !important;
 }
 
 body.light-mode .quick-nav-btn {
-  background: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #0284c7 !important;
+  background: #fffdf6 !important;
+  border: 1px solid #d8e4d3 !important;
+  color: #3a833d !important;
 }
 
 body.light-mode .quick-nav-btn:hover {
-  background: #f0f9ff !important;
-  border-color: #0284c7 !important;
+  background: #e8f5e4 !important;
+  border-color: #5a9f4d !important;
 }
 
 
@@ -1708,22 +1710,22 @@ body.light-mode .time-status-badge {
 
 /* 速度ボタンの高視認性アクティブ状態 (ライトモード) */
 body.light-mode .speed-btn {
-  background: #f1f5f9 !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #475569 !important;
+  background: #f9f6ee !important;
+  border: 1px solid #d8e4d3 !important;
+  color: #4a5748 !important;
 }
 
 body.light-mode .speed-btn:hover {
-  background: #e2e8f0 !important;
-  color: #0f172a !important;
+  background: #eef4ea !important;
+  color: #1a2118 !important;
 }
 
 body.light-mode .speed-btn.active {
-  background: #0284c7 !important;
-  border-color: #0369a1 !important;
+  background: #5a9f4d !important;
+  border-color: #3a833d !important;
   color: #ffffff !important;
   font-weight: 700 !important;
-  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35) !important;
+  box-shadow: 0 2px 6px rgba(90, 159, 77, 0.3) !important;
 }
 
 /* 高感度強調カラーグラデーションバー (微小応力でもダイナミックに変色) */
@@ -1836,30 +1838,30 @@ body.light-mode .speed-btn.active {
 
 /* ライトモード時の調和 */
 body.light-mode .hud-pill {
-  background: rgba(255, 255, 255, 0.94);
-  border-color: #cbd5e1;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 253, 246, 0.94);
+  border-color: #d8e4d3;
+  box-shadow: 0 3px 10px rgba(40, 45, 39, 0.08);
 }
 body.light-mode .hud-label {
-  color: #64748b;
+  color: #4a5748;
 }
 body.light-mode .hud-val {
-  color: #0284c7;
+  color: #3a833d;
 }
 body.light-mode .viewport-tools {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: #cbd5e1;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  background: rgba(255, 253, 246, 0.95);
+  border-color: #d8e4d3;
+  box-shadow: 0 4px 15px rgba(40, 45, 39, 0.08);
 }
 body.light-mode .tool-fem-label {
-  background: rgba(0, 0, 0, 0.05);
-  border-color: #cbd5e1;
-  color: #1e293b;
+  background: #eef4ea;
+  border-color: #d8e4d3;
+  color: #1a2118;
 }
 body.light-mode .time-control-bar {
-  background: rgba(255, 255, 255, 0.95) !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08) !important;
+  background: rgba(255, 253, 246, 0.95) !important;
+  border-color: #d8e4d3 !important;
+  box-shadow: 0 4px 15px rgba(40, 45, 39, 0.08) !important;
 }
 
 
@@ -1938,13 +1940,13 @@ body.light-mode .time-control-bar {
 
 /* ライトモード調和 */
 body.light-mode .integrated-toolbar {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08) !important;
+  background: rgba(255, 253, 246, 0.96) !important;
+  border-color: #d8e4d3 !important;
+  box-shadow: 0 6px 20px rgba(40, 45, 39, 0.08) !important;
 }
 
 body.light-mode .toolbar-row-view {
-  border-bottom-color: rgba(0, 0, 0, 0.08);
+  border-bottom-color: rgba(90, 159, 77, 0.18);
 }
 
 /* 画面幅が狭い場合の重なり防止・動的最適化メディアクエリ */
@@ -2337,49 +2339,49 @@ body.light-mode .toolbar-row-view {
 
 /* ライトモード調和 */
 body.light-mode .cab-float {
-  background: rgba(255, 255, 255, 0.96) !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.12) !important;
+  background: rgba(255, 253, 246, 0.96) !important;
+  border-color: #d8e4d3 !important;
+  box-shadow: 0 16px 40px rgba(40, 45, 39, 0.14) !important;
 }
 
 body.light-mode .cab-header {
-  background: #f1f5f9 !important;
-  border-bottom-color: #cbd5e1 !important;
+  background: #f4f8f1 !important;
+  border-bottom-color: #d8e4d3 !important;
 }
 
 body.light-mode .cab-title {
-  color: #0f172a !important;
+  color: #1a2118 !important;
 }
 
 body.light-mode .cab-reverser-box,
 body.light-mode .cab-handle-zone {
-  background: #f8fafc !important;
-  border-color: #e2e8f0 !important;
+  background: #f9f6ee !important;
+  border-color: #d8e4d3 !important;
 }
 
 body.light-mode .cab-rev-btn {
-  background: #ffffff;
-  border-color: #cbd5e1;
-  color: #334155;
+  background: #fffdf6;
+  border-color: #d8e4d3;
+  color: #1a2118;
 }
 
 body.light-mode .cab-notch-display-row {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: #eef4ea;
+  border-color: #d8e4d3;
 }
 
 body.light-mode .cab-led-bar {
-  background: #e2e8f0;
-  border-color: #cbd5e1;
+  background: #e2ece0;
+  border-color: #d8e4d3;
 }
 
 body.light-mode .led-notch {
-  background: #cbd5e1;
-  color: #64748b;
+  background: #d8e4d3;
+  color: #4a5748;
 }
 
 body.light-mode .h-btn {
-  background: #ffffff;
-  border-color: #cbd5e1;
-  color: #1e293b;
+  background: #fffdf6;
+  border-color: #d8e4d3;
+  color: #1a2118;
 }

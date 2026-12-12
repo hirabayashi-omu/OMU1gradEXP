@@ -36,7 +36,7 @@ export class CouplerCharts {
             label: '材料S-S特性曲線',
             data: curveInfo.curve,
             showLine: true,
-            borderColor: '#4facfe',
+            borderColor: '#5a9f4d',
             borderWidth: 2.5,
             pointRadius: 0,
             fill: false,
@@ -45,32 +45,32 @@ export class CouplerCharts {
           {
             label: '降伏点 (0.2%耐力)',
             data: [curveInfo.yieldPoint],
-            pointBackgroundColor: '#fbbf24',
-            pointBorderColor: '#fff',
+            pointBackgroundColor: '#d97706',
+            pointBorderColor: '#1a2118',
             pointRadius: 6,
             pointHoverRadius: 8
           },
           {
             label: '引張強さ (最大耐力)',
             data: [curveInfo.ultimatePoint],
-            pointBackgroundColor: '#f87171',
-            pointBorderColor: '#fff',
+            pointBackgroundColor: '#dc2626',
+            pointBorderColor: '#1a2118',
             pointRadius: 6,
             pointHoverRadius: 8
           },
           {
             label: '破断限界',
             data: [curveInfo.fracturePoint],
-            pointBackgroundColor: '#c084fc',
-            pointBorderColor: '#fff',
+            pointBackgroundColor: '#7c3aed',
+            pointBorderColor: '#1a2118',
             pointRadius: 6,
             pointHoverRadius: 8
           },
           {
             label: '現在作動点 (Current State)',
             data: [{ x: 0, y: 0 }],
-            pointBackgroundColor: '#00f2fe',
-            pointBorderColor: '#ffffff',
+            pointBackgroundColor: '#3a833d',
+            pointBorderColor: '#1a2118',
             pointBorderWidth: 2,
             pointRadius: 7,
             pointHoverRadius: 10
@@ -88,27 +88,27 @@ export class CouplerCharts {
             title: {
               display: true,
               text: 'ひずみ ε (Strain)',
-              color: '#94a3b8',
+              color: '#4a5748',
               font: { family: 'JetBrains Mono', size: 11 }
             },
-            grid: { color: 'rgba(255, 255, 255, 0.08)' },
-            ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono' } }
+            grid: { color: 'rgba(26, 33, 24, 0.08)' },
+            ticks: { color: '#4a5748', font: { family: 'JetBrains Mono' } }
           },
           y: {
             title: {
               display: true,
               text: '応力 σ (MPa)',
-              color: '#94a3b8',
+              color: '#4a5748',
               font: { family: 'JetBrains Mono', size: 11 }
             },
-            grid: { color: 'rgba(255, 255, 255, 0.08)' },
-            ticks: { color: '#94a3b8', font: { family: 'JetBrains Mono' } }
+            grid: { color: 'rgba(26, 33, 24, 0.08)' },
+            ticks: { color: '#4a5748', font: { family: 'JetBrains Mono' } }
           }
         },
         plugins: {
           legend: {
             labels: {
-              color: '#cbd5e1',
+              color: '#4a5748',
               font: { family: 'Noto Sans JP', size: 10 },
               boxWidth: 10
             }
@@ -144,8 +144,8 @@ export class CouplerCharts {
           {
             label: '軸力 Fx (kN)',
             data: this.forceData,
-            borderColor: '#f59e0b',
-            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            borderColor: '#d97706',
+            backgroundColor: 'rgba(217, 119, 6, 0.1)',
             borderWidth: 2,
             pointRadius: 0,
             yAxisID: 'yForce',
@@ -154,8 +154,8 @@ export class CouplerCharts {
           {
             label: '緩衝器変位 (mm)',
             data: this.strokeData,
-            borderColor: '#38bdf8',
-            backgroundColor: 'rgba(56, 189, 248, 0.1)',
+            borderColor: '#5a9f4d',
+            backgroundColor: 'rgba(90, 159, 77, 0.1)',
             borderWidth: 2,
             pointRadius: 0,
             yAxisID: 'yStroke',
@@ -177,11 +177,11 @@ export class CouplerCharts {
             title: {
               display: true,
               text: '軸力 (kN)',
-              color: '#f59e0b',
+              color: '#d97706',
               font: { family: 'JetBrains Mono', size: 11 }
             },
-            grid: { color: 'rgba(255, 255, 255, 0.06)' },
-            ticks: { color: '#f59e0b', font: { family: 'JetBrains Mono' } }
+            grid: { color: 'rgba(26, 33, 24, 0.08)' },
+            ticks: { color: '#d97706', font: { family: 'JetBrains Mono' } }
           },
           yStroke: {
             type: 'linear',
@@ -189,17 +189,17 @@ export class CouplerCharts {
             title: {
               display: true,
               text: '変位 (mm)',
-              color: '#38bdf8',
+              color: '#3a833d',
               font: { family: 'JetBrains Mono', size: 11 }
             },
             grid: { drawOnChartArea: false },
-            ticks: { color: '#38bdf8', font: { family: 'JetBrains Mono' } }
+            ticks: { color: '#3a833d', font: { family: 'JetBrains Mono' } }
           }
         },
         plugins: {
           legend: {
             labels: {
-              color: '#cbd5e1',
+              color: '#4a5748',
               font: { family: 'Noto Sans JP', size: 10 },
               boxWidth: 10
             }
@@ -235,11 +235,11 @@ export class CouplerCharts {
 
       // 降伏・破断に応じた作動点カラー
       if (materialData.isFractured) {
-        ptDataset.pointBackgroundColor = '#ef4444';
+        ptDataset.pointBackgroundColor = '#dc2626';
       } else if (materialData.isYielded) {
-        ptDataset.pointBackgroundColor = '#f59e0b';
+        ptDataset.pointBackgroundColor = '#d97706';
       } else {
-        ptDataset.pointBackgroundColor = '#00f2fe';
+        ptDataset.pointBackgroundColor = '#5a9f4d';
       }
       this.ssChart.update('none');
     }

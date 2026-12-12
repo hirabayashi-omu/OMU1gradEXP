@@ -65,8 +65,8 @@ document.addEventListener('DOMContentLoaded', () => {
           labels: Array.from({ length: 60 }, (_, i) => (i * 0.2).toFixed(1)),
           datasets: [{
             label: 'ドラム内 瞬時水分蒸散速度 (g/s)',
-            borderColor: '#38bdf8',
-            backgroundColor: 'rgba(56, 189, 248, 0.1)',
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2, 132, 199, 0.1)',
             fill: true,
             borderWidth: 2,
             data: new Array(60).fill(0),
@@ -81,14 +81,14 @@ document.addEventListener('DOMContentLoaded', () => {
           plugins: { legend: { display: false } },
           scales: {
             x: {
-              grid: { color: 'rgba(255, 255, 255, 0.05)' },
-              ticks: { color: '#6b7280', font: { family: 'JetBrains Mono', size: 10 } },
-              title: { display: true, text: 'タンブリング時間 (s)', color: '#9ca3af' }
+              grid: { color: 'rgba(26, 33, 24, 0.08)' },
+              ticks: { color: '#4a5748', font: { family: 'JetBrains Mono', size: 10 } },
+              title: { display: true, text: 'タンブリング時間 (s)', color: '#4a5748' }
             },
             y: {
-              grid: { color: 'rgba(255, 255, 255, 0.05)' },
-              ticks: { color: '#38bdf8', font: { family: 'JetBrains Mono', size: 10 } },
-              title: { display: true, text: '蒸発速度 (g/s)', color: '#38bdf8' },
+              grid: { color: 'rgba(26, 33, 24, 0.08)' },
+              ticks: { color: '#0284c7', font: { family: 'JetBrains Mono', size: 10 } },
+              title: { display: true, text: '蒸発速度 (g/s)', color: '#0284c7' },
               min: 0,
               suggestedMax: 1.5
             }
@@ -108,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // 0: Theoretical Moisture (dashed guide)
             {
               label: '理論予測 X_theory(t)',
-              borderColor: 'rgba(56, 189, 248, 0.35)',
+              borderColor: 'rgba(2, 132, 199, 0.4)',
               borderWidth: 1.8,
               borderDash: [4, 4],
               data: [],
@@ -118,8 +118,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // 1: Live Simulated Moisture X(t)
             {
               label: '実機シミュレーション X(t) [kg/kg-DA]',
-              borderColor: '#38bdf8',
-              backgroundColor: 'rgba(56, 189, 248, 0.08)',
+              borderColor: '#0284c7',
+              backgroundColor: 'rgba(2, 132, 199, 0.08)',
               borderWidth: 2.6,
               fill: false,
               data: [],
@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // 2: Theoretical Surface Temp (dashed guide)
             {
               label: '理論予測 洗濯物温度 Ts_theory(t)',
-              borderColor: 'rgba(239, 68, 68, 0.35)',
+              borderColor: 'rgba(220, 38, 38, 0.4)',
               borderWidth: 1.8,
               borderDash: [4, 4],
               data: [],
@@ -140,7 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // 3: Live Simulated Surface Temp Ts(t)
             {
               label: '実機シミュレーション 洗濯物表面温度 Ts(t) [°C]',
-              borderColor: '#ef4444',
+              borderColor: '#dc2626',
               borderWidth: 2.6,
               data: [],
               yAxisID: 'yTemp',
@@ -150,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
             // 4: Live Simulated Center Temp Tc(t)
             {
               label: '実機シミュレーション 洗濯物芯層温度 Tc(t) [°C]',
-              borderColor: '#f59e0b',
+              borderColor: '#d97706',
               borderWidth: 2.2,
               borderDash: [5, 3],
               data: [],
@@ -162,8 +162,8 @@ document.addEventListener('DOMContentLoaded', () => {
             {
               label: '現在位置 [含水率 X]',
               borderColor: 'transparent',
-              backgroundColor: '#38bdf8',
-              pointBackgroundColor: '#38bdf8',
+              backgroundColor: '#0284c7',
+              pointBackgroundColor: '#0284c7',
               pointBorderColor: '#ffffff',
               pointBorderWidth: 2.5,
               pointRadius: 8,
@@ -176,8 +176,8 @@ document.addEventListener('DOMContentLoaded', () => {
             {
               label: '現在位置 [表面温度 Ts]',
               borderColor: 'transparent',
-              backgroundColor: '#ef4444',
-              pointBackgroundColor: '#ef4444',
+              backgroundColor: '#dc2626',
+              pointBackgroundColor: '#dc2626',
               pointBorderColor: '#ffffff',
               pointBorderWidth: 2.5,
               pointRadius: 8,
@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
           plugins: {
             legend: {
               labels: {
-                color: '#d1d5db',
+                color: '#1a2118',
                 font: { family: 'JetBrains Mono', size: 9 },
                 filter: (item) => !item.text.includes('現在位置')
               }
@@ -204,16 +204,16 @@ document.addEventListener('DOMContentLoaded', () => {
           },
           scales: {
             x: {
-              grid: { color: 'rgba(255, 255, 255, 0.05)' },
-              ticks: { color: '#6b7280', font: { family: 'JetBrains Mono', size: 10 } },
-              title: { display: true, text: '乾燥経過時間 t (分)', color: '#9ca3af' }
+              grid: { color: 'rgba(26, 33, 24, 0.08)' },
+              ticks: { color: '#4a5748', font: { family: 'JetBrains Mono', size: 10 } },
+              title: { display: true, text: '乾燥経過時間 t (分)', color: '#4a5748' }
             },
             yMoisture: {
               type: 'linear',
               position: 'left',
-              grid: { color: 'rgba(255, 255, 255, 0.05)' },
-              ticks: { color: '#38bdf8', font: { family: 'JetBrains Mono', size: 10 } },
-              title: { display: true, text: '乾量含水率 X [kg/kg-DA]', color: '#38bdf8' },
+              grid: { color: 'rgba(26, 33, 24, 0.08)' },
+              ticks: { color: '#0284c7', font: { family: 'JetBrains Mono', size: 10 } },
+              title: { display: true, text: '乾量含水率 X [kg/kg-DA]', color: '#0284c7' },
               min: 0,
               suggestedMax: 0.85
             },
@@ -221,8 +221,8 @@ document.addEventListener('DOMContentLoaded', () => {
               type: 'linear',
               position: 'right',
               grid: { drawOnChartArea: false },
-              ticks: { color: '#f87171', font: { family: 'JetBrains Mono', size: 10 } },
-              title: { display: true, text: '洗濯物温度 Ts, Tc [°C]', color: '#f87171' },
+              ticks: { color: '#dc2626', font: { family: 'JetBrains Mono', size: 10 } },
+              title: { display: true, text: '洗濯物温度 Ts, Tc [°C]', color: '#dc2626' },
               min: 20,
               suggestedMax: 100
             }
@@ -242,8 +242,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // 0: Theoretical Baseline R(X)
             {
               label: '化学工学理論曲線 R_theory(X)',
-              borderColor: 'rgba(52, 211, 153, 0.35)',
-              backgroundColor: 'rgba(52, 211, 153, 0.04)',
+              borderColor: 'rgba(5, 150, 105, 0.45)',
+              backgroundColor: 'rgba(5, 150, 105, 0.05)',
               fill: false,
               borderWidth: 1.8,
               borderDash: [5, 4],
@@ -254,8 +254,8 @@ document.addEventListener('DOMContentLoaded', () => {
             // 1: Live Coupled Simulation Trace (DEMほぐし・3階層連成実測軌跡)
             {
               label: '実機シミュレーション軌跡 (DEMほぐし・3階層連成)',
-              borderColor: '#34d399',
-              backgroundColor: 'rgba(52, 211, 153, 0.12)',
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
               fill: true,
               borderWidth: 2.8,
               data: [],
@@ -266,8 +266,8 @@ document.addEventListener('DOMContentLoaded', () => {
             {
               label: '現在状態位置 (R vs X)',
               borderColor: 'transparent',
-              backgroundColor: '#10b981',
-              pointBackgroundColor: '#10b981',
+              backgroundColor: '#059669',
+              pointBackgroundColor: '#059669',
               pointBorderColor: '#ffffff',
               pointBorderWidth: 3,
               pointRadius: 9,
@@ -284,7 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
           plugins: {
             legend: {
               labels: {
-                color: '#d1d5db',
+                color: '#1a2118',
                 font: { family: 'JetBrains Mono', size: 9 },
                 filter: (item) => !item.text.includes('現在状態位置')
               }
@@ -293,14 +293,14 @@ document.addEventListener('DOMContentLoaded', () => {
           },
           scales: {
             x: {
-              grid: { color: 'rgba(255, 255, 255, 0.05)' },
-              ticks: { color: '#6b7280', font: { family: 'JetBrains Mono', size: 10 } },
-              title: { display: true, text: '乾量含水率 X [kg/kg-DA] (右:高含水率 ➔ 左:低含水率)', color: '#9ca3af' }
+              grid: { color: 'rgba(26, 33, 24, 0.08)' },
+              ticks: { color: '#4a5748', font: { family: 'JetBrains Mono', size: 10 } },
+              title: { display: true, text: '乾量含水率 X [kg/kg-DA] (右:高含水率 ➔ 左:低含水率)', color: '#4a5748' }
             },
             y: {
-              grid: { color: 'rgba(255, 255, 255, 0.05)' },
-              ticks: { color: '#34d399', font: { family: 'JetBrains Mono', size: 10 } },
-              title: { display: true, text: '乾燥速度 R [kg/(m²·h)]', color: '#34d399' },
+              grid: { color: 'rgba(26, 33, 24, 0.08)' },
+              ticks: { color: '#059669', font: { family: 'JetBrains Mono', size: 10 } },
+              title: { display: true, text: '乾燥速度 R [kg/(m²·h)]', color: '#059669' },
               min: 0
             }
           }

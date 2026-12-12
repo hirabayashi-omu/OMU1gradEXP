@@ -241,11 +241,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     totalRatioBadge.textContent = `Total: ${total}%`;
     if (total === 100) {
-      totalRatioBadge.style.color = '#34d399';
-      totalRatioBadge.style.background = 'rgba(16, 185, 129, 0.15)';
+      totalRatioBadge.style.color = '#15803d';
+      totalRatioBadge.style.background = '#e8f5e4';
     } else {
-      totalRatioBadge.style.color = '#f59e0b';
-      totalRatioBadge.style.background = 'rgba(245, 158, 11, 0.15)';
+      totalRatioBadge.style.color = '#b45309';
+      totalRatioBadge.style.background = '#fef3c7';
     }
   }
 
@@ -296,7 +296,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <table class="coa-table">
           <tr>
             <th>エマルション構造 / HLB</th>
-            <td style="color: ${engine.activeEmulsionType === 'W/O' ? '#f59e0b' : '#38bdf8'}; font-weight: bold;">
+            <td style="color: ${engine.activeEmulsionType === 'W/O' ? '#b45309' : '#0369a1'}; font-weight: bold;">
               ${engine.activeEmulsionType}型 (実効HLB: ${engine.effectiveHLB.toFixed(1)} / 一致度 ${engine.hlbMatchScore}%)
             </td>
           </tr>
@@ -318,7 +318,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </tr>
           <tr>
             <th>製剤テクスチャー感触評価</th>
-            <td style="color: #38bdf8;">${qc.sensoryTitle}</td>
+            <td style="color: #0369a1;">${qc.sensoryTitle}</td>
           </tr>
           <tr>
             <th>充填容器 / 仕様</th>
