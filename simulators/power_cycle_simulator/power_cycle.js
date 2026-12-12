@@ -280,75 +280,306 @@
         };
 
         if (state.activeCycle === 'combined') {
-            // ─── 添付図準拠 コンバインドサイクル発電 (CCGT) ───
-            // 海水・地面ライン
-            ctx.fillStyle = '#dbeafe';
-            ctx.fillRect(10, 265, 110, 58);
-            ctx.fillStyle = '#0369a1';
-            ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
-            ctx.fillText('🌊 海 (冷却水)', 20, 298);
+            // ─── 添付図完全準拠 コンバインドサイクル発電 (CCGT) ───
+            const groundY = 266;
 
-            // 煙突 (左端)
-            drawBox(32, 70, 34, 175, '煙突', '', '#e2e8f0', '#64748b');
+            // 1. 地面層・海エリア
+            ctx.fillStyle = '#e9d8be';
+            ctx.fillRect(105, groundY, W - 105, H - groundY);
+            ctx.strokeStyle = '#bfa684';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(105, groundY); ctx.lineTo(W, groundY); ctx.stroke();
 
-            // 排熱回収ボイラー (HRSG)
-            drawBox(105, 105, 175, 115, '排熱回収ボイラー', '(HRSG)', '#fef3c7', '#d97706');
-            // 排煙脱硝装置
-            ctx.fillStyle = '#dcfce7';
-            ctx.fillRect(168, 108, 42, 109);
-            ctx.fillStyle = '#166534';
-            ctx.font = 'bold 9.5px "Noto Sans JP", sans-serif';
+            const seaGrad = ctx.createLinearGradient(0, groundY, 105, H);
+            seaGrad.addColorStop(0, '#38bdf8');
+            seaGrad.addColorStop(0.5, '#0284c7');
+            seaGrad.addColorStop(1, '#0369a1');
+            ctx.fillStyle = seaGrad;
+            ctx.fillRect(0, groundY, 105, H - groundY);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 12px "Noto Sans JP", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText('脱硝', 189, 166);
-            // 蒸気ドラム
-            ctx.fillStyle = '#e0f2fe';
+            ctx.fillText('海', 48, groundY + 32);
+
+            // 2. 建屋フレーム（排熱回収ボイラー建屋 & 本館）
+            const drawBuildingFrame = (x, y, w, h, title) => {
+                ctx.save();
+                ctx.strokeStyle = '#64748b';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x, y, w, h);
+                ctx.fillStyle = '#64748b';
+                ctx.fillRect(x, y - 18, w, 18);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 10.5px "Noto Sans JP", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(title, x + w / 2, y - 5);
+                ctx.restore();
+            };
+            drawBuildingFrame(112, 46, 206, groundY - 46, '排熱回収ボイラー建屋');
+            drawBuildingFrame(330, 46, 366, groundY - 46, '本 館');
+
+            // 3. 煙突（左端・青いスリット窓付き）
+            const stackGrad = ctx.createLinearGradient(44, 0, 74, 0);
+            stackGrad.addColorStop(0, '#cbd5e1');
+            stackGrad.addColorStop(0.5, '#f1f5f9');
+            stackGrad.addColorStop(1, '#94a3b8');
+            ctx.fillStyle = stackGrad;
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(46, 72, 28, groundY - 72);
+            ctx.strokeRect(46, 72, 28, groundY - 72);
+            ctx.fillStyle = '#38bdf8';
+            for (let sy = 88; sy <= 165; sy += 22) {
+                ctx.fillRect(50, sy, 10, 5);
+                ctx.fillRect(63, sy + 10, 7, 5);
+            }
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 11px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('煙突', 60, 62);
+
+            // 煙突へのダクト
+            ctx.fillStyle = '#fde68a';
+            ctx.fillRect(74, 178, 48, 22);
+
+            // 4. 排熱回収ボイラー (HRSG) ダクト本体
+            const hrsgGrad = ctx.createLinearGradient(122, 0, 340, 0);
+            hrsgGrad.addColorStop(0, '#fef08a');
+            hrsgGrad.addColorStop(0.7, '#fde047');
+            hrsgGrad.addColorStop(1, '#fed7aa');
+            ctx.fillStyle = hrsgGrad;
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(122, 134);
+            ctx.lineTo(298, 134);
+            ctx.lineTo(318, 152);
+            ctx.lineTo(345, 152);
+            ctx.lineTo(345, 222);
+            ctx.lineTo(318, 222);
+            ctx.lineTo(298, 240);
+            ctx.lineTo(122, 240);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // 排煙脱硝装置（中央の淡緑ブロック）
+            ctx.fillStyle = '#d1fae5';
+            ctx.strokeStyle = '#6ee7b7';
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(194, 136, 36, 102);
+            ctx.strokeRect(194, 136, 36, 102);
+            ctx.fillStyle = '#065f46';
+            ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'center';
+            ['排', '煙', '脱', '硝', '装', '置'].forEach((ch, idx) => {
+                ctx.fillText(ch, 212, 150 + idx * 14);
+            });
+
+            // 蒸気ドラム（HRSG上部の丸タンク）
+            const drumGrad = ctx.createLinearGradient(0, 94, 0, 122);
+            drumGrad.addColorStop(0, '#fbcfe8');
+            drumGrad.addColorStop(0.5, '#f8fafc');
+            drumGrad.addColorStop(1, '#bae6fd');
+            ctx.fillStyle = drumGrad;
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(212, 108, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 10.5px "Noto Sans JP", sans-serif';
+            ctx.fillText('排熱回収ボイラー', 212, 74);
+            ctx.fillText('蒸気ドラム', 162, 102);
+
+            // HRSG内の蛇行熱交換コイル（左: 給水青コイル, 右: 蒸気ピンクコイル）
+            const drawCoil = (x0, y0, w, h, color) => {
+                ctx.save();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 3;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                ctx.moveTo(x0, y0);
+                for (let k = 0; k < 4; k++) {
+                    const cx0 = x0 + (k * w) / 3;
+                    ctx.lineTo(cx0, k % 2 === 0 ? y0 + h : y0);
+                    if (k < 3) ctx.lineTo(x0 + ((k + 1) * w) / 3, k % 2 === 0 ? y0 + h : y0);
+                }
+                ctx.stroke();
+                ctx.restore();
+            };
+            drawCoil(138, 146, 44, 82, '#0284c7');
+            drawCoil(242, 146, 44, 82, '#ec4899');
+
+            // 給水ドラム接続 & 蒸気ドラム接続
+            drawPipe([[138, 146], [138, 108], [198, 108]], '#0284c7', 3, 0.9, '#bae6fd');
+            drawPipe([[226, 108], [242, 108], [242, 146]], '#ec4899', 3, 1.1, '#ffffff');
+
+            // ガスタービンからの太い赤矢印「排ガス」
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(352, 180);
+            ctx.lineTo(312, 180);
+            ctx.lineTo(312, 172);
+            ctx.lineTo(294, 187);
+            ctx.lineTo(312, 202);
+            ctx.lineTo(312, 194);
+            ctx.lineTo(352, 194);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#1a2118';
+            ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
+            ctx.fillText('排ガス', 298, 166);
+
+            // 5. 本館内の主軸設備（ガスタービン - 燃焼器 - 圧縮機 - 発電機 - 蒸気タービン）
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(370, 187); ctx.lineTo(665, 187); ctx.stroke();
+
+            // タービン羽根線入り描画ヘルパー
+            const drawBladedRotor = (cx, cy, w, h, dir, fill, stroke) => {
+                ctx.save();
+                ctx.fillStyle = fill;
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                if (dir > 0) {
+                    ctx.moveTo(cx - w / 2, cy - h * 0.30);
+                    ctx.lineTo(cx + w / 2, cy - h * 0.50);
+                    ctx.lineTo(cx + w / 2, cy + h * 0.50);
+                    ctx.lineTo(cx - w / 2, cy + h * 0.30);
+                } else {
+                    ctx.moveTo(cx - w / 2, cy - h * 0.50);
+                    ctx.lineTo(cx + w / 2, cy - h * 0.30);
+                    ctx.lineTo(cx + w / 2, cy + h * 0.30);
+                    ctx.lineTo(cx - w / 2, cy + h * 0.50);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // 内部ブレード段線
+                ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+                ctx.lineWidth = 1.2;
+                for (let b = -2; b <= 2; b++) {
+                    const bx = cx + (b * w) / 6;
+                    const halfH = h * (0.40 + (dir > 0 ? b : -b) * 0.035);
+                    ctx.beginPath();
+                    ctx.moveTo(bx, cy - halfH * 0.72);
+                    ctx.lineTo(bx, cy + halfH * 0.72);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            };
+
+            // ガスタービン
+            drawBladedRotor(388, 187, 58, 62, -1, '#ffedd5', '#ea580c');
+            drawTag(388, 232, 'ガスタービン', '#dc2626', '#991b1b', '#ffffff');
+
+            // 燃焼器（赤四角）
+            drawBox(424, 118, 32, 26, '', '', '#ef4444', '#991b1b');
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 10.5px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('燃焼器', 440, 110);
+
+            // 圧縮機
+            drawBladedRotor(474, 187, 52, 56, 1, '#e0f2fe', '#0284c7');
+            ctx.fillStyle = '#1e3a8a';
+            ctx.fillText('圧縮機', 474, 232);
+
+            // 圧縮機 <-> 燃焼器 <-> ガスタービン接続
+            drawPipe([[474, 159], [474, 131], [456, 131]], '#0284c7', 3.5, 1.0, '#bae6fd');
+            drawPipe([[424, 131], [388, 131], [388, 159]], '#dc2626', 4, 1.4, '#fef08a');
+
+            // 空気吸込（上から）
+            drawPipe([[474, 86], [474, 150]], '#0284c7', 3.5, 1.0, '#ffffff');
+            ctx.fillStyle = '#1a2118';
+            ctx.font = 'bold 10.5px "Noto Sans JP", sans-serif';
+            ctx.fillText('空気', 474, 78);
+
+            // 発電機（中央丸）
+            drawGenerator(538, 187, 26, `${m.wNet.toFixed(1)} MW`);
+
+            // 蒸気タービン + 復水器（一体型）
+            ctx.fillStyle = '#bae6fd';
             ctx.strokeStyle = '#0284c7';
             ctx.lineWidth = 1.6;
-            ctx.beginPath(); ctx.arc(189, 86, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillRect(584, 214, 102, 68);
+            ctx.strokeRect(584, 214, 102, 68);
+            drawBladedRotor(635, 187, 74, 68, 1, '#fce7f3', '#db2777');
+            drawTag(642, 134, '蒸気タービン', '#0284c7', '#0369a1', '#ffffff');
+            ctx.fillStyle = '#1e3a8a';
+            ctx.font = 'bold 10.5px "Noto Sans JP", sans-serif';
+            ctx.fillText('復水器', 610, 234);
 
-            // 軸線（ガスタービン - 圧縮機 - 発電機 - 蒸気タービン）
-            ctx.strokeStyle = '#475569';
-            ctx.lineWidth = 6;
-            ctx.beginPath(); ctx.moveTo(320, 162); ctx.lineTo(745, 162); ctx.stroke();
+            // 6. 蒸気ライン（HRSG過熱器上 -> 本館上部 -> 蒸気タービン入口）
+            drawPipe([[286, 146], [286, 86], [608, 86], [608, 155]], '#ec4899', 4, 1.3, '#ffffff');
+            ctx.fillStyle = '#1a2118';
+            ctx.fillText('蒸気', 435, 78);
+            drawTag(510, 102, `${state.stTempC}℃ / ${state.steamP}MPa`, '#fce7f3', '#db2777', '#9d174d');
 
-            // ガスタービン & 燃焼器 & 圧縮機
-            drawTurbine(355, 162, 66, 62, 'ガスタービン', -1, '#ffedd5', '#ea580c');
-            drawBox(405, 92, 56, 32, '燃焼器', `${state.gtTitC}℃`, '#fee2e2', '#dc2626');
-            drawTurbine(485, 162, 60, 56, '圧縮機', 1, '#e0f2fe', '#0284c7');
+            // 7. 天然ガス導管（右端から上を通って燃焼器へ）
+            drawPipe([[890, 286], [890, 62], [440, 62], [440, 118]], '#84cc16', 3.5, 1.2, '#ecfccb');
+            ctx.fillStyle = '#1a2118';
+            ctx.font = 'bold 10.5px "Noto Sans JP", sans-serif';
+            ctx.fillText('天然ガス', 838, 56);
+            drawTag(770, 82, `燃料投入 ${state.qInMW}MW`, '#ecfccb', '#65a30d', '#365314');
 
-            // 発電機 & 蒸気タービン & 復水器
-            drawGenerator(580, 162, 28, `${m.wNet.toFixed(1)} MW`);
-            drawTurbine(695, 162, 74, 72, '蒸気タービン', 1, '#fce7f3', '#db2777');
-            drawBox(648, 212, 95, 58, '復水器', `海水 ${state.seaTempC}℃`, '#e0f2fe', '#0284c7');
+            // 8. 送電設備（発電機 -> 変圧器 -> 屋外開閉所 -> 送電線へ）
+            drawBox(718, 224, 48, 42, '変圧器', '', '#cbd5e1', '#64748b');
+            drawBox(786, 206, 36, 60, '', '', '#cbd5e1', '#64748b');
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
+            ctx.fillText('屋外開閉所', 804, 280);
 
-            // 変圧器 & 送電線
-            drawBox(785, 195, 56, 46, '変圧器', '送電', '#f1f5f9', '#475569');
-            drawPipe([[580, 134], [580, 74], [813, 74], [813, 195]], '#f59e0b', 3.5, 1.4, '#fef08a');
-            drawPipe([[841, 218], [890, 218]], '#f59e0b', 3.5, 1.4, '#fef08a');
+            drawPipe([[538, 161], [538, 128], [742, 128], [742, 224]], '#f59e0b', 3.5, 1.4, '#fef08a');
+            drawPipe([[742, 224], [742, 190], [804, 190], [804, 206]], '#f59e0b', 3.5, 1.4, '#fef08a');
+            drawPipe([[822, 222], [875, 222]], '#f59e0b', 3.5, 1.4, '#fef08a');
+            ctx.fillStyle = '#1a2118';
+            ctx.fillText('送電線へ', 852, 210);
 
-            // 空気・燃料・排ガス配管
-            drawPipe([[485, 90], [485, 132]], '#38bdf8', 4, 1.1, '#ffffff');
-            drawTag(485, 76, `空気 ${state.seaTempC}℃`, '#e0f2fe', '#0284c7', '#0369a1');
-            drawPipe([[433, 45], [433, 92]], '#65a30d', 4, 1.2, '#ecfccb');
-            drawTag(433, 34, `燃料 ${state.qInMW}MW`, '#ecfccb', '#65a30d', '#365314');
+            // 9. 地下配管 & ポンプ（給水ポンプ・海水ポンプ）
+            // 給水ライン（復水器 -> 給水ポンプ -> HRSG給水コイル下）
+            drawPipe([[584, 250], [182, 286], [138, 286], [138, 228]], '#0284c7', 3.2, 1.0, '#bae6fd');
+            const drawPumpIcon = (px, py, dir, label, lblYOffset) => {
+                ctx.save();
+                ctx.fillStyle = '#ffffff';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(px, py, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                if (dir < 0) {
+                    ctx.moveTo(px - 6, py); ctx.lineTo(px + 4, py - 5); ctx.lineTo(px + 4, py + 5);
+                } else {
+                    ctx.moveTo(px + 6, py); ctx.lineTo(px - 4, py - 5); ctx.lineTo(px - 4, py + 5);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(label, px + 16, py + lblYOffset);
+                ctx.restore();
+            };
 
-            // 排ガス (GT -> HRSG -> 煙突)
-            drawPipe([[322, 162], [280, 162]], '#ef4444', 8, 1.5, '#fef08a');
-            drawPipe([[105, 162], [66, 162]], '#94a3b8', 6, 0.8, '#e2e8f0');
-            drawTag(300, 136, `排ガス ${Math.round(m.tExhaustC)}℃`, '#ffedd5', '#ea580c', '#9a3412');
-            drawTag(85, 136, `${Math.round(m.tStackC)}℃`, '#f1f5f9', '#64748b', '#334155');
+            // 海水取水・冷却・放水ライン
+            drawPipe([[58, 326], [670, 326], [670, 234], [608, 234]], '#0284c7', 3, 1.0, '#ffffff');
+            drawCoil(608, 238, 60, 32, '#0284c7');
+            drawPipe([[668, 270], [668, 356], [58, 356]], '#0284c7', 3, 1.0, '#bae6fd');
 
-            // 蒸気 & 給水配管 (HRSG <-> ST <-> 復水器)
-            drawPipe([[245, 118], [245, 58], [695, 58], [695, 126]], '#ec4899', 4.5, 1.3, '#ffffff');
-            drawTag(490, 58, `蒸気 ${state.stTempC}℃ / ${state.steamP}MPa`, '#fce7f3', '#db2777', '#9d174d');
-            drawPipe([[648, 250], [130, 250], [130, 220]], '#0284c7', 4, 1.0, '#bae6fd');
+            drawPumpIcon(205, 284, -1, '給水ポンプ', 4);
+            drawPumpIcon(228, 326, 1, '海水ポンプ', 4);
 
-            // 海水冷却水ループ
-            drawPipe([[120, 286], [648, 286]], '#0ea5e9', 3.5, 1.0, '#ffffff');
-            drawPipe([[648, 304], [120, 304]], '#38bdf8', 3.5, 1.0, '#ffffff');
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 10px "Noto Sans JP", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText('取水口から', 112, 318);
+            ctx.fillText('放水口へ', 112, 372);
 
-            drawTag(355, 222, `GT出力 ${m.wGT.toFixed(0)}MW`, '#ffedd5', '#ea580c', '#9a3412');
-            drawTag(695, 294, `ST出力 ${m.wST.toFixed(0)}MW`, '#fce7f3', '#db2777', '#9d174d');
+            // 出力・排ガス温度タグ
+            drawTag(388, 254, `GT ${m.wGT.toFixed(0)}MW`, '#ffedd5', '#ea580c', '#9a3412');
+            drawTag(635, 298, `ST ${m.wST.toFixed(0)}MW`, '#fce7f3', '#db2777', '#9d174d');
+            drawTag(325, 250, `排ガス ${Math.round(m.tExhaustC)}℃`, '#ffedd5', '#ea580c', '#9a3412');
         } else if (state.activeCycle === 'brayton') {
             // ─── ブレイトンサイクル (ガスタービン単体) ───
             ctx.strokeStyle = '#475569'; ctx.lineWidth = 6;
