@@ -5,6 +5,8 @@
   const ctx3d = view3dCanvas.getContext('2d');
   const sectionCanvas = document.getElementById('sectionCanvas');
   const ctxSec = sectionCanvas.getContext('2d');
+  const nanoCanvas = document.getElementById('nanoCanvas');
+  const ctxNano = nanoCanvas ? nanoCanvas.getContext('2d') : null;
 
   // Controls
   const matBtns = document.querySelectorAll('.mat-btn');
@@ -1121,6 +1123,172 @@
     state.dragging = false;
   });
 
+  // Nanostructure & Knudsen Gas Molecules View
+  const airMolecules = Array.from({ length: 14 }, (_, idx) => ({
+    x: 65 + (idx * 37) % 210,
+    y: 55 + (idx * 53) % 110,
+    vx: ((idx % 2 === 0 ? 1 : -1) * (28 + (idx % 5) * 9)),
+    vy: (((idx % 3) - 1 || 1) * (24 + (idx % 4) * 8))
+  }));
+
+  function draw3DSphere(ctx, x, y, r, hue = 'aerogel') {
+    const g = ctx.createRadialGradient(x - r * 0.32, y - r * 0.32, r * 0.12, x, y, r);
+    if (hue === 'aerogel') {
+      g.addColorStop(0, '#f0f9ff');
+      g.addColorStop(0.45, '#99c2c9');
+      g.addColorStop(1, '#476b73');
+    } else {
+      g.addColorStop(0, '#f8fafc');
+      g.addColorStop(0.5, '#94a3b8');
+      g.addColorStop(1, '#475569');
+    }
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.28)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+
+  function drawDimArrow(ctx, x1, y1, x2, y2, color = '#1a2118') {
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const head = 6;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    for (const [tx, ty, a] of [[x2, y2, ang], [x1, y1, ang + Math.PI]]) {
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx - head * Math.cos(a - 0.45), ty - head * Math.sin(a - 0.45));
+      ctx.lineTo(tx - head * Math.cos(a + 0.45), ty - head * Math.sin(a + 0.45));
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawNanostructure(dt) {
+    if (!ctxNano) return;
+    const W = nanoCanvas.width;
+    const H = nanoCanvas.height;
+    const ctx = ctxNano;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#fcfdf9';
+    ctx.fillRect(0, 0, W, H);
+
+    const mat = state.material;
+    if (mat === 'aerogel') {
+      // Scale vertical pore gap visually with state.poreNm (5..100 nm)
+      const gapOffset = Math.max(-12, Math.min(18, (state.poreNm - 25) * 0.25));
+
+      // Pearl-necklace SiO2 chains (matching reference diagram)
+      const topChain = [
+        [36, 76], [56, 56], [82, 42], [110, 32], [138, 28], [166, 36], [190, 50],
+        [152, 60], [122, 62], [92, 68], [62, 76], [184, 72], [216, 66], [248, 56],
+        [278, 50], [304, 64], [312, 86], [234, 34], [254, 22]
+      ];
+      const botChain = [
+        [28, 134], [48, 156], [74, 174], [104, 182], [134, 178], [162, 172],
+        [192, 168], [224, 168], [256, 174], [288, 184], [310, 192]
+      ];
+      const bridges = [
+        [86, 94, 8], [102, 112, 8], [116, 132, 9], [126, 152, 9],
+        [188, 92, 8], [178, 114, 9], [166, 136, 9], [154, 156, 10]
+      ];
+
+      // Animate air molecules trapped inside the nanopore
+      airMolecules.forEach(m => {
+        if (state.running) {
+          m.x += m.vx * dt;
+          m.y += m.vy * dt;
+          if (m.x < 45 || m.x > 295) m.vx *= -1;
+          const yTopBound = 76 - gapOffset * 0.4;
+          const yBotBound = 162 + gapOffset * 0.4;
+          if (m.y < yTopBound || m.y > yBotBound) m.vy *= -1;
+          m.y = Math.max(yTopBound, Math.min(yBotBound, m.y));
+        }
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.55)';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Draw back bridge beads, then top & bottom chains
+      bridges.forEach(([bx, by, br]) => draw3DSphere(ctx, bx, by, br, 'aerogel'));
+      topChain.forEach(([x, y]) => draw3DSphere(ctx, x, y - gapOffset * 0.35, 13, 'aerogel'));
+      botChain.forEach(([x, y]) => draw3DSphere(ctx, x, y + gapOffset * 0.35, 13, 'aerogel'));
+
+      // Dimension arrows & Japanese labels matching user's diagram
+      const arrowX = 205;
+      const yA = 74 - gapOffset * 0.35;
+      const yB = 166 + gapOffset * 0.35;
+      drawDimArrow(ctx, arrowX, yA, arrowX, yB, '#1a2118');
+
+      ctx.font = '700 12px "Zen Maru Gothic", sans-serif';
+      ctx.fillStyle = '#1a2118';
+      ctx.textAlign = 'left';
+      ctx.fillText('空隙間隔', arrowX + 12, (yA + yB) * 0.5 - 4);
+      ctx.fillStyle = '#0369a1';
+      ctx.fillText(`${state.poreNm} nm (標準50〜60nm)`, arrowX + 12, (yA + yB) * 0.5 + 13);
+
+      // SiO2 particle diameter arrow
+      const px = 104;
+      const py = 182 + gapOffset * 0.35;
+      drawDimArrow(ctx, px - 13, py, px + 13, py, '#1a2118');
+      ctx.fillStyle = '#1a2118';
+      ctx.textAlign = 'center';
+      ctx.fillText('SiO₂ 粒子径  2〜3 nm', px + 18, 222);
+
+      // Left zoom-in indicator arrow
+      ctx.fillStyle = '#e0f2fe';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(4, 102);
+      ctx.lineTo(18, 102);
+      ctx.lineTo(18, 94);
+      ctx.lineTo(30, 110);
+      ctx.lineTo(18, 126);
+      ctx.lineTo(18, 118);
+      ctx.lineTo(4, 118);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (mat === 'glasswool') {
+      // Micro-scale glass fibers with large pores (>> 68 nm, no Knudsen suppression)
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(20, 35 + i * 32);
+        ctx.lineTo(320, 55 + ((i * 47) % 140));
+        ctx.stroke();
+      }
+      ctx.font = '700 12px "Zen Maru Gothic", sans-serif';
+      ctx.fillStyle = '#1a2118';
+      ctx.textAlign = 'center';
+      ctx.fillText('グラスウール繊維構造（空隙 μm オーダー）', W / 2, H - 14);
+    } else {
+      // Dense solid (Glass or Aluminum)
+      for (let r = 0; r < 6; r++) {
+        for (let c = 0; c < 11; c++) {
+          draw3DSphere(ctx, 42 + c * 25 + (r % 2) * 12, 36 + r * 26, 12, 'dense');
+        }
+      }
+      ctx.font = '700 12px "Zen Maru Gothic", sans-serif';
+      ctx.fillStyle = '#1a2118';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${MATERIALS[mat].name}（空隙なし緻密構造・固体伝熱支配）`, W / 2, H - 14);
+    }
+  }
+
   function animate(now) {
     const dt = Math.min(0.05, (now - state.lastTime) / 1000);
     state.lastTime = now;
@@ -1132,6 +1300,7 @@
 
     draw3DView();
     drawSectionView();
+    drawNanostructure(dt);
     updateKPIs();
 
     requestAnimationFrame(animate);
