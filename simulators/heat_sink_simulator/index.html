@@ -57,7 +57,7 @@
                 左ドラッグ: 360°回転 | ホイール: ズーム | 右ドラッグ: 平行移動
               </div>
             </div>
-            <canvas id="fvmProfileCanvas" width="820" height="145" style="border-top:1px solid #e5e0d5;"></canvas>
+            <canvas id="fvmProfileCanvas" width="820" height="175" style="border-top:1px solid #e5e0d5;"></canvas>
           </div>
         </div>
 
@@ -69,7 +69,8 @@
           <div class="ga-controls">
             <div class="select-box" style="min-width:210px; flex:1;">
               <select id="gaGoalSelect">
-                <option value="balanced" selected>バランス最適（放熱最大化＋低圧損＋軽量）</option>
+                <option value="balanced" selected>バランス最適（放熱最大化＋低抗力C_D＋低圧損＋軽量）</option>
+                <option value="low_drag">低抗力・空力最適（抗力係数 C_D 最小化＋高放熱）</option>
                 <option value="max_q">最大放熱量優先（熱抵抗最小化）</option>
                 <option value="lightweight">省材料・軽量高効率優先</option>
               </select>
@@ -170,9 +171,9 @@
               <div id="kpiHconv" class="kpi-sub">対流熱伝達率 h：--</div>
             </div>
             <div class="kpi-box">
-              <div class="kpi-label">流路圧力損失 $\Delta P$</div>
-              <div id="kpiDp" class="kpi-value">-- Pa</div>
-              <div id="kpiUch" class="kpi-sub">流路内実効風速：-- m/s</div>
+              <div class="kpi-label">流路圧力損失 $\Delta P$ ＆ 抗力係数 $C_D$</div>
+              <div id="kpiDp" class="kpi-value">-- Pa / C_D=--</div>
+              <div id="kpiUch" class="kpi-sub">流体抗力 F_D：-- N / 実効風速：-- m/s</div>
             </div>
             <div class="kpi-box">
               <div class="kpi-label">伝熱面積 ＆ 質量</div>
@@ -212,6 +213,6 @@
     </div>
   </div>
 
-  <script src="heat_sink.js?v=20261213v3"></script>
+  <script src="heat_sink.js?v=20261213v4"></script>
 </body>
 </html>

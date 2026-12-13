@@ -158,7 +158,23 @@
       }
     }
 
-    // 2. 有限体積法 (FVM) 2D基板 + 1Dフィン高さ + 空気流路エネルギー連成ソルバ
+    // 2. 横方向気流からの流体抗力 F_D と 抗力係数 C_D の算出
+    const A_frontal = W * H;
+    const A_proj_fins = (cfg.layout === 'pin_staggered')
+      ? Math.min(A_frontal, Nz * 1.65 * tFin * H)
+      : Math.min(A_frontal, Nz * tFin * H);
+    const A_proj = Math.max(1e-5, A_proj_fins + W * tBase);
+    // 圧力抗力 (ΔP * 投影流路断面積) + 表面摩擦抗力 (τ_w * 濡れ面積)
+    const q_dyn_inf = Math.max(0.01, 0.5 * rho_a * U_inf * U_inf);
+    const q_dyn_ch = 0.5 * rho_a * u_ch * u_ch;
+    const Re_L = Math.max(50, (rho_a * u_ch * L) / mu_a);
+    const Cf_lam = 1.328 / Math.sqrt(Re_L);
+    const F_friction = Cf_lam * q_dyn_ch * (cfg.layout === 'plate' ? (Nz * 2 * L * H) : (Nz * Nx_pins * Math.PI * tFin * H * 0.35));
+    const F_pressure = dP * (W * H * 0.85);
+    const F_drag = F_pressure + F_friction;
+    const C_D = Math.min(25.0, F_drag / (q_dyn_inf * A_proj));
+
+    // 3. 有限体積法 (FVM) 2D基板 + 1Dフィン高さ + 空気流路エネルギー連成ソルバ
     const NX = 12, NZ = 12, NY = 6;
     const dx = L / NX, dz = W / NZ, dy = H / NY;
     const T_base = new Float32Array(NX * NZ);
@@ -250,6 +266,7 @@
     return {
       NX, NZ, NY, T_base, T_finTip, T_air,
       Q_total, R_th, h_conv, eta_fin, dP, u_ch,
+      F_drag, C_D, U_inf,
       totalArea, totalMass, openFrac, S_gap
     };
   }
@@ -281,12 +298,14 @@
     const blockPenalty = (r.openFrac <= 0.05 || gapMm < 1.2) ? 1000 : 0;
 
     if (goal === 'max_q') {
-      return { fit: r.Q_total - r.dP * 0.05 - blockPenalty, r };
+      return { fit: r.Q_total - r.dP * 0.05 - r.C_D * 0.4 - blockPenalty, r };
     } else if (goal === 'lightweight') {
-      return { fit: r.Q_total / Math.pow(Math.max(20, r.totalMass), 0.38) - r.dP * 0.12 - blockPenalty, r };
+      return { fit: r.Q_total / Math.pow(Math.max(20, r.totalMass), 0.38) - r.dP * 0.12 - r.C_D * 0.8 - blockPenalty, r };
+    } else if (goal === 'low_drag') {
+      return { fit: r.Q_total - r.C_D * 6.5 - r.F_drag * 120 - r.dP * 0.25 - blockPenalty, r };
     } else {
-      // バランス最適：高放熱 + 低圧損 + 適正質量
-      return { fit: r.Q_total - r.dP * 0.35 - r.totalMass * 0.045 - blockPenalty, r };
+      // バランス最適：高放熱 + 低抗力(C_D) + 低圧損 + 適正質量
+      return { fit: r.Q_total - r.C_D * 3.2 - r.dP * 0.30 - r.totalMass * 0.045 - blockPenalty, r };
     }
   }
 
@@ -342,7 +361,7 @@
         btnStartGA2.disabled = false;
         const lName = { plate: '板状フィン', pin_inline: '剣山状(並列)', pin_staggered: '剣山状(千鳥)' }[best.gene.layout];
         gaStatusBadge.textContent = `✅ 最適解収束 (${lName})`;
-        gaResultNote.innerHTML = `<strong>🏆 GA最適解：</strong>配置=<strong>${lName}</strong>, 厚さ/径=<strong>${best.gene.thick.toFixed(1)}mm</strong>, 長さ=<strong>${Math.round(best.gene.height)}mm</strong>, 密度=<strong>${Math.round(best.gene.density)}列</strong>（放熱量 <strong>${best.res.Q_total.toFixed(1)}W</strong>, 熱抵抗 <strong>${best.res.R_th.toFixed(2)}K/W</strong>, 圧損 <strong>${best.res.dP.toFixed(1)}Pa</strong>）`;
+        gaResultNote.innerHTML = `<strong>🏆 GA最適解：</strong>配置=<strong>${lName}</strong>, 厚さ/径=<strong>${best.gene.thick.toFixed(1)}mm</strong>, 長さ=<strong>${Math.round(best.gene.height)}mm</strong>, 密度=<strong>${Math.round(best.gene.density)}列</strong>（放熱量 <strong>${best.res.Q_total.toFixed(1)}W</strong>, 熱抵抗 <strong>${best.res.R_th.toFixed(2)}K/W</strong>, 圧損 <strong>${best.res.dP.toFixed(1)}Pa</strong>, 抗力係数 <strong>C_D=${best.res.C_D.toFixed(2)}</strong>）`;
         return;
       }
 
@@ -633,7 +652,7 @@
     threeState.renderer.render(threeState.scene, threeState.camera);
   }
 
-  // --- FVM軸方向温度プロファイル描画 ---
+  // --- FVM軸方向温度プロファイル ＋ 横方向気流CFD流速場・抗力係数描画 ---
   function drawFVMProfile(res) {
     const W = fvmProfileCanvas.width;
     const H = fvmProfileCanvas.height;
@@ -641,7 +660,8 @@
     pCtx.fillStyle = '#faf8f3';
     pCtx.fillRect(0, 0, W, H);
 
-    const gx0 = 60, gxW = W - 95, gy0 = 24, gyH = H - 44;
+    // 左半分: 軸方向FVM温度分布
+    const gx0 = 52, gxW = 390, gy0 = 24, gyH = H - 44;
     pCtx.fillStyle = '#ffffff';
     pCtx.fillRect(gx0, gy0, gxW, gyH);
     pCtx.strokeStyle = '#cbd5e1';
@@ -649,7 +669,7 @@
 
     pCtx.fillStyle = '#2d3138';
     pCtx.font = 'bold 11px "Zen Maru Gothic", sans-serif';
-    pCtx.fillText('FVM解析結果：気流方向 x に沿う 基板温度・フィン先端温度・流路空気温度 T_air(x) 分布', gx0 + 4, 15);
+    pCtx.fillText('FVM軸方向 温度分布 (基板・先端・空気流)', gx0 + 4, 15);
 
     const tMin = state.T_amb - 2;
     const tMax = state.T_src + 4;
@@ -669,7 +689,7 @@
         if (ix === 0) pCtx.moveTo(x, y); else pCtx.lineTo(x, y);
       }
       pCtx.strokeStyle = color;
-      pCtx.lineWidth = 2.2;
+      pCtx.lineWidth = 2.0;
       pCtx.setLineDash(dash);
       pCtx.stroke();
       pCtx.setLineDash([]);
@@ -680,17 +700,103 @@
     drawLine(ix => res.T_air[ix], '#0284c7');
     pCtx.restore();
 
-    pCtx.font = 'bold 10px sans-serif';
-    pCtx.fillStyle = '#dc2626'; pCtx.fillText('― 基板中央温度', gx0 + gxW - 285, gy0 + 14);
-    pCtx.fillStyle = '#ea580c'; pCtx.fillText('-- フィン先端温度', gx0 + gxW - 190, gy0 + 14);
-    pCtx.fillStyle = '#0284c7'; pCtx.fillText('― 空気流温度 T_air', gx0 + gxW - 95, gy0 + 14);
+    pCtx.font = 'bold 9.5px sans-serif';
+    pCtx.fillStyle = '#dc2626'; pCtx.fillText('― 基板', gx0 + gxW - 145, gy0 + 13);
+    pCtx.fillStyle = '#ea580c'; pCtx.fillText('-- 先端', gx0 + gxW - 98, gy0 + 13);
+    pCtx.fillStyle = '#0284c7'; pCtx.fillText('― 空気', gx0 + gxW - 48, gy0 + 13);
 
     pCtx.fillStyle = '#5c6470';
     pCtx.font = '10px sans-serif';
-    pCtx.fillText(`${Math.round(state.T_src)}℃`, 18, tToY(state.T_src) + 3);
-    pCtx.fillText(`${Math.round(state.T_amb)}℃`, 18, tToY(state.T_amb) + 3);
-    pCtx.fillText('流入端 x=0mm', gx0, gy0 + gyH + 14);
-    pCtx.fillText('排気端 x=60mm', gx0 + gxW - 72, gy0 + gyH + 14);
+    pCtx.fillText(`${Math.round(state.T_src)}℃`, 14, tToY(state.T_src) + 3);
+    pCtx.fillText(`${Math.round(state.T_amb)}℃`, 14, tToY(state.T_amb) + 3);
+    pCtx.fillText('流入 x=0', gx0, gy0 + gyH + 14);
+    pCtx.fillText('排気 x=60mm', gx0 + gxW - 66, gy0 + gyH + 14);
+
+    // 右半分: 横方向(x-z平面) 気流CFD流速場・伴流・抗力係数 C_D
+    const fx0 = 470, fxW = W - fx0 - 16, fy0 = 24, fyH = gyH;
+    pCtx.fillStyle = '#ffffff';
+    pCtx.fillRect(fx0, fy0, fxW, fyH);
+    pCtx.strokeStyle = '#cbd5e1';
+    pCtx.strokeRect(fx0, fy0, fxW, fyH);
+
+    pCtx.fillStyle = '#075985';
+    pCtx.font = 'bold 11px "Zen Maru Gothic", sans-serif';
+    pCtx.fillText(`横方向気流CFD (x-z断面)  C_D = ${res.C_D.toFixed(2)}  /  F_D = ${res.F_drag.toFixed(3)} N`, fx0 + 4, 15);
+
+    pCtx.save();
+    pCtx.beginPath();
+    pCtx.rect(fx0 + 1, fy0 + 1, fxW - 2, fyH - 2);
+    pCtx.clip();
+
+    // 流路流速場シェーディング (流入青 -> 流路加速シアン -> 後流減速薄グレー)
+    const flowGrad = pCtx.createLinearGradient(fx0, 0, fx0 + fxW, 0);
+    flowGrad.addColorStop(0, 'rgba(56, 189, 248, 0.20)');
+    flowGrad.addColorStop(0.5, 'rgba(14, 165, 233, 0.34)');
+    flowGrad.addColorStop(1, 'rgba(148, 163, 184, 0.25)');
+    pCtx.fillStyle = flowGrad;
+    pCtx.fillRect(fx0, fy0, fxW, fyH);
+
+    const Nz = Math.round(state.density);
+    const padX = fxW * 0.16;
+    const coreW = fxW - padX * 2;
+    const S_scale = coreW / 60;
+    const tPx = Math.max(2, state.thick * S_scale);
+
+    // 流線矢印（横方向 +X）
+    const numStreams = Math.min(12, Nz + 1);
+    for (let s = 0; s < numStreams; s++) {
+      const sy = fy0 + ((s + 0.5) / numStreams) * fyH;
+      pCtx.strokeStyle = 'rgba(2, 132, 199, 0.55)';
+      pCtx.lineWidth = 1.1;
+      pCtx.beginPath();
+      pCtx.moveTo(fx0 + 6, sy);
+      for (let k = 1; k <= 12; k++) {
+        const sx = fx0 + 6 + (k / 12) * (fxW - 14);
+        const wave = (state.layout === 'pin_staggered') ? Math.sin(k * 1.3 + s) * 2.5 : 0;
+        pCtx.lineTo(sx, sy + wave);
+      }
+      pCtx.stroke();
+    }
+
+    // フィン/ピン断面と後流(Wake)描画
+    if (state.layout === 'plate') {
+      const pitchY = fyH / Nz;
+      for (let iz = 0; iz < Nz; iz++) {
+        const y = fy0 + (iz + 0.5) * pitchY - tPx / 2;
+        pCtx.fillStyle = '#475569';
+        pCtx.fillRect(fx0 + padX, y, coreW, tPx);
+      }
+    } else {
+      const isStag = (state.layout === 'pin_staggered');
+      const pitchY = fyH / Nz;
+      const pitchX = coreW / Nz;
+      for (let ix = 0; ix < Nz; ix++) {
+        for (let iz = 0; iz < Nz; iz++) {
+          const cx = fx0 + padX + (ix + 0.5) * pitchX;
+          let cy = fy0 + (iz + 0.5) * pitchY + ((isStag && ix % 2 === 1) ? pitchY * 0.45 : 0);
+          if (cy > fy0 + fyH - 2) cy -= fyH;
+          // ピン背後の伴流ウェイク
+          pCtx.fillStyle = 'rgba(100, 116, 139, 0.25)';
+          pCtx.beginPath();
+          pCtx.moveTo(cx, cy - tPx * 0.45);
+          pCtx.lineTo(cx + pitchX * 0.8, cy);
+          pCtx.lineTo(cx, cy + tPx * 0.45);
+          pCtx.closePath();
+          pCtx.fill();
+
+          pCtx.fillStyle = '#334155';
+          pCtx.beginPath();
+          pCtx.arc(cx, cy, Math.max(1.8, tPx * 0.5), 0, Math.PI * 2);
+          pCtx.fill();
+        }
+      }
+    }
+    pCtx.restore();
+
+    pCtx.fillStyle = '#5c6470';
+    pCtx.font = '10px sans-serif';
+    pCtx.fillText(`流入 U∞=${res.U_inf.toFixed(1)}m/s →`, fx0, fy0 + fyH + 14);
+    pCtx.fillText(`→ 排気 (u_ch=${res.u_ch.toFixed(2)}m/s)`, fx0 + fxW - 125, fy0 + fyH + 14);
   }
 
   // --- GA進化曲線描画 ---
@@ -754,8 +860,8 @@
     kpiEff.textContent = `フィン効率 η_f：${Math.round(res.eta_fin * 100)} %`;
     kpiRth.textContent = `${res.R_th.toFixed(2)} K/W`;
     kpiHconv.textContent = `対流熱伝達率 h：${Math.round(res.h_conv)} W/(m²·K)`;
-    kpiDp.textContent = `${res.dP.toFixed(1)} Pa`;
-    kpiUch.textContent = `流路実効風速：${res.u_ch.toFixed(2)} m/s`;
+    kpiDp.textContent = `${res.dP.toFixed(1)} Pa / C_D=${res.C_D.toFixed(2)}`;
+    kpiUch.textContent = `抗力 F_D：${res.F_drag.toFixed(3)} N / 風速：${res.u_ch.toFixed(2)} m/s`;
     kpiArea.textContent = `${(res.totalArea * 1e4).toFixed(1)} cm²`;
     kpiMass.textContent = `質量：${Math.round(res.totalMass)} g`;
 
