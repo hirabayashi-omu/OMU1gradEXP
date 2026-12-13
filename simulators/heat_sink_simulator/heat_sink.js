@@ -87,10 +87,12 @@
     const k_a = 0.0262 * Math.pow((T_film + 273.15) / 298.15, 0.8);
     const Pr = 0.71;
 
-    // 幾何チェック：フィン隙間 S_gap
+    // 幾何チェック：フィン隙間 S_gap（隙間が狭すぎると流路閉塞）
     const pitchZ = W / Nz;
-    const S_gap = Math.max(0.35e-3, pitchZ - tFin);
-    const openFrac = Math.max(0.08, S_gap / pitchZ);
+    const rawGap = pitchZ - tFin;
+    const isBlocked = (rawGap < 0.8e-3);
+    const S_gap = Math.max(0.4e-3, rawGap);
+    const openFrac = isBlocked ? 0.02 : Math.max(0.08, rawGap / pitchZ);
 
     // 1. 流路内圧力損失 ΔP & 実効風速 u_ch の算出（ファン特性曲線とのバランス）
     const U_inf = (cfg.conv === 'natural')
@@ -105,7 +107,11 @@
     let h_conv = 25;
     let Nx_pins = Nz; // 剣山状のX方向列数
 
-    if (cfg.layout === 'plate') {
+    if (isBlocked) {
+      dP = 250.0;
+      u_ch = 0.02;
+      h_conv = 2.0;
+    } else if (cfg.layout === 'plate') {
       const Dh = (2 * S_gap * H) / (S_gap + H);
       for (let it = 0; it < 5; it++) {
         const Re = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
@@ -115,37 +121,41 @@
         u_ch = Math.max(0.15, (U_inf / Math.max(0.25, openFrac)) * (1 - ratio * 0.78));
       }
       const Re_final = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
-      // Teertstra / Muzychka 開発流相関
       const Gz = Re_final * Pr * (Dh / L);
       const Nu = Math.pow(Math.pow(7.54, 3) + Math.pow(1.841 * Math.pow(Gz, 1 / 3), 3), 1 / 3);
-      h_conv = (Nu * k_a) / Dh;
+      h_conv = Math.min(180, (Nu * k_a) / Math.max(2e-3, Dh));
     } else {
       // 剣山状 (Pin Fin: Inline / Staggered)
       const isStag = (cfg.layout === 'pin_staggered');
       Nx_pins = Math.max(3, Math.round(Nz * (L / W)));
       const pitchX = L / Nx_pins;
-      const S_diag = Math.hypot(pitchX * 0.5, pitchZ * 0.5) - tFin;
-      const u_max_ratio = isStag
-        ? Math.max(0.12, Math.min(pitchZ - tFin, Math.max(0.3e-3, 2 * S_diag)) / pitchZ)
-        : openFrac;
+      const rawDiagGap = Math.hypot(pitchX * 0.5, pitchZ * 0.5) - tFin;
+      if (isStag && rawDiagGap < 0.7e-3) {
+        dP = 220.0;
+        u_ch = 0.03;
+        h_conv = 3.0;
+      } else {
+        const u_max_ratio = isStag
+          ? Math.max(0.14, Math.min(rawGap, Math.max(0.5e-3, 2 * rawDiagGap)) / pitchZ)
+          : openFrac;
 
-      for (let it = 0; it < 5; it++) {
-        const u_max = u_ch / Math.max(0.12, u_max_ratio);
+        for (let it = 0; it < 5; it++) {
+          const u_max = u_ch / Math.max(0.14, u_max_ratio);
+          const Re_d = Math.max(10, (rho_a * u_max * tFin) / mu_a);
+          const Eu = isStag
+            ? (1.1 + 18 / Re_d) * 0.36
+            : (0.75 + 14 / Re_d) * 0.28;
+          dP = Nx_pins * Eu * 0.5 * rho_a * u_max * u_max;
+          const ratio = Math.min(0.94, dP / (P_fan_max + dP + 1e-6));
+          u_ch = Math.max(0.12, (U_inf / Math.max(0.25, openFrac)) * (1 - ratio * 0.80));
+        }
+        const u_max = u_ch / Math.max(0.14, u_max_ratio);
         const Re_d = Math.max(10, (rho_a * u_max * tFin) / mu_a);
-        const Eu = isStag
-          ? (1.1 + 18 / Re_d) * 0.36
-          : (0.75 + 14 / Re_d) * 0.28;
-        dP = Nx_pins * Eu * 0.5 * rho_a * u_max * u_max;
-        const ratio = Math.min(0.94, dP / (P_fan_max + dP + 1e-6));
-        u_ch = Math.max(0.12, (U_inf / Math.max(0.25, openFrac)) * (1 - ratio * 0.80));
+        const C_zuk = isStag ? 0.35 : 0.27;
+        const m_zuk = isStag ? 0.60 : 0.63;
+        const Nu_d = C_zuk * Math.pow(Re_d, m_zuk) * Math.pow(Pr, 0.36);
+        h_conv = Math.min(220, (Nu_d * k_a) / Math.max(1.2e-3, tFin));
       }
-      const u_max = u_ch / Math.max(0.12, u_max_ratio);
-      const Re_d = Math.max(10, (rho_a * u_max * tFin) / mu_a);
-      // Zukauskas 相関 (Inline vs Staggered)
-      const C_zuk = isStag ? 0.35 : 0.27;
-      const m_zuk = isStag ? 0.60 : 0.63;
-      const Nu_d = C_zuk * Math.pow(Re_d, m_zuk) * Math.pow(Pr, 0.36);
-      h_conv = (Nu_d * k_a) / tFin;
     }
 
     // 2. 有限体積法 (FVM) 2D基板 + 1Dフィン高さ + 空気流路エネルギー連成ソルバ
@@ -184,25 +194,23 @@
     // FVM 連成反復 (12回)
     const condX = (mat.k * tBase * dz) / dx;
     const condZ = (mat.k * tBase * dx) / dz;
-    const hSrc = 18000; // 熱源接触コンダクタンス (W/m^2K)
-    const m_dot_air = rho_a * u_ch * (W * openFrac * H);
+    const hSrc = 12000; // 熱源接触コンダクタンス (W/m^2K)
+    const m_dot_air = Math.max(1e-4, rho_a * u_ch * (W * openFrac * H));
     const cellSurfArea = totalArea / (NX * NZ);
+    const ua_eff_cell = h_conv * (baseExposedArea / totalArea + eta_fin * (totalFinArea / totalArea)) * cellSurfArea;
 
-    for (let sweep = 0; sweep < 14; sweep++) {
-      // A. 空気温度の風上FVM (x = 0 -> NX-1)
+    for (let sweep = 0; sweep < 18; sweep++) {
+      // A. 空気温度の無条件安定NTUエネルギー保存FVM (x = 0 -> NX-1)
       let T_a_cur = cfg.T_amb;
       for (let ix = 0; ix < NX; ix++) {
-        let qRow = 0;
-        for (let iz = 0; iz < NZ; iz++) {
-          const idx = ix * NZ + iz;
-          const Tb = T_base[idx];
-          const ua_eff = h_conv * (baseExposedArea / totalArea + eta_fin * (totalFinArea / totalArea));
-          qRow += ua_eff * cellSurfArea * (Tb - T_a_cur);
-        }
-        T_air[ix] = T_a_cur;
-        if (m_dot_air * cp_a > 1e-4) {
-          T_a_cur = Math.min(cfg.T_src - 0.5, T_a_cur + qRow / (m_dot_air * cp_a));
-        }
+        let Tb_row = 0;
+        for (let iz = 0; iz < NZ; iz++) Tb_row += T_base[ix * NZ + iz];
+        Tb_row /= NZ;
+
+        const ntuRow = Math.min(3.0, (ua_eff_cell * NZ) / (m_dot_air * cp_a));
+        const T_a_next = Tb_row - (Tb_row - T_a_cur) * Math.exp(-ntuRow);
+        T_air[ix] = 0.5 * (T_a_cur + T_a_next);
+        T_a_cur = T_a_next;
       }
 
       // B. 基板2D FVM (Gauss-Seidel)
@@ -215,12 +223,10 @@
           if (iz > 0)      { sumNb += condZ * T_base[ix * NZ + (iz - 1)]; sumCond += condZ; }
           if (iz < NZ - 1) { sumNb += condZ * T_base[ix * NZ + (iz + 1)]; sumCond += condZ; }
 
-          // 中央発熱チップ領域 (25%〜75%)
           const inChip = (ix >= 3 && ix <= 8 && iz >= 3 && iz <= 8);
           const gSrc = inChip ? (hSrc * dx * dz) : 0;
-          const ua_eff = h_conv * (baseExposedArea / totalArea + eta_fin * (totalFinArea / totalArea)) * cellSurfArea;
 
-          T_base[idx] = (sumNb + gSrc * cfg.T_src + ua_eff * T_air[ix]) / (sumCond + gSrc + ua_eff);
+          T_base[idx] = (sumNb + gSrc * cfg.T_src + ua_eff_cell * T_air[ix]) / (sumCond + gSrc + ua_eff_cell);
         }
       }
     }
@@ -270,13 +276,17 @@
       density: gene.density
     };
     const r = solveFVM(cfg);
+    // 隙間が狭すぎて固まり（閉塞）になる場合は強いペナルティ
+    const gapMm = r.S_gap * 1e3;
+    const blockPenalty = (r.openFrac <= 0.05 || gapMm < 1.2) ? 1000 : 0;
+
     if (goal === 'max_q') {
-      return { fit: r.Q_total - r.dP * 0.05, r };
+      return { fit: r.Q_total - r.dP * 0.05 - blockPenalty, r };
     } else if (goal === 'lightweight') {
-      return { fit: r.Q_total / Math.pow(Math.max(20, r.totalMass), 0.38) - r.dP * 0.12, r };
+      return { fit: r.Q_total / Math.pow(Math.max(20, r.totalMass), 0.38) - r.dP * 0.12 - blockPenalty, r };
     } else {
       // バランス最適：高放熱 + 低圧損 + 適正質量
-      return { fit: r.Q_total - r.dP * 0.35 - r.totalMass * 0.045, r };
+      return { fit: r.Q_total - r.dP * 0.35 - r.totalMass * 0.045 - blockPenalty, r };
     }
   }
 
@@ -284,21 +294,26 @@
     if (state.gaRunning) return;
     state.gaRunning = true;
     state.gaHistory = [];
+    // 現在選択されている形状（板状 / 剣山並列 / 剣山千鳥）を固定して、その形状内で最適化する
+    const fixedLayout = state.layout;
     gaStatusBadge.textContent = '🧬 進化計算実行中...';
     btnRunGA.disabled = true;
     btnStartGA2.disabled = true;
 
-    const layouts = ['plate', 'pin_inline', 'pin_staggered'];
     const POP = 32;
     const GENS = 40;
     const goal = state.gaGoal;
 
-    const randGene = () => ({
-      layout: layouts[Math.floor(Math.random() * 3)],
-      thick: 0.6 + Math.random() * 4.4,
-      height: 10 + Math.random() * 50,
-      density: 4 + Math.floor(Math.random() * 21)
-    });
+    const randGene = () => {
+      const density = 4 + Math.floor(Math.random() * 19); // 4..22
+      const maxThick = Math.max(0.6, Math.min(4.8, (60 / density) - 1.4));
+      return {
+        layout: fixedLayout,
+        thick: 0.6 + Math.random() * (maxThick - 0.6),
+        height: 10 + Math.random() * 50,
+        density
+      };
+    };
 
     let pop = Array.from({ length: POP }, randGene);
     let gen = 0;
@@ -343,19 +358,19 @@
         const p1 = pick(), p2 = pick();
         const alpha = Math.random();
         let child = {
-          layout: (Math.random() < 0.5) ? p1.layout : p2.layout,
+          layout: fixedLayout,
           thick: alpha * p1.thick + (1 - alpha) * p2.thick,
           height: alpha * p1.height + (1 - alpha) * p2.height,
           density: Math.round(alpha * p1.density + (1 - alpha) * p2.density)
         };
-        if (Math.random() < 0.18) child.layout = layouts[Math.floor(Math.random() * 3)];
         if (Math.random() < 0.25) child.thick += (Math.random() - 0.5) * 1.1;
         if (Math.random() < 0.25) child.height += (Math.random() - 0.5) * 12;
         if (Math.random() < 0.25) child.density += Math.round((Math.random() - 0.5) * 5);
 
-        child.thick = Math.max(0.6, Math.min(5.0, child.thick));
+        child.density = Math.max(4, Math.min(22, child.density));
+        const maxT = Math.max(0.6, Math.min(5.0, (60 / child.density) - 1.3));
+        child.thick = Math.max(0.6, Math.min(maxT, child.thick));
         child.height = Math.max(10, Math.min(60, child.height));
-        child.density = Math.max(4, Math.min(24, child.density));
         nextPop.push(child);
       }
       pop = nextPop;
