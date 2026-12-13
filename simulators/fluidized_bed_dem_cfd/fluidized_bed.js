@@ -54,7 +54,7 @@
     dp_mm: 1.4,     // mm
     rhop: 1500,     // kg/m3
     T_in: 65,       // ℃
-    Np: 2400,
+    Np: 6000,
     time: 0,
     history: []     // { t, mix, moist, dP }
   };
@@ -70,7 +70,7 @@
   let bubbles = []; // 独立上昇気泡（Davidson二相流理論：過剰ガス U0 - U_mf が気泡を形成）
 
   function getVisRadius() {
-    return 0.0025 * Math.pow(state.dp_mm / 1.4, 0.35);
+    return 0.0014 * Math.pow(state.dp_mm / 1.4, 0.35);
   }
 
   // 最小流動化速度 U_mf (Ergun方程式)
@@ -141,19 +141,19 @@
       epsG[k] = Math.max(0.38, Math.min(1.0, epsG[k]));
     }
 
-    // 2. Davidson 二相流理論に基づく気相速度場 (乳化相は U_mf で安定保持し、過剰ガス U0 - U_mf が局所気泡を形成して上昇)
+    // 2. Davidson 二相流理論に基づく気相速度場 (乳化相は U_mf で流動化保持し、過剰ガス U0 - U_mf が局所気泡を形成して上昇)
     const U0 = state.U0;
     const Umf = computeUmf(state.dp_mm * 1e-3, state.rhop);
     const uExcess = Math.max(0, U0 - Umf);
 
     // 気泡の生成（底部多孔分散板の複数位置から独立に核生成）
-    if (uExcess > 0.03) {
-      const spawnRate = Math.min(8.0, 2.2 + uExcess * 3.5);
-      if (bubbles.length < 7 && Math.random() < spawnRate * dt) {
-        const rb = 0.015 + Math.min(0.022, uExcess * 0.014) * (0.75 + Math.random() * 0.5);
+    if (uExcess > 0.02) {
+      const spawnRate = Math.min(10.0, 3.0 + uExcess * 4.5);
+      if (bubbles.length < 8 && Math.random() < spawnRate * dt) {
+        const rb = 0.014 + Math.min(0.020, uExcess * 0.015) * (0.75 + Math.random() * 0.5);
         bubbles.push({
           x: rb * 1.4 + Math.random() * (W_BED - rb * 2.8),
-          y: rb * 0.8,
+          y: rb * 0.85,
           r: rb,
           vy: 0.71 * Math.sqrt(GRAV * (2 * rb)) * (0.85 + uExcess * 0.35)
         });
@@ -161,7 +161,7 @@
     }
 
     // 気泡の上昇・成長・層表面での破裂
-    let bedTopY = 0.25;
+    let bedTopY = 0.20;
     for (let j = NY - 1; j >= 0; j--) {
       let rowSolid = 0;
       for (let i = 0; i < NX; i++) rowSolid += (1.0 - epsG[j * NX + i]);
@@ -170,14 +170,14 @@
     for (let b = bubbles.length - 1; b >= 0; b--) {
       const bub = bubbles[b];
       bub.y += bub.vy * dt;
-      bub.r = Math.min(0.038, bub.r + uExcess * 0.004 * dt);
-      if (bub.y - bub.r > bedTopY + 0.02 || uExcess <= 0.01) {
+      bub.r = Math.min(0.034, bub.r + uExcess * 0.005 * dt);
+      if (bub.y > bedTopY + bub.r * 0.4 || uExcess <= 0.01) {
         bubbles.splice(b, 1);
       }
     }
 
-    // 乳化相のベース上昇速度（Umf 付近に保ち、層全体がピストン持ち上がりするのを防ぐ）
-    const uEmulsion = (U0 <= Umf) ? U0 : (Umf * 0.94);
+    // 乳化相のベース上昇速度（Umf で流動化平衡させ、過剰ガスは気泡として上昇）
+    const uEmulsion = (U0 <= Umf) ? U0 : Umf;
 
     for (let j = 0; j < NY; j++) {
       const cy = (j + 0.5) * DY;
@@ -187,30 +187,24 @@
         const eg = epsG[idx];
 
         let vxCell = 0;
-        let vyCell = (eg >= 0.94) ? (U0 * 0.55) : (uEmulsion / Math.max(0.42, eg));
+        let vyCell = (eg >= 0.90) ? U0 : (uEmulsion / Math.max(0.40, eg));
 
-        // 各独立気泡まわりの Davidson ポテンシャル流場（気泡屋根で左右へ押し広げ、ウェイクで引き上げる）
+        // 気泡まわりのCFD表示用速度場（実粒子へのポテンシャル流・ウェイク力は stepPhysics 内でサブグリッド高精度適用）
         for (let b = 0; b < bubbles.length; b++) {
           const bub = bubbles[b];
           const dxB = cx - bub.x;
           const dyB = cy - bub.y;
           const dist = Math.hypot(dxB, dyB);
-          if (dist < bub.r * 2.4 && dist > 1e-5) {
-            const nx = dxB / dist;
-            const ny = dyB / dist;
-            const strength = Math.max(0, 1.0 - dist / (bub.r * 2.4));
-            const jetGain = (0.85 + uExcess * 1.4) * strength;
-            if (dyB > -bub.r * 0.15 && dist < bub.r * 1.35) {
-              // 気泡内部・ドーム屋根：粒子を左右外側へ押し退けて明瞭な空隙(泡)を作る
-              vxCell += Math.sign(dxB || (i - NX * 0.5)) * jetGain * 1.45;
-              vyCell += jetGain * 0.55;
-            } else if (dyB <= -bub.r * 0.15) {
-              // 気泡ウェイク（下部）：後流粒子を中央へ吸い上げて上へ運ぶ
-              vxCell -= nx * jetGain * 0.75;
-              vyCell += jetGain * 1.55;
+          if (dist < bub.r * 2.2 && dist > 1e-5) {
+            const strength = Math.max(0, 1.0 - dist / (bub.r * 2.2));
+            if (dist < bub.r * 1.1) {
+              vxCell += (dxB / dist) * bub.vy * 0.9 * strength;
+              vyCell += bub.vy * 0.8 * strength;
+            } else if (dyB < 0) {
+              vxCell -= (dxB / dist) * bub.vy * 0.4 * strength;
+              vyCell += bub.vy * 0.9 * strength;
             } else {
-              // 気泡側方：濃厚相が下へ回り込む下降循環
-              vyCell -= strength * 0.45 * (0.4 + uExcess * 0.4);
+              vyCell -= bub.vy * 0.35 * strength;
             }
           }
         }
@@ -237,9 +231,13 @@
     }
   }
 
-  // DEM-CFD 1ステップ積分（空間ハッシュ衝突 + Gidaspow流体抗力 + 熱・乾燥）
-  const hashHeads = new Int32Array(NX * NY);
-  let hashNext = new Int32Array(1000);
+  // DEM-CFD 1ステップ積分（高解像度空間ハッシュ衝突 + Gidaspow流体抗力 + 熱・乾燥）
+  const HASH_NX = 48;
+  const HASH_NY = 96;
+  const HASH_DX = W_BED / HASH_NX;
+  const HASH_DY = H_BED / HASH_NY;
+  const hashHeads = new Int32Array(HASH_NX * HASH_NY);
+  let hashNext = new Int32Array(6000);
 
   function stepPhysics(dt) {
     const N = state.Np;
@@ -254,30 +252,69 @@
     const rhop = state.rhop;
     const gravEff = GRAV * (1.0 - rho_g / rhop);
 
-    const subSteps = 3;
+    const subSteps = 2;
     const subDt = dt / subSteps;
-    const dragAlphaArr = new Float32Array(N);
-    const cellUgX = new Float32Array(N);
-    const cellUgY = new Float32Array(N);
     const minDist = 2 * r;
     const minDist2 = minDist * minDist;
+    const Umf = computeUmf(dp_m, rhop);
+    const isFluidized = state.U0 > Umf;
+    const uRatio = isFluidized ? Math.min(1.0, (state.U0 - Umf) / Math.max(0.1, Umf)) : 0;
+    const fricCoeff = isFluidized ? 0.04 : 0.25; // 流動化時は固体摩擦が低下し液体のように流動
 
     for (let step = 0; step < subSteps; step++) {
-      // A. CFD流体抗力係数 (Gidaspow: Ergun / Wen-Yu) + 陰的自由飛行積分
+      // A. CFD流体抗力係数 (Ergun/Wen-Yu 正確な間隙速度形) + サブグリッドDavidson気泡流
       for (let i = 0; i < N; i++) {
         const cx = Math.min(NX - 1, Math.max(0, Math.floor(px[i] / DX)));
         const cy = Math.min(NY - 1, Math.max(0, Math.floor(py[i] / DY)));
         const idx = cy * NX + cx;
         const eg = epsG[idx];
 
-        const dvx = ugX[idx] - vx[i];
-        const dvy = ugY[idx] - vy[i];
+        // 乳化相ベース流速（流動化時は Umf 相当で粒子群の自重を相殺し固着を防ぐ）
+        const baseUgY = (eg >= 0.88) ? (state.U0 * 0.85) : (((isFluidized ? Umf : state.U0) / Math.max(0.42, eg)) * 1.04);
+        let localUgX = 0;
+        let localUgY = baseUgY;
+
+        // 粒子位置におけるサブグリッド気泡のポテンシャル流＋ウェイク混合＋側面下降流
+        let bubPushX = 0, bubPushY = 0;
+        for (let b = 0; b < bubbles.length; b++) {
+          const bub = bubbles[b];
+          const dxB = px[i] - bub.x;
+          const dyB = py[i] - bub.y;
+          const dist = Math.hypot(dxB, dyB);
+          if (dist < bub.r * 2.3 && dist > 1e-5) {
+            const nxB = dxB / dist;
+            const nyB = dyB / dist;
+            if (dist < bub.r * 1.05) {
+              // 気泡内部の粒子をドーム側面へ押し出し、明瞭な白抜きの気泡空隙を形成
+              const push = (1.0 - dist / (bub.r * 1.05)) * 1.8;
+              const sideDir = (Math.abs(dxB) < 0.002) ? ((i % 2 === 0) ? 1 : -1) : Math.sign(dxB);
+              bubPushX += sideDir * push * 0.85;
+              bubPushY += (nyB > 0 ? 0.35 : -0.45) * push * 0.6;
+              localUgX += sideDir * bub.vy * 1.3;
+              localUgY += bub.vy * 0.4;
+            } else if (dyB < -bub.r * 0.1 && Math.abs(dxB) < bub.r * 0.95) {
+              // 気泡ウェイク（直下）：粒子を中央へ吸い寄せて上へ持ち上げる（マッシュルーム混合）
+              const wStr = Math.max(0, 1.0 - (dist - bub.r * 0.95) / (bub.r * 1.2));
+              localUgX -= nxB * bub.vy * 0.75 * wStr;
+              localUgY += bub.vy * 1.25 * wStr;
+            } else {
+              // 気泡側方・外周：周囲粒子が気泡の脇を下向きに回り込む局所循環流
+              const sStr = Math.max(0, 1.0 - (dist - bub.r) / (bub.r * 1.3));
+              localUgY -= bub.vy * 0.55 * sStr;
+              localUgX += nxB * bub.vy * 0.25 * sStr;
+            }
+          }
+        }
+
+        const dvx = localUgX - vx[i];
+        const dvy = localUgY - vy[i];
         const vRel = Math.hypot(dvx, dvy) + 1e-5;
 
         let beta;
         if (eg < 0.80) {
-          beta = (150 * (1 - eg) * (1 - eg) * mu_g) / (eg * dp_m * dp_m) +
-                 (1.75 * (1 - eg) * rho_g * vRel) / dp_m;
+          // Interstitial Ergun drag: 1/eg^2 and 1/eg so U_mf balances particle weight accurately
+          beta = (150 * (1 - eg) * (1 - eg) * mu_g) / (eg * eg * dp_m * dp_m) +
+                 (1.75 * (1 - eg) * rho_g * vRel) / (eg * dp_m);
         } else {
           const Re_p = Math.max(0.1, (eg * rho_g * vRel * dp_m) / mu_g);
           const Cd = (Re_p < 1000) ? (24 / Re_p) * (1 + 0.15 * Math.pow(Re_p, 0.687)) : 0.44;
@@ -285,10 +322,7 @@
         }
 
         const dragFactor = beta / (rhop * Math.max(0.05, 1 - eg));
-        const da = Math.min(40.0, dragFactor * subDt);
-        dragAlphaArr[i] = da;
-        cellUgX[i] = ugX[idx];
-        cellUgY[i] = ugY[idx];
+        const da = Math.min(35.0, dragFactor * subDt);
 
         // 医薬品乾燥モード：熱・物質移動
         if (step === 0 && state.mode === 'drying') {
@@ -304,40 +338,42 @@
           }
         }
 
-        // 陰的流体抗力＋重力更新
-        vx[i] = (vx[i] + da * cellUgX[i]) / (1.0 + da);
-        vy[i] = (vy[i] + da * cellUgY[i] - gravEff * subDt) / (1.0 + da);
+        // 流動化時の微細な顆粒温度ゆらぎ（固着防止）＋陰的流体抗力＋重力更新
+        const jitterX = isFluidized ? (Math.random() - 0.5) * 0.08 * uRatio : 0;
+        const jitterY = isFluidized ? (Math.random() - 0.5) * 0.05 * uRatio : 0;
+        vx[i] = (vx[i] + da * localUgX) / (1.0 + da) + bubPushX * subDt * 3.5 + jitterX;
+        vy[i] = (vy[i] + da * localUgY - gravEff * subDt) / (1.0 + da) + bubPushY * subDt * 3.5 + jitterY;
         if (!Number.isFinite(vx[i]) || !Number.isFinite(vy[i])) { vx[i] = 0; vy[i] = 0; }
         const spd = Math.hypot(vx[i], vy[i]);
-        if (spd > 3.2) { vx[i] *= 3.2 / spd; vy[i] *= 3.2 / spd; }
+        if (spd > 2.0) { vx[i] *= 2.0 / spd; vy[i] *= 2.0 / spd; }
 
         px[i] += vx[i] * subDt;
         py[i] += vy[i] * subDt;
       }
 
-      // B. 剛体球DEM接触解決（位置ベースPBD射影 5反復＋反発・摩擦インパルス：重なり潰れ・発散ゼロ）
-      for (let iter = 0; iter < 5; iter++) {
+      // B. 剛体球DEM接触解決（位置ベースPBD射影 3反復＋低摩擦流動化インパルス）
+      for (let iter = 0; iter < 3; iter++) {
         hashHeads.fill(-1);
         for (let i = 0; i < N; i++) {
           px[i] = Math.max(r, Math.min(W_BED - r, px[i]));
           py[i] = Math.max(r, Math.min(H_BED - r, py[i]));
-          const cx = Math.min(NX - 1, Math.max(0, Math.floor(px[i] / DX)));
-          const cy = Math.min(NY - 1, Math.max(0, Math.floor(py[i] / DY)));
-          const cell = cy * NX + cx;
+          const cx = Math.min(HASH_NX - 1, Math.max(0, Math.floor(px[i] / HASH_DX)));
+          const cy = Math.min(HASH_NY - 1, Math.max(0, Math.floor(py[i] / HASH_DY)));
+          const cell = cy * HASH_NX + cx;
           hashNext[i] = hashHeads[cell];
           hashHeads[cell] = i;
         }
 
         for (let i = 0; i < N; i++) {
-          const cx = Math.min(NX - 1, Math.max(0, Math.floor(px[i] / DX)));
-          const cy = Math.min(NY - 1, Math.max(0, Math.floor(py[i] / DY)));
+          const cx = Math.min(HASH_NX - 1, Math.max(0, Math.floor(px[i] / HASH_DX)));
+          const cy = Math.min(HASH_NY - 1, Math.max(0, Math.floor(py[i] / HASH_DY)));
           for (let oy = -1; oy <= 1; oy++) {
             const ny = cy + oy;
-            if (ny < 0 || ny >= NY) continue;
+            if (ny < 0 || ny >= HASH_NY) continue;
             for (let ox = -1; ox <= 1; ox++) {
               const nx = cx + ox;
-              if (nx < 0 || nx >= NX) continue;
-              let j = hashHeads[ny * NX + nx];
+              if (nx < 0 || nx >= HASH_NX) continue;
+              let j = hashHeads[ny * HASH_NX + nx];
               while (j !== -1) {
                 if (j > i) {
                   const dxp = px[j] - px[i];
@@ -356,9 +392,9 @@
                       const rvy = vy[j] - vy[i];
                       const vn = rvx * nxu + rvy * nyu;
                       if (vn < 0) {
-                        const jn = -0.65 * vn; // 反発係数 e=0.3
+                        const jn = -0.68 * vn;
                         const vt = rvx * (-nyu) + rvy * nxu;
-                        const jt = Math.max(-0.25 * jn, Math.min(0.25 * jn, -0.35 * vt));
+                        const jt = Math.max(-fricCoeff * jn, Math.min(fricCoeff * jn, -0.25 * vt));
                         const ixImp = jn * nxu - jt * nyu;
                         const iyImp = jn * nyu + jt * nxu;
                         vx[i] -= ixImp; vy[i] -= iyImp;
@@ -377,7 +413,7 @@
         for (let i = 0; i < N; i++) {
           if (px[i] < r) { px[i] = r; if (vx[i] < 0) vx[i] = -0.3 * vx[i]; }
           else if (px[i] > W_BED - r) { px[i] = W_BED - r; if (vx[i] > 0) vx[i] = -0.3 * vx[i]; }
-          if (py[i] < r) { py[i] = r; if (vy[i] < 0) vy[i] = -0.25 * vy[i]; vx[i] *= 0.92; }
+          if (py[i] < r) { py[i] = r; if (vy[i] < 0) vy[i] = -0.25 * vy[i]; vx[i] *= (isFluidized ? 0.98 : 0.90); }
           else if (py[i] > H_BED - r) { py[i] = H_BED - r; if (vy[i] > 0) vy[i] = -0.25 * vy[i]; }
         }
       }
@@ -499,7 +535,7 @@
     }
 
     // 2. DEM 顆粒粒子描画（種別・含水率ビンごとのバッチ描画で数千粒子も60fps維持）
-    const rPx = Math.max(1.8, (getVisRadius() / W_BED) * bw);
+    const rPx = Math.max(1.3, (getVisRadius() / W_BED) * bw);
     if (state.mode === 'mixing') {
       const spColors = [
         ['#26269e', '#181866'], // 第1層: 濃青
