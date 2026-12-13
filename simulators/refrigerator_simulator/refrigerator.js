@@ -461,6 +461,23 @@
     badge(460, 72, '2', '#ea580c');
     badge(396, 258, '3', '#dc2626');
     badge(276, 278, '4', '#059669');
+
+    // 熱・仕事の出入り表示 (PFD内)
+    // 蒸発器への吸熱 Q_L
+    drawArrow(ctx, 195, 166, 195, 134, '#0284c7', 3.0, 9);
+    ctx.fillStyle = '#0369a1';
+    ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
+    ctx.fillText(`吸熱 Q_L = ${state.qLoad.toFixed(0)} kW`, 195, 182);
+
+    // 圧縮機への投入仕事 W_in
+    drawArrow(ctx, 320, 14, 320, 42, '#ea580c', 3.0, 9);
+    ctx.fillStyle = '#c2410c';
+    ctx.fillText(`仕事 W_in = ${th.wTotal.toFixed(1)} kW`, 320, 11);
+
+    // 凝縮器からの放熱 Q_H
+    drawArrow(ctx, 520, 168, 578, 168, '#dc2626', 3.0, 9);
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillText(`放熱 Q_H = ${th.qHTotal.toFixed(1)} kW`, 558, 126);
     ctx.restore();
   }
 
@@ -584,19 +601,30 @@
     // 4 -> 1 Evaporation
     drawArrow(ctx, p4[0], p4[1], p1[0], p1[1], segColor('evap', '#0284c7'), segW('evap'), 9);
 
-    // Process labels
+    // Process labels + Heat/Work arrows on Mollier (p-h) diagram
+    const midCondX = (p2[0] + p3[0]) * 0.5;
+    const midEvapX = (p4[0] + p1[0]) * 0.5;
+    const midCompX = (p1[0] + p2[0]) * 0.5;
+
+    // 放熱 q_H (上向き矢印: 凝縮器から外部へ放出)
+    drawArrow(ctx, midCondX, p2[1] - 2, midCondX, p2[1] - 26, '#dc2626', 2.4, 8);
+    // 吸熱 q_L (上向き矢印: 外部から蒸発器へ吸収)
+    drawArrow(ctx, midEvapX, p4[1] + 24, midEvapX, p4[1] + 3, '#0284c7', 2.4, 8);
+    // 圧縮仕事 w_in
+    drawArrow(ctx, midCompX + 26, (p1[1] + p2[1]) * 0.5, midCompX + 6, (p1[1] + p2[1]) * 0.5, '#ea580c', 2.2, 7);
+
     ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#dc2626';
-    ctx.fillText('凝縮行程 (放熱 q_H)', (p2[0] + p3[0]) * 0.5, p2[1] - 9);
+    ctx.fillText(`凝縮行程：放熱 q_H = ${th.qHSpec.toFixed(1)} kJ/kg`, midCondX, p2[1] - 30);
     ctx.fillStyle = '#0284c7';
-    ctx.fillText('蒸発行程 (吸熱 q_L)', (p4[0] + p1[0]) * 0.5, p4[1] + 16);
+    ctx.fillText(`蒸発行程：吸熱 q_L = ${th.qLSpec.toFixed(1)} kJ/kg`, midEvapX, p4[1] + 38);
     ctx.fillStyle = '#1e293b';
     ctx.textAlign = 'right';
-    ctx.fillText('膨張行程', p3[0] - 8, (p3[1] + p4[1]) * 0.5 + 4);
+    ctx.fillText('膨張 (h₃=h₄)', p3[0] - 8, (p3[1] + p4[1]) * 0.5 + 4);
     ctx.fillStyle = '#ea580c';
     ctx.textAlign = 'left';
-    ctx.fillText('圧縮行程', (p1[0] + p2[0]) * 0.5 + 8, (p1[1] + p2[1]) * 0.5 + 4);
+    ctx.fillText(`圧縮仕事 w_in = ${th.wSpec.toFixed(1)} kJ/kg`, midCompX + 28, (p1[1] + p2[1]) * 0.5 + 4);
 
     // Dashed projection lines to h-axis for Cooling Capacity vs Compressor Work
     ctx.strokeStyle = '#64748b';

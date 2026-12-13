@@ -181,28 +181,42 @@
       </div>
 
       <div class="theory-section">
-        <h3>1. 熱力学第一法則と成績係数 (COP)</h3>
-        <p>冷凍機は外部から仕事 $W$ を加えて低温熱源（冷水）から熱 $Q_L$ を汲み上げ、高温熱源（冷却水・外気）へ $Q_H = Q_L + W$ を放出します。性能は比エンタルピー差を用いて次式で定義されます。</p>
+        <h3>1. 成績係数（COP）— 冷凍機と熱ポンプの関係</h3>
+        <p>熱を低温空間から奪って冷やす装置が<strong>冷凍機</strong>、低温空間から熱を吸収して高温空間を暖める装置が<strong>熱ポンプ（ヒートポンプ）</strong>です。最小の仕事 $w_{\text{in}}$ で最大の熱移動を生み出す指標として成績係数（$\mathrm{COP}$）が用いられます。</p>
         <div class="formula-box">
-          $$\mathrm{COP}_R = \frac{Q_L}{W} = \frac{h_1 - h_4}{h_2 - h_1}, \qquad Q_H = \dot{m}(h_2 - h_3) = Q_L + W$$
+          $$\mathrm{COP}_{\text{冷凍機}} = \frac{q_L}{w_{\text{in}}} = \frac{q_L}{q_H - q_L}, \qquad \mathrm{COP}_{\text{熱ポンプ}} = \frac{q_H}{w_{\text{in}}} = \mathrm{COP}_{\text{冷凍機}} + 1$$
+        </div>
+        <p>$\mathrm{COP}_{\text{冷凍機}} &gt; 0$ であるため、熱ポンプの成績係数は必ず 1 より大きくなります。</p>
+      </div>
+
+      <div class="theory-section">
+        <h3>2. 逆カルノーサイクルの理論上限</h3>
+        <p>カルノーサイクルを逆運転する全可逆冷凍機・熱ポンプは、低温熱源 $T_L$ [K] と高温熱源 $T_H$ [K] の間で作動する最高の成績係数を示します。温度差（$T_H - T_L$）が小さいほど成績係数は増加します。</p>
+        <div class="formula-box">
+          $$\mathrm{COP}_{\text{冷凍機,max}} = \frac{T_L}{T_H - T_L}, \qquad \mathrm{COP}_{\text{熱ポンプ,max}} = \frac{T_H}{T_H - T_L}$$
         </div>
       </div>
 
       <div class="theory-section">
-        <h3>2. 逆カルノーサイクルによる理論上限</h3>
-        <p>蒸発温度 $T_L$ [K] と凝縮温度 $T_H$ [K] の間で動作する理想冷凍機の成績係数（逆カルノーCOP）は、温度差（リフト）が小さいほど高くなります。</p>
+        <h3>3. 定常流れエネルギー方程式と 4 つの行程</h3>
+        <p>蒸気圧縮冷凍サイクルの各機器は定常流れ装置であり、運動・位置エネルギー変化を無視すると単位質量あたり $q - w = h_{\text{out}} - h_{\text{in}}$ が成り立ちます。</p>
         <div class="formula-box">
-          $$\mathrm{COP}_{\max} = \frac{T_L}{T_H - T_L}$$
+          $$w_{\text{in}} = h_2 - h_1 \;\text{(圧縮機: }q=0\text{)}, \qquad q_H = h_2 - h_3 \;\text{(凝縮器: }w=0\text{)}$$
+          $$h_3 = h_4 \;\text{(減圧機構: ジュール＝トムソン等エンタルピー膨張)}, \qquad q_L = h_1 - h_4 \;\text{(蒸発器: }w=0\text{)}$$
         </div>
+        <p>減圧機構（膨張弁）の過程 ③→④ は<strong>不可逆な断熱絞り膨張</strong>であるため、等エンタルピー（$h_3 = h_4$）で通過しつつ、不可逆性によりエントロピーは増大（$s_4 &gt; s_3$）します。</p>
       </div>
 
       <div class="theory-section">
-        <h3>3. 等エンタルピー膨張と過冷却効果</h3>
-        <p>減圧機構（膨張弁）では断熱かつ仕事を行わないため、絞り前後で比エンタルピーが保存されます（$h_3 = h_4$）。凝縮器出口で過冷却（$\Delta T_{\text{sc}}$）を大きくすると $h_4$ が左へ移動し、蒸発行程の冷却熱量 $h_1 - h_4$ が増大します。</p>
+        <h3>4. p-h 線図（モリエル線図）による成績係数</h3>
+        <p>p-h 線図では吸熱量 $q_L$・放熱量 $q_H$・圧縮仕事 $w_{\text{in}}$ がすべて水平線分の長さ（比エンタルピー差）として直読できます。凝縮器出口の過冷却度 $\Delta T_{\text{sc}}$ を大きくすると $h_4$ が左へ移り、冷却熱量 $q_L$ が増加します。</p>
+        <div class="formula-box">
+          $$\mathrm{COP}_R = \frac{q_L}{w_{\text{in}}} = \frac{h_1 - h_4}{h_2 - h_1}, \qquad Q_H = Q_L + W_{\text{in}}$$
+        </div>
       </div>
     </div>
   </div>
 
-  <script src="refrigerator.js?v=20261213v2"></script>
+  <script src="refrigerator.js?v=20261213v3"></script>
 </body>
 </html>
