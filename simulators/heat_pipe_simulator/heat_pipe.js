@@ -2,8 +2,8 @@
   'use strict';
 
   const pipe3dContainer = document.getElementById('pipe3dContainer');
-  const cfdProfileCanvas = document.getElementById('cfdProfileCanvas');
-  const pCtx = cfdProfileCanvas.getContext('2d');
+  const cfdProfileCanvas = document.getElementById('cfdProfileCanvas') || document.getElementById('pipeCanvas');
+  const pCtx = cfdProfileCanvas ? cfdProfileCanvas.getContext('2d') : null;
   const envCanvas = document.getElementById('envCanvas');
   const eCtx = envCanvas.getContext('2d');
 
