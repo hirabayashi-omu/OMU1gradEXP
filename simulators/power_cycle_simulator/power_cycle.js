@@ -1139,25 +1139,49 @@
                 [0, 9, 14, 18, 19]
             );
 
-            // 排熱回収の熱移動（4 の高温排ガスが 7 の過熱蒸気を作る関係）
+            // 熱の移動 Q₁ (燃焼入熱) → Q₂ (GT排熱をSTへ回収) → Q₃ (復水器放熱)
             ctx.save();
-            ctx.strokeStyle = '#3a833d';
-            ctx.lineWidth = 1.6;
+            const q1x = mapS((sB2 + sB3) * 0.5);
+            const q1y = mapY((mB.tCompOutC + state.gtTitC) * 0.5);
+            drawArrowHead(q1x, q1y - 28, q1x, q1y - 4, '#dc2626');
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(q1x, q1y - 28);
+            ctx.lineTo(q1x, q1y - 6);
+            ctx.stroke();
+
+            // Q2 排熱回収（4→1 の放熱が 6→7 へ）
+            ctx.strokeStyle = '#dc2626';
+            ctx.lineWidth = 1.8;
             ctx.setLineDash([4, 3]);
-            drawArrowHead(mapS(sB4 - 0.15), mapY(mB.tExhaustC), mapS(s3 + 0.15), mapY(state.stTempC), '#3a833d');
+            drawArrowHead(mapS(sB4 - 0.15), mapY(mB.tExhaustC), mapS(s3 + 0.15), mapY(state.stTempC), '#dc2626');
             ctx.beginPath();
             ctx.moveTo(mapS(sB4 - 0.15), mapY(mB.tExhaustC));
             ctx.lineTo(mapS(s3 + 0.15), mapY(state.stTempC));
             ctx.stroke();
             ctx.setLineDash([]);
+
+            // Q3 復水器放熱
+            const q3x = mapS((s1 + s4) * 0.5);
+            const q3y = mapY(tCond);
+            drawArrowHead(q3x, q3y + 2, q3x, q3y + 22, '#dc2626');
+            ctx.lineWidth = 2.4;
+            ctx.beginPath();
+            ctx.moveTo(q3x, q3y + 2);
+            ctx.lineTo(q3x, q3y + 20);
+            ctx.stroke();
+
             ctx.font = '700 10px "Noto Sans JP", sans-serif';
             ctx.fillStyle = '#c2410c';
             ctx.textAlign = 'center';
-            ctx.fillText('① ガスタービン (ブレイトン)', mapS((sB2 + sB3) * 0.5), mapY(state.gtTitC) - 8);
+            ctx.fillText('① ブレイトンサイクル', mapS((sB2 + sB3) * 0.5), mapY(state.gtTitC) - 32);
+            ctx.fillStyle = '#dc2626';
+            ctx.fillText('Q₁(入熱)', q1x + 26, q1y - 16);
+            ctx.fillText('Q₂(排熱回収)', mapS((s3 + sB4) * 0.5), mapY(state.stTempC) - 10);
+            ctx.fillText('Q₃(復水器放熱)', q3x + 42, q3y + 15);
             ctx.fillStyle = '#0369a1';
-            ctx.fillText('② 蒸気タービン (ランキン)', mapS((s1 + s3) * 0.5), mapY(tBoil) - 12);
-            ctx.fillStyle = '#3a833d';
-            ctx.fillText('排熱回収 (4→7)', mapS((s3 + sB4) * 0.5), mapY(state.stTempC) - 8);
+            ctx.fillText('② ランキンサイクル', mapS((s1 + s3) * 0.5), mapY(tBoil) - 12);
             ctx.restore();
         } else if (state.activeCycle === 'rankine') {
             drawLoop(
