@@ -141,44 +141,104 @@
       epsG[k] = Math.max(0.38, Math.min(1.0, epsG[k]));
     }
 
-    // 2. Davidson 二相流理論に基づく気相速度場 (乳化相は U_mf で流動化保持し、過剰ガス U0 - U_mf が局所気泡を形成して上昇)
+    // 2. 2D Darcy-Ergun 圧力ポアソン方程式 + Davidson 局所気泡モデル（プラグフロー/スラッギングを防止し、2次元的な流線と局所気泡を形成）
     const U0 = state.U0;
     const Umf = computeUmf(state.dp_mm * 1e-3, state.rhop);
     const uExcess = Math.max(0, U0 - Umf);
 
-    // 気泡の生成（底部多孔分散板の複数位置から独立に核生成）
+    // 気泡の生成（底部多孔分散板の複数ノズル位置から局所的に核生成；全幅を塞ぐスラッグ化を防止）
     if (uExcess > 0.02) {
-      const spawnRate = Math.min(10.0, 3.0 + uExcess * 4.5);
-      if (bubbles.length < 8 && Math.random() < spawnRate * dt) {
-        const rb = 0.014 + Math.min(0.020, uExcess * 0.015) * (0.75 + Math.random() * 0.5);
+      const spawnRate = Math.min(9.0, 2.8 + uExcess * 4.0);
+      if (bubbles.length < 6 && Math.random() < spawnRate * dt) {
+        const rb = 0.012 + Math.min(0.014, uExcess * 0.010) * (0.8 + Math.random() * 0.4);
+        // 既存気泡と横方向に重なりにくい位置を選ぶ
+        let bestX = rb * 1.5 + Math.random() * (W_BED - rb * 3.0);
+        for (let tryN = 0; tryN < 4; tryN++) {
+          const candX = rb * 1.5 + Math.random() * (W_BED - rb * 3.0);
+          let tooClose = false;
+          for (let b = 0; b < bubbles.length; b++) {
+            if (bubbles[b].y < 0.10 && Math.abs(bubbles[b].x - candX) < rb * 2.4) { tooClose = true; break; }
+          }
+          if (!tooClose) { bestX = candX; break; }
+        }
         bubbles.push({
-          x: rb * 1.4 + Math.random() * (W_BED - rb * 2.8),
-          y: rb * 0.85,
+          x: bestX,
+          y: rb * 0.9,
           r: rb,
-          vy: 0.71 * Math.sqrt(GRAV * (2 * rb)) * (0.85 + uExcess * 0.35)
+          vy: 0.71 * Math.sqrt(GRAV * (2 * rb)) * (0.9 + uExcess * 0.3)
         });
       }
     }
 
     // 気泡の上昇・成長・層表面での破裂
-    let bedTopY = 0.20;
+    let bedTopY = 0.22;
     for (let j = NY - 1; j >= 0; j--) {
       let rowSolid = 0;
       for (let i = 0; i < NX; i++) rowSolid += (1.0 - epsG[j * NX + i]);
-      if (rowSolid / NX > 0.15) { bedTopY = (j + 1) * DY; break; }
+      if (rowSolid / NX > 0.20) { bedTopY = (j + 1) * DY; break; }
     }
     for (let b = bubbles.length - 1; b >= 0; b--) {
       const bub = bubbles[b];
       bub.y += bub.vy * dt;
-      bub.r = Math.min(0.034, bub.r + uExcess * 0.005 * dt);
-      if (bub.y > bedTopY + bub.r * 0.4 || uExcess <= 0.01) {
+      bub.r = Math.min(0.026, bub.r + uExcess * 0.004 * dt);
+      if (bub.y > bedTopY || uExcess <= 0.01) {
         bubbles.splice(b, 1);
       }
     }
 
-    // 乳化相のベース上昇速度（Umf で流動化平衡させ、過剰ガスは気泡として上昇）
-    const uEmulsion = (U0 <= Umf) ? U0 : Umf;
+    // 2D 透水係数場 kPerm（空隙・気泡内は高透水性、濃厚乳化相は低透水性 → ガスが気泡へ集中し2D流線を描く）
+    for (let j = 0; j < NY; j++) {
+      const cy = (j + 0.5) * DY;
+      for (let i = 0; i < NX; i++) {
+        const cx = (i + 0.5) * DX;
+        const idx = j * NX + i;
+        const eg = epsG[idx];
+        let k = Math.pow(eg, 3) / Math.max(0.02, Math.pow(1.0 - eg, 2));
+        for (let b = 0; b < bubbles.length; b++) {
+          const bub = bubbles[b];
+          const d = Math.hypot(cx - bub.x, cy - bub.y);
+          if (d < bub.r * 1.4) {
+            k += 18.0 * Math.max(0, 1.0 - d / (bub.r * 1.4));
+          }
+        }
+        kPerm[idx] = Math.min(40.0, Math.max(0.08, k));
+      }
+    }
 
+    // 2D 圧力ポアソン方程式 ∇·(k ∇P) = 0 (Gauss-Seidel 12反復)
+    // 底部に離散ノズル流入＋上部大気圧 P=0 境界
+    for (let iter = 0; iter < 12; iter++) {
+      for (let j = 0; j < NY; j++) {
+        for (let i = 0; i < NX; i++) {
+          const idx = j * NX + i;
+          if (j === NY - 1) { pGas[idx] = 0; continue; }
+          const kC = kPerm[idx];
+          const kL = (i > 0) ? 0.5 * (kC + kPerm[idx - 1]) : 0;
+          const kR = (i < NX - 1) ? 0.5 * (kC + kPerm[idx + 1]) : 0;
+          const kD = (j > 0) ? 0.5 * (kC + kPerm[idx - NX]) : 0;
+          const kU = 0.5 * (kC + kPerm[idx + NX]);
+
+          const pL = (i > 0) ? pGas[idx - 1] : 0;
+          const pR = (i < NX - 1) ? pGas[idx + 1] : 0;
+          const pU = pGas[idx + NX];
+          let rhs = kL * pL + kR * pR + kU * pU;
+          let diag = kL + kR + kU;
+
+          if (j === 0) {
+            // 底部多孔分散板：ノズル位置ごとの不均一流入（プラグフロー防止）
+            const nozzleMod = 0.72 + 0.56 * Math.pow(Math.sin((i + 0.5) * Math.PI * 0.45 + state.time * 1.8), 2);
+            rhs += U0 * nozzleMod * DY;
+          } else {
+            rhs += kD * pGas[idx - NX];
+            diag += kD;
+          }
+          pGas[idx] = rhs / Math.max(1e-5, diag);
+        }
+      }
+    }
+
+    // 圧力勾配から 2D ガス速度場 (ugX, ugY) を算出（気泡への回り込み・収束・発散を表現）
+    const uEmulsion = (U0 <= Umf) ? U0 : (Umf * 0.98);
     for (let j = 0; j < NY; j++) {
       const cy = (j + 0.5) * DY;
       for (let i = 0; i < NX; i++) {
@@ -186,31 +246,35 @@
         const idx = j * NX + i;
         const eg = epsG[idx];
 
-        let vxCell = 0;
-        let vyCell = (eg >= 0.90) ? U0 : (uEmulsion / Math.max(0.40, eg));
+        const dPdx = (i > 0 && i < NX - 1) ? (pGas[idx + 1] - pGas[idx - 1]) / (2 * DX) :
+                     (i === 0 ? (pGas[idx + 1] - pGas[idx]) / DX : (pGas[idx] - pGas[idx - 1]) / DX);
+        const dPdy = (j > 0 && j < NY - 1) ? (pGas[idx + NX] - pGas[idx - NX]) / (2 * DY) :
+                     (j === 0 ? (pGas[idx + NX] - pGas[idx]) / DY : -pGas[idx] / DY);
 
-        // 気泡まわりのCFD表示用速度場（実粒子へのポテンシャル流・ウェイク力は stepPhysics 内でサブグリッド高精度適用）
+        let vxCell = -kPerm[idx] * dPdx * 0.85;
+        let vyCell = (eg >= 0.88) ? (U0 * 0.65) : Math.min(uEmulsion / Math.max(0.42, eg) * 1.05, Math.max(0.05, -kPerm[idx] * dPdy * 0.45 + uEmulsion / Math.max(0.42, eg) * 0.7));
+
         for (let b = 0; b < bubbles.length; b++) {
           const bub = bubbles[b];
           const dxB = cx - bub.x;
           const dyB = cy - bub.y;
           const dist = Math.hypot(dxB, dyB);
-          if (dist < bub.r * 2.2 && dist > 1e-5) {
-            const strength = Math.max(0, 1.0 - dist / (bub.r * 2.2));
+          if (dist < bub.r * 2.1 && dist > 1e-5) {
+            const strength = Math.max(0, 1.0 - dist / (bub.r * 2.1));
             if (dist < bub.r * 1.1) {
               vxCell += (dxB / dist) * bub.vy * 0.9 * strength;
-              vyCell += bub.vy * 0.8 * strength;
-            } else if (dyB < 0) {
-              vxCell -= (dxB / dist) * bub.vy * 0.4 * strength;
-              vyCell += bub.vy * 0.9 * strength;
+              vyCell += bub.vy * 0.85 * strength;
+            } else if (dyB < 0 && Math.abs(dxB) < bub.r * 0.9) {
+              vxCell -= (dxB / dist) * bub.vy * 0.5 * strength;
+              vyCell += bub.vy * 0.95 * strength;
             } else {
-              vyCell -= bub.vy * 0.35 * strength;
+              vyCell -= bub.vy * 0.45 * strength;
             }
           }
         }
 
         ugX[idx] = vxCell;
-        ugY[idx] = Math.max(0.02, vyCell);
+        ugY[idx] = vyCell;
       }
     }
 
@@ -232,8 +296,8 @@
   }
 
   // DEM-CFD 1ステップ積分（高解像度空間ハッシュ衝突 + Gidaspow流体抗力 + 熱・乾燥）
-  const HASH_NX = 48;
-  const HASH_NY = 96;
+  const HASH_NX = 60;
+  const HASH_NY = 120;
   const HASH_DX = W_BED / HASH_NX;
   const HASH_DY = H_BED / HASH_NY;
   const hashHeads = new Int32Array(HASH_NX * HASH_NY);
@@ -269,9 +333,9 @@
         const idx = cy * NX + cx;
         const eg = epsG[idx];
 
-        // 乳化相ベース流速（流動化時は Umf 相当で粒子群の自重を相殺し固着を防ぐ）
-        const baseUgY = (eg >= 0.88) ? (state.U0 * 0.85) : (((isFluidized ? Umf : state.U0) / Math.max(0.42, eg)) * 1.04);
-        let localUgX = 0;
+        // 乳化相ベース流速（0.98 * Umf に保ち、層全体の自重潰れもプラグ状持ち上がりも両方防ぐ）
+        const baseUgY = (eg >= 0.88) ? (state.U0 * 0.65) : (((isFluidized ? Umf * 0.98 : state.U0) / Math.max(0.42, eg)));
+        let localUgX = ugX[idx] * 0.45;
         let localUgY = baseUgY;
 
         // 粒子位置におけるサブグリッド気泡のポテンシャル流＋ウェイク混合＋側面下降流
@@ -351,8 +415,8 @@
         py[i] += vy[i] * subDt;
       }
 
-      // B. 剛体球DEM接触解決（位置ベースPBD射影 3反復＋低摩擦流動化インパルス）
-      for (let iter = 0; iter < 3; iter++) {
+      // B. 剛体球DEM接触解決（位置ベースPBD射影 6反復＋低摩擦流動化インパルス）
+      for (let iter = 0; iter < 6; iter++) {
         hashHeads.fill(-1);
         for (let i = 0; i < N; i++) {
           px[i] = Math.max(r, Math.min(W_BED - r, px[i]));
