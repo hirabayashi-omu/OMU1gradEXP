@@ -214,7 +214,20 @@
                 ctx.lineTo(cx + w / 2, cy - h * 0.52);
                 ctx.lineTo(cx + w / 2, cy + h * 0.52);
                 ctx.lineTo(cx - w / 2, cy + h * 0.32);
-            } else {
+            } else if (state.activeCycle === 'carnot') {
+            drawLoop(
+                carnotPts,
+                activeMeta.color,
+                true,
+                [
+                    [0, '1', -10, 12],
+                    [1, '2', -10, -6],
+                    [2, '3', 10, -6],
+                    [3, '4', 10, 12]
+                ],
+                [0, 1, 2, 3]
+            );
+        } else {
                 ctx.moveTo(cx - w / 2, cy - h * 0.52);
                 ctx.lineTo(cx + w / 2, cy - h * 0.32);
                 ctx.lineTo(cx + w / 2, cy + h * 0.32);
@@ -437,7 +450,20 @@
                     ctx.lineTo(cx + w / 2, cy - h * 0.50);
                     ctx.lineTo(cx + w / 2, cy + h * 0.50);
                     ctx.lineTo(cx - w / 2, cy + h * 0.30);
-                } else {
+                } else if (state.activeCycle === 'carnot') {
+            drawLoop(
+                carnotPts,
+                activeMeta.color,
+                true,
+                [
+                    [0, '1', -10, 12],
+                    [1, '2', -10, -6],
+                    [2, '3', 10, -6],
+                    [3, '4', 10, 12]
+                ],
+                [0, 1, 2, 3]
+            );
+        } else {
                     ctx.moveTo(cx - w / 2, cy - h * 0.50);
                     ctx.lineTo(cx + w / 2, cy - h * 0.30);
                     ctx.lineTo(cx + w / 2, cy + h * 0.30);
@@ -544,7 +570,20 @@
                 ctx.beginPath();
                 if (dir < 0) {
                     ctx.moveTo(px - 6, py); ctx.lineTo(px + 4, py - 5); ctx.lineTo(px + 4, py + 5);
-                } else {
+                } else if (state.activeCycle === 'carnot') {
+            drawLoop(
+                carnotPts,
+                activeMeta.color,
+                true,
+                [
+                    [0, '1', -10, 12],
+                    [1, '2', -10, -6],
+                    [2, '3', 10, -6],
+                    [3, '4', 10, 12]
+                ],
+                [0, 1, 2, 3]
+            );
+        } else {
                     ctx.moveTo(px + 6, py); ctx.lineTo(px - 4, py - 5); ctx.lineTo(px - 4, py + 5);
                 }
                 ctx.closePath();
@@ -576,6 +615,24 @@
             drawTag(388, 254, `GT ${m.wGT.toFixed(0)}MW`, '#ffedd5', '#ea580c', '#9a3412');
             drawTag(635, 304, `ST ${m.wST.toFixed(0)}MW`, '#fce7f3', '#db2777', '#9d174d');
             drawTag(325, 250, `排ガス ${Math.round(m.tExhaustC)}℃`, '#ffedd5', '#ea580c', '#9a3412');
+
+            // T-s線図と1対1対応する状態番号 (GT: 1〜4, ST: 5〜8)
+            const drawCCBadge = (bx, by, num, col) => {
+                ctx.save();
+                ctx.fillStyle = '#fff'; ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(bx, by, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = col; ctx.font = '700 10.5px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(num, bx, by + 3.5);
+                ctx.restore();
+            };
+            drawCCBadge(474, 118, '1', '#ea580c');
+            drawCCBadge(466, 131, '2', '#ea580c');
+            drawCCBadge(400, 131, '3', '#dc2626');
+            drawCCBadge(334, 187, '4', '#ea580c');
+            drawCCBadge(560, 268, '5', '#0284c7');
+            drawCCBadge(138, 256, '6', '#0284c7');
+            drawCCBadge(435, 86, '7', '#db2777');
+            drawCCBadge(635, 218, '8', '#0284c7');
         } else if (state.activeCycle === 'brayton') {
             // ─── ブレイトンサイクル (ガスタービン単体) ───
             const drawFlowArrow = (x1, y1, x2, y2, color) => {
@@ -810,6 +867,35 @@
             drawPipe([[512, 162], [512, 214], [324, 214], [324, 256]], '#f59e0b', 3, 1.0, '#fef08a');
             drawFlowArrow(324, 226, 324, 252, '#d97706');
             drawTag(275, 226, '抽気 m₁・m₂', '#fef3c7', '#d97706', '#92400e');
+
+            // T-s線図と1対1対応する状態番号 (1〜6)
+            const drawRRBadge = (bx, by, num, col) => {
+                ctx.save();
+                ctx.fillStyle = '#fff'; ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(bx, by, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = col; ctx.font = '700 10.5px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(num, bx, by + 3.5);
+                ctx.restore();
+            };
+            drawRRBadge(450, 276, '1', '#0284c7');
+            drawRRBadge(110, 260, '2', '#3f6212');
+            drawRRBadge(270, 42, '3', '#db2777');
+            drawRRBadge(302, 192, '4', '#d97706');
+            drawRRBadge(390, 68, '5', '#ea580c');
+            drawRRBadge(538, 196, '6', '#0284c7');
+        } else if (state.activeCycle === 'carnot') {
+            drawLoop(
+                carnotPts,
+                activeMeta.color,
+                true,
+                [
+                    [0, '1', -10, 12],
+                    [1, '2', -10, -6],
+                    [2, '3', 10, -6],
+                    [3, '4', 10, 12]
+                ],
+                [0, 1, 2, 3]
+            );
         } else {
             // ─── カルノーサイクル (理想機関) ───
             drawBox(160, 105, 140, 100, '高温熱源 T_H', `${state.gtTitC} ℃`, '#fee2e2', '#dc2626');
@@ -820,9 +906,23 @@
             drawPipe([[520, 155], [600, 155]], '#38bdf8', 5, 1.0, '#ffffff');
             drawPipe([[450, 205], [450, 275]], '#eab308', 6, 1.4, '#ffffff');
 
-            drawTag(340, 132, `Q_in ${state.qInMW}MW`, '#fee2e2', '#dc2626', '#991b1b');
-            drawTag(560, 132, `Q_out ${m.qOut.toFixed(0)}MW`, '#e0f2fe', '#0284c7', '#0369a1');
+            drawTag(340, 128, `Q_in ${state.qInMW}MW`, '#fee2e2', '#dc2626', '#991b1b');
+            drawTag(560, 128, `Q_out ${m.qOut.toFixed(0)}MW`, '#e0f2fe', '#0284c7', '#0369a1');
             drawTag(450, 294, `理論最大仕事 W_max = ${m.wNet.toFixed(1)} MW (η = ${(m.eta * 100).toFixed(1)}%)`, '#fef9c3', '#ca8a04', '#854d0e');
+
+            // T-s線図と対応するカルノーサイクル状態番号 (1〜4)
+            const drawCarnotBadge = (bx, by, num, col) => {
+                ctx.save();
+                ctx.fillStyle = '#fff'; ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(bx, by, 9.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = col; ctx.font = '700 10.5px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(num, bx, by + 3.5);
+                ctx.restore();
+            };
+            drawCarnotBadge(320, 155, '2', '#dc2626');
+            drawCarnotBadge(360, 155, '3', '#dc2626');
+            drawCarnotBadge(540, 155, '4', '#0284c7');
+            drawCarnotBadge(580, 155, '1', '#0284c7');
         }
     }
 
@@ -1130,7 +1230,20 @@
                     if (c.id === 'combined') {
                         drawLoop(braytonPts, '#ea580c', false);
                         drawLoop(rankinePts, '#0284c7', false);
-                    } else {
+                    } else if (state.activeCycle === 'carnot') {
+            drawLoop(
+                carnotPts,
+                activeMeta.color,
+                true,
+                [
+                    [0, '1', -10, 12],
+                    [1, '2', -10, -6],
+                    [2, '3', 10, -6],
+                    [3, '4', 10, 12]
+                ],
+                [0, 1, 2, 3]
+            );
+        } else {
                         drawLoop(singleLoops[c.id], c.color, false);
                     }
                 }
@@ -1255,6 +1368,19 @@
                     [14, '4', 11, 14]
                 ],
                 [0, 6, 13, 20]
+            );
+        } else if (state.activeCycle === 'carnot') {
+            drawLoop(
+                carnotPts,
+                activeMeta.color,
+                true,
+                [
+                    [0, '1', -10, 12],
+                    [1, '2', -10, -6],
+                    [2, '3', 10, -6],
+                    [3, '4', 10, 12]
+                ],
+                [0, 1, 2, 3]
             );
         } else {
             drawLoop(singleLoops[state.activeCycle], activeMeta.color, true, null, [0, Math.floor(singleLoops[state.activeCycle].length / 2)]);
