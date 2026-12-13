@@ -465,6 +465,9 @@
 
     if (goal === 'max_q') {
       return { fit: r.Q_total - r.dP * 0.05 - r.C_D * 0.4 - blockPenalty, r };
+    } else if (goal === 'space_saving') {
+      // 省スペース優先：占有高さ・包絡体積を抑えつつ単位体積あたりの放熱量を最大化
+      return { fit: r.Q_total / Math.pow(Math.max(10, gene.height + 4), 0.48) - r.dP * 0.14 - r.C_D * 0.6 - blockPenalty, r };
     } else if (goal === 'lightweight') {
       return { fit: r.Q_total / Math.pow(Math.max(20, r.totalMass), 0.38) - r.dP * 0.12 - r.C_D * 0.8 - blockPenalty, r };
     } else if (goal === 'low_drag') {
@@ -536,7 +539,8 @@
         const fracNote = (best.gene.layout === 'tree_plate' || best.gene.layout === 'tree_wire')
           ? `, フラクタル(太さ比β=${best.gene.branchRatio.toFixed(2)}, テーパーγ=${best.gene.branchTipTaper.toFixed(2)}, α=${best.gene.branchSpread.toFixed(2)}, 確率=${Math.round(best.gene.branchProb * 100)}%, ${best.gene.branchWays}分岐×${best.gene.fractalDepth}段)`
           : '';
-        gaResultNote.innerHTML = `<strong>🏆 GA最適解：</strong>配置=<strong>${lName}</strong>, 厚さ/径=<strong>${best.gene.thick.toFixed(1)}mm</strong>, 長さ=<strong>${Math.round(best.gene.height)}mm</strong>, 密度=<strong>${Math.round(best.gene.density)}列</strong>${fracNote}（放熱量 <strong>${best.res.Q_total.toFixed(1)}W</strong>, 熱抵抗 <strong>${best.res.R_th.toFixed(2)}K/W</strong>, 圧損 <strong>${best.res.dP.toFixed(1)}Pa</strong>, 抗力係数 <strong>C_D=${best.res.C_D.toFixed(2)}</strong>）`;
+        const volCm3 = (6.0 * 6.0 * (0.4 + best.gene.height * 0.1)).toFixed(1);
+        gaResultNote.innerHTML = `<strong>🏆 GA最適解：</strong>配置=<strong>${lName}</strong>, 厚さ/径=<strong>${best.gene.thick.toFixed(1)}mm</strong>, 長さ=<strong>${Math.round(best.gene.height)}mm</strong>, 密度=<strong>${Math.round(best.gene.density)}列</strong>${fracNote}（放熱量 <strong>${best.res.Q_total.toFixed(1)}W</strong>, 熱抵抗 <strong>${best.res.R_th.toFixed(2)}K/W</strong>, 圧損 <strong>${best.res.dP.toFixed(1)}Pa</strong>, 抗力係数 <strong>C_D=${best.res.C_D.toFixed(2)}</strong>, 占有体積 <strong>${volCm3}cm³</strong>）`;
         return;
       }
 
