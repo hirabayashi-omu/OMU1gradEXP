@@ -68,6 +68,7 @@
   let ugY = new Float32Array(NX * NY);
   let tGas = new Float32Array(NY);
   let bubbles = []; // 独立上昇気泡（Davidson二相流理論：過剰ガス U0 - U_mf が気泡を形成）
+  let colTopSmooth = new Float32Array(NX);
 
   function getVisRadius() {
     return 0.0014 * Math.pow(state.dp_mm / 1.4, 0.35);
@@ -272,8 +273,9 @@
     const uRatio = isFluidized ? Math.min(1.0, (state.U0 - Umf) / Math.max(0.1, Umf)) : 0;
     const fricCoeff = isFluidized ? 0.04 : 0.25; // 流動化時は固体摩擦が低下し液体のように流動
 
-    // 連続層の最上面（全体 bedTopY と各列 colTopY[i] を下から上へ走査し、局所的な空気だまりの上の保持を防ぐ）
+    // 連続層の最上面（全体 bedTopY と各列 colTopY[i] を下から上へ走査し、空間・時間平滑化して横振動を防ぐ）
     let bedTopY = 0.08;
+    const colTopRaw = new Float32Array(NX);
     const colTopY = new Float32Array(NX);
     for (let i = 0; i < NX; i++) {
       let top = 0.04;
@@ -282,13 +284,20 @@
         if (solid >= 0.22) {
           top = (j + 1) * DY;
         } else {
-          // 1セル分の小気泡は許容し、2セル連続の空隙があればそこで連続層終了とみなす
           const nextSolid = (j + 1 < NY) ? (1.0 - epsG[(j + 1) * NX + i]) : 0;
           if (nextSolid < 0.22 && j >= 2) break;
         }
       }
-      colTopY[i] = top;
+      colTopRaw[i] = top;
       if (top > bedTopY) bedTopY = top;
+    }
+    for (let i = 0; i < NX; i++) {
+      const hL = colTopRaw[Math.max(0, i - 1)];
+      const hC = colTopRaw[i];
+      const hR = colTopRaw[Math.min(NX - 1, i + 1)];
+      const filtered = 0.25 * hL + 0.50 * hC + 0.25 * hR;
+      colTopSmooth[i] = (colTopSmooth[i] > 0) ? (0.85 * colTopSmooth[i] + 0.15 * filtered) : filtered;
+      colTopY[i] = colTopSmooth[i];
     }
 
     for (let step = 0; step < subSteps; step++) {
@@ -370,19 +379,17 @@
           }
         }
 
-        // 濃厚乳化相内のみ微細な顆粒温度ゆらぎ＋静水圧勾配による水平レベリング（崖やオーバーハングを即座に崩す）
+        // 濃厚乳化相内の静水圧勾配による滑らかな水平レベリング（ランダム振動なし）
         const inDense = !inFreeboard;
         let axHydro = 0;
         if (isFluidized && inDense) {
           const hL = (cx > 0) ? colTopY[cx - 1] : colTopY[cx];
           const hR = (cx < NX - 1) ? colTopY[cx + 1] : colTopY[cx];
           const slope = (hR - hL) / ((cx > 0 && cx < NX - 1) ? (2 * DX) : DX);
-          axHydro = Math.max(-4.5, Math.min(4.5, -GRAV * 0.45 * slope));
+          axHydro = Math.max(-1.8, Math.min(1.8, -GRAV * 0.22 * slope));
         }
-        const jitterX = (isFluidized && inDense) ? (Math.random() - 0.5) * 0.07 * uRatio : 0;
-        const jitterY = (isFluidized && inDense) ? (Math.random() - 0.5) * 0.04 * uRatio : 0;
-        vx[i] = (vx[i] + da * localUgX) / (1.0 + da) + (axHydro + bubPushX * 3.5) * subDt + jitterX;
-        vy[i] = (vy[i] + da * localUgY - gravEff * subDt) / (1.0 + da) + bubPushY * subDt * 3.5 + jitterY;
+        vx[i] = (vx[i] + da * localUgX) / (1.0 + da) + (axHydro + bubPushX * 3.5) * subDt;
+        vy[i] = (vy[i] + da * localUgY - gravEff * subDt) / (1.0 + da) + bubPushY * subDt * 3.5;
         if (!Number.isFinite(vx[i]) || !Number.isFinite(vy[i])) { vx[i] = 0; vy[i] = 0; }
         const spd = Math.hypot(vx[i], vy[i]);
         if (spd > 2.0) { vx[i] *= 2.0 / spd; vy[i] *= 2.0 / spd; }
