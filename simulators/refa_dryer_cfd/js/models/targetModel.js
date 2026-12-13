@@ -310,40 +310,46 @@ class TargetModel {
 
   // 毛髪ストランド（リボンメッシュ＋Verlet物理ノード）の構築
   _buildHairStrands() {
-    const N_NODES = 10;
+    const N_NODES = 12;
     const strands = [];
 
-    // 頭皮上に自然な毛束を高密度に配置（頭頂・側頭部・後頭部・前髪）
-    const numRows = 16;
+    // 頭皮上に自然な毛束を高密度・多層に配置（頭頂・側頭部・後頭部・顔周り）
+    const numRows = 24;
     for (let r = 0; r < numRows; r++) {
-      const phiFrac = (r + 0.35) / numRows; // 0.02..0.96
-      const phi = 0.06 + phiFrac * (Math.PI * 0.52);
-      const ringCount = Math.max(10, Math.round(Math.sin(phi) * 42));
+      const phiFrac = (r + 0.3) / numRows; // 0.01..0.97
+      const phi = 0.05 + phiFrac * (Math.PI * 0.54);
+      const ringCount = Math.max(14, Math.round(Math.sin(phi) * 68));
 
       for (let c = 0; c < ringCount; c++) {
-        const theta = (c / ringCount) * Math.PI * 2 + (r % 2) * (Math.PI / ringCount);
+        const hash1 = Math.sin(r * 12.9898 + c * 78.233) * 43758.5453;
+        const rand1 = hash1 - Math.floor(hash1);
+        const hash2 = Math.sin(r * 39.346 + c * 11.135) * 24634.6345;
+        const rand2 = hash2 - Math.floor(hash2);
+
+        const thetaJitter = (rand1 - 0.5) * (Math.PI * 1.4 / ringCount);
+        const theta = (c / ringCount) * Math.PI * 2 + (r % 2) * (Math.PI / ringCount) + thetaJitter;
         const dirX = Math.sin(phi) * Math.cos(theta);
         const dirY = Math.cos(phi);
         const dirZ = Math.sin(phi) * Math.sin(theta);
 
         // 顔正面（-X側かつ額より下）は毛を生やさず、おでこ・目・鼻・口を露出
         const isFront = dirX < -0.18;
-        if (isFront && dirY < 0.52) continue;
+        if (isFront && dirY < 0.50) continue;
 
         const rootRaw = new THREE.Vector3(dirX * 0.87, dirY * 0.87, dirZ * 0.87);
         const rootPos = this._sculptHeadPoint(rootRaw.x, rootRaw.y, rootRaw.z);
-        rootPos.multiplyScalar(1.015);
+        // 多層ボリューム感のためのわずかな厚みレイヤー
+        rootPos.multiplyScalar(1.010 + rand2 * 0.025);
 
-        // 部位に応じた毛の長さ（前髪はサイドに流す、サイド・バックは肩にかかるミディアム）
-        const isBangs = isFront && dirY >= 0.52;
-        const jitter = ((r * 37 + c * 13) % 11) / 11;
+        // 部位に応じた毛の長さ（サロンマネキン風のロング〜セミロング）
+        const isBangs = isFront && dirY >= 0.50;
         const totalLen = isBangs
-          ? 0.40 + jitter * 0.12
-          : 0.86 + (1 - phiFrac * 0.42) * 0.44 + jitter * 0.16;
+          ? 0.55 + rand1 * 0.22
+          : 1.42 + (1 - phiFrac * 0.35) * 0.42 + rand1 * 0.24;
         const segLen = totalLen / (N_NODES - 1);
 
         // 外向き法線・自然な垂れ下がり（レストポーズ）
-        const outDir = new THREE.Vector3(dirX, Math.max(0.06, dirY * 0.65), dirZ).normalize();
+        const outDir = new THREE.Vector3(dirX, Math.max(0.08, dirY * 0.72), dirZ).normalize();
         const nodes = [];
         const prevNodes = [];
         const restNodes = [];
@@ -358,17 +364,17 @@ class TargetModel {
             restNodes.push(cur.clone());
           } else {
             const t = k / (N_NODES - 1);
-            const outwardWeight = isBangs ? 0.36 * (1 - t) : 0.46 * Math.pow(1 - t, 1.25);
-            const downWeight = isBangs ? 0.65 + t * 0.35 : 0.62 + t * 0.72;
-            const sideFlow = isBangs ? Math.sign(dirZ || 1) * 0.45 : 0;
+            const outwardWeight = isBangs ? 0.38 * (1 - t) : 0.48 * Math.pow(1 - t, 1.2);
+            const downWeight = isBangs ? 0.62 + t * 0.38 : 0.58 + t * 0.78;
+            const sideFlow = isBangs ? Math.sign(dirZ || 1) * 0.48 : (rand2 - 0.5) * 0.08;
             const stepDir = new THREE.Vector3(
-              outDir.x * outwardWeight + (isFront ? -0.06 : 0.10 * t),
+              outDir.x * outwardWeight + (isFront ? -0.05 : 0.12 * t),
               outDir.y * outwardWeight - downWeight,
               outDir.z * outwardWeight + sideFlow
             ).normalize();
             cur = cur.clone().addScaledVector(stepDir, segLen);
 
-            this._constrainToHeadSurface(cur, 0.022);
+            this._constrainToHeadSurface(cur, 0.022 + rand2 * 0.02);
 
             nodes.push(cur.clone());
             prevNodes.push(cur.clone());
@@ -376,15 +382,15 @@ class TargetModel {
           }
         }
 
-        const shade = 0.86 + jitter * 0.30;
+        const shade = 0.84 + rand1 * 0.34;
         strands.push({
           nodes,
           prevNodes,
           restNodes,
           nodeTemps,
           segLen,
-          phase: (r * 1.7 + c * 2.3) % (Math.PI * 2),
-          baseWidth: isBangs ? 0.018 : 0.023,
+          phase: (r * 1.7 + c * 2.3 + rand1 * 3.1) % (Math.PI * 2),
+          baseWidth: isBangs ? 0.026 : 0.036,
           baseR: Math.min(1, 0.24 * shade),
           baseG: Math.min(1, 0.14 * shade),
           baseB: Math.min(1, 0.095 * shade)
