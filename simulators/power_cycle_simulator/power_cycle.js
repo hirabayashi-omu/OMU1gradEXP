@@ -815,7 +815,7 @@
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, W, H);
 
-        const padL = 48, padR = 16, padT = 18, padB = 32;
+        const padL = 48, padR = 16, padT = 26, padB = 34;
         const pw = W - padL - padR;
         const ph = H - padT - padB;
 
@@ -1067,11 +1067,12 @@
             [sReheatEnd / sMaxAxis, tCond]
         ];
 
-        // 3) ブレイトンサイクル（理想気体の実物理エントロピー変化 Δs = cp*ln(T2/T1) - R*ln(rp)）
-        const sB1 = 8.45;
-        const sB2 = sB1 + Math.max(0.02, 1.005 * Math.log((mB.tCompOutC + 273.15) / (T0 + 273.15)) - 0.287 * Math.log(rp));
-        const sB3 = sB2 + 1.15 * Math.log((state.gtTitC + 273.15) / (mB.tCompOutC + 273.15));
-        const sB4 = sB3 + Math.max(0.02, 1.15 * Math.log((mB.tExhaustC + 273.15) / (state.gtTitC + 273.15)) + 0.287 * Math.log(rp));
+        // 3) ブレイトンサイクル（空気/蒸気質量流量比を反映し、実植物プラントのS=m*s幅で描画）
+        const sScaleGT = 3.2; // CCGTでは空気質量流量が蒸気流量の約6〜7倍のため、S幅がランキンと同等スケールになる
+        const sB1 = 6.95;
+        const sB2 = sB1 + sScaleGT * Math.max(0.02, 1.005 * Math.log((mB.tCompOutC + 273.15) / (T0 + 273.15)) - 0.287 * Math.log(rp));
+        const sB3 = sB2 + sScaleGT * 1.15 * Math.log((state.gtTitC + 273.15) / (mB.tCompOutC + 273.15));
+        const sB4 = sB3 + sScaleGT * Math.max(0.02, 1.15 * Math.log((mB.tExhaustC + 273.15) / (state.gtTitC + 273.15)) + 0.287 * Math.log(rp));
         const brayton23 = sampleIsobar(sB2, mB.tCompOutC, sB3, state.gtTitC, 12).slice(1);
         const brayton41 = sampleIsobar(sB4, mB.tExhaustC, sB1, T0, 12).slice(1);
         const braytonPts = [
@@ -1175,11 +1176,11 @@
             ctx.font = '700 10px "Noto Sans JP", sans-serif';
             ctx.fillStyle = '#c2410c';
             ctx.textAlign = 'center';
-            ctx.fillText('① ブレイトンサイクル', mapS((sB2 + sB3) * 0.5), mapY(state.gtTitC) - 32);
+            ctx.fillText('① ブレイトンサイクル', mapS((sB2 + sB3) * 0.5), mapY(state.gtTitC) - 10);
             ctx.fillStyle = '#dc2626';
-            ctx.fillText('Q₁(入熱)', q1x + 26, q1y - 16);
-            ctx.fillText('Q₂(排熱回収)', mapS((s3 + sB4) * 0.5), mapY(state.stTempC) - 10);
-            ctx.fillText('Q₃(復水器放熱)', q3x + 42, q3y + 15);
+            ctx.fillText('Q₁(入熱)', q1x - 28, q1y - 16);
+            ctx.fillText('Q₂(排熱回収)', mapS((s3 + sB4) * 0.5) - 24, mapY(state.stTempC) - 10);
+            ctx.fillText('Q₃(復水器放熱)', q3x + 44, q3y + 15);
             ctx.fillStyle = '#0369a1';
             ctx.fillText('② ランキンサイクル', mapS((s1 + s3) * 0.5), mapY(tBoil) - 12);
             ctx.restore();
