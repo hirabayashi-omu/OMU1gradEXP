@@ -172,6 +172,7 @@
     const gr = state.G / state.R;
     const coolRate = state.G * state.R; // ℃/min
     const lambda1 = Math.round(180 * Math.pow(state.G, -0.5) * Math.pow(state.R / 3.0, -0.25));
+    const sizeScale = Math.max(0.5, Math.min(2.1, lambda1 / 90));
     const stray = getStrayRisk();
 
     grRatioBadge.textContent = `G/R = ${gr.toFixed(2)} ℃·min/mm²`;
@@ -179,11 +180,13 @@
     kpiSpacing.textContent = `デンドライト間隔 λ₁：約 ${lambda1} μm`;
 
     if (state.mode === 'equiaxed') {
-      statusBadge.textContent = '等軸多結晶（従来鋳造）';
+      const approxN = Math.max(8, Math.round(36 / (sizeScale * sizeScale)));
+      const sizeLabel = sizeScale < 0.78 ? '微細晶' : (sizeScale > 1.35 ? '粗大晶' : '標準粒径');
+      statusBadge.textContent = `等軸多結晶（${sizeLabel}）`;
       statusBadge.className = 'badge-pill warn';
-      kpiGrains.textContent = '多数（30個以上）';
+      kpiGrains.textContent = `約 ${approxN} 個（${sizeLabel}）`;
       kpiBoundary.textContent = '結晶粒界：全方向に多数存在';
-      kpiCreep.textContent = '1.0×（基準）';
+      kpiCreep.textContent = sizeScale < 0.78 ? '0.85×（微細粒で粒界多）' : '1.0×（基準）';
       kpiTit.textContent = '~1150 ℃';
     } else if (state.mode === 'ds') {
       if (stray === 'high') {
@@ -254,6 +257,8 @@
 
     const p = state.progress / 100; // 0..1
     const stray = getStrayRisk();
+    const lambda1 = Math.round(180 * Math.pow(state.G, -0.5) * Math.pow(state.R / 3.0, -0.25));
+    const sizeScale = Math.max(0.5, Math.min(2.1, lambda1 / 90));
 
     // 炉の固定座標
     const furnaceX = 195;
@@ -507,14 +512,15 @@
       : ySolidus;
 
     if (state.mode === 'equiaxed') {
-      // 従来鋳造：温度低下とともにランダム等軸晶が核生成・成長
-      const grainRadius = Math.max(0, (p - 0.12) / 0.88) * 18;
+      // 従来鋳造：冷却速度 G*R に応じて粒径が変化（急冷→微細多結晶、徐冷→粗大結晶）
+      const gStep = Math.max(10, Math.round(18 * sizeScale));
+      const grainRadius = Math.max(0, (p - 0.12) / 0.88) * gStep * 0.96;
       if (grainRadius > 0.5) {
         let idx = 0;
-        for (let gy = yBladeTop + 8; gy <= yBladeBot - 8; gy += 19) {
-          for (let gx = cx - 36; gx <= cx + 36; gx += 19) {
-            const jx = gx + Math.sin(idx * 12.7) * 5;
-            const jy = gy + Math.cos(idx * 7.3) * 5;
+        for (let gy = yBladeTop + 6; gy <= yBladeBot - 4; gy += gStep) {
+          for (let gx = cx - 40; gx <= cx + 40; gx += gStep) {
+            const jx = gx + Math.sin(idx * 12.7) * (gStep * 0.24);
+            const jy = gy + Math.cos(idx * 7.3) * (gStep * 0.24);
             fCtx.fillStyle = GRAIN_COLORS[idx % GRAIN_COLORS.length];
             fCtx.beginPath();
             for (let a = 0; a < 6; a++) {
@@ -537,8 +543,8 @@
     } else {
       // DS / SX：方向性凝固（y >= solidTopY が凝固済み）
       if (solidTopY < yChillTop) {
-        // 1. スターターブロック部の多結晶競合成長
-        const numStarterGrains = 11;
+        // 1. スターターブロック部の多結晶競合成長（冷却速度により初期結晶粒数が変化）
+        const numStarterGrains = Math.max(5, Math.min(20, Math.round(11 / sizeScale)));
         const starterW = (state.mode === 'sx') ? 46 : 64;
         const grainW = starterW / numStarterGrains;
         const startLeft = cx - starterW / 2;
@@ -587,28 +593,30 @@
             fCtx.fillStyle = WINNER_COLOR;
             fCtx.fillRect(cx - 60, bTop, 120, yBladeBot - bTop);
 
-            // <001> 格子配向ライン（粒界なし）
+            // <001> 格子配向ライン（冷却速度 G*R に応じたデンドライト一次アーム間隔）
+            const latStep = Math.max(5, Math.round(10 * sizeScale));
             fCtx.strokeStyle = 'rgba(255,255,255,0.22)';
             fCtx.lineWidth = 1;
-            for (let lx = cx - 42; lx <= cx + 42; lx += 10) {
+            for (let lx = cx - 42; lx <= cx + 42; lx += latStep) {
               fCtx.beginPath();
               fCtx.moveTo(lx, yBladeBot);
               fCtx.lineTo(lx, bTop);
               fCtx.stroke();
             }
 
-            // G/R 不足時の異結晶 (Stray Grain) 発生
+            // G/R 不足時の異結晶 (Stray Grain) 発生（冷却速度に応じて異結晶サイズ変化）
             if (stray !== 'none') {
               const strayStart = (stray === 'high') ? yBladeBot - 40 : yBladeTop + 34;
               if (bTop < strayStart) {
                 let sIdx = 0;
-                const step = (stray === 'high') ? 16 : 20;
+                const step = Math.max(10, Math.round(((stray === 'high') ? 16 : 20) * sizeScale));
+                const sRad = Math.max(4.5, step * 0.52);
                 for (let sy = bTop + 6; sy < strayStart; sy += step) {
-                  for (let sx = cx - 30; sx <= cx + 30; sx += step) {
+                  for (let sx = cx - 32; sx <= cx + 32; sx += step) {
                     if (stray === 'mixed' && sIdx % 2 === 0) { sIdx++; continue; }
                     fCtx.fillStyle = GRAIN_COLORS[(sIdx * 3 + 2) % GRAIN_COLORS.length];
                     fCtx.beginPath();
-                    fCtx.arc(sx + (sIdx % 3) * 3, sy, 8.5, 0, Math.PI * 2);
+                    fCtx.arc(sx + (sIdx % 3) * 2.5, sy, sRad, 0, Math.PI * 2);
                     fCtx.fill();
                     fCtx.strokeStyle = '#1e293b';
                     fCtx.lineWidth = 1;
@@ -619,8 +627,8 @@
               }
             }
           } else {
-            // DS: 柱状晶（複数色が縦に並行成長）
-            const numCols = 9;
+            // DS: 柱状晶（冷却速度により柱状晶の幅が変化）
+            const numCols = Math.max(4, Math.min(18, Math.round(9 / sizeScale)));
             const colW = 88 / numCols;
             for (let c = 0; c < numCols; c++) {
               fCtx.fillStyle = GRAIN_COLORS[c % GRAIN_COLORS.length];
@@ -701,59 +709,64 @@
     if (state.mode === 'sx' && stray === 'none') {
       fCtx.fillStyle = '#dbeafe';
       fCtx.fillRect(lx - lr, ly - lr, lr * 2, lr * 2);
-      // 均一な単結晶デンドライト格子
+      // 冷却速度 G*R に応じたデンドライト一次・二次アーム間隔
+      const dStep = Math.max(8, Math.round(18 * sizeScale));
       fCtx.strokeStyle = '#2563eb';
-      fCtx.lineWidth = 2;
-      for (let gx = lx - lr; gx <= lx + lr; gx += 18) {
+      fCtx.lineWidth = Math.max(1.2, 2.0 * Math.sqrt(sizeScale));
+      for (let gx = lx - lr; gx <= lx + lr; gx += dStep) {
         fCtx.beginPath();
         fCtx.moveTo(gx, ly - lr);
         fCtx.lineTo(gx, ly + lr);
         fCtx.stroke();
       }
-      fCtx.strokeStyle = 'rgba(37, 99, 235, 0.32)';
-      fCtx.lineWidth = 1.2;
-      for (let gy = ly - lr; gy <= ly + lr; gy += 18) {
+      fCtx.strokeStyle = 'rgba(37, 99, 235, 0.35)';
+      fCtx.lineWidth = Math.max(0.8, 1.2 * Math.sqrt(sizeScale));
+      for (let gy = ly - lr; gy <= ly + lr; gy += dStep) {
         fCtx.beginPath();
         fCtx.moveTo(lx - lr, gy);
         fCtx.lineTo(lx + lr, gy);
         fCtx.stroke();
       }
     } else if (state.mode === 'ds' && stray !== 'high') {
-      const cols = ['#93c5fd', '#6ee7b7', '#fcd34d', '#fca5a5', '#c4b5fd'];
-      const cw = (lr * 2) / 5;
-      for (let i = 0; i < 5; i++) {
-        fCtx.fillStyle = cols[i];
+      const cols = ['#93c5fd', '#6ee7b7', '#fcd34d', '#fca5a5', '#c4b5fd', '#a5b4fc', '#fdba74', '#5eead4'];
+      const nCols = Math.max(3, Math.min(11, Math.round(5 / sizeScale)));
+      const cw = (lr * 2) / nCols;
+      for (let i = 0; i < nCols; i++) {
+        fCtx.fillStyle = cols[i % cols.length];
         fCtx.fillRect(lx - lr + i * cw, ly - lr, cw, lr * 2);
         fCtx.strokeStyle = '#1e293b';
-        fCtx.lineWidth = 2;
+        fCtx.lineWidth = 1.8;
         fCtx.beginPath();
         fCtx.moveTo(lx - lr + i * cw, ly - lr);
         fCtx.lineTo(lx - lr + i * cw, ly + lr);
         fCtx.stroke();
       }
     } else {
-      // 等軸晶・異結晶あり
-      const polyCenters = [
-        [-45, -45, '#fca5a5'], [15, -55, '#fcd34d'], [60, -25, '#93c5fd'],
-        [-60, 15, '#6ee7b7'], [-5, -5, '#fdba74'], [45, 30, '#c4b5fd'],
-        [-35, 58, '#a5b4fc'], [20, 65, '#f9a8d4']
-      ];
-      polyCenters.forEach(([ox, oy, col], idx) => {
-        fCtx.fillStyle = col;
-        fCtx.beginPath();
-        for (let a = 0; a < 6; a++) {
-          const ang = (a / 6) * Math.PI * 2 + idx * 0.4;
-          const px = lx + ox + Math.cos(ang) * 44;
-          const py = ly + oy + Math.sin(ang) * 44;
-          if (a === 0) fCtx.moveTo(px, py);
-          else fCtx.lineTo(px, py);
+      // 等軸晶・異結晶あり（冷却速度に応じた粒径変化）
+      const mStep = Math.max(24, Math.round(54 * sizeScale));
+      const mRad = mStep * 0.72;
+      let mIdx = 0;
+      for (let oy = -lr; oy <= lr + mStep * 0.5; oy += mStep) {
+        for (let ox = -lr; ox <= lr + mStep * 0.5; ox += mStep) {
+          const jx = lx + ox + Math.sin(mIdx * 5.3) * (mStep * 0.22);
+          const jy = ly + oy + Math.cos(mIdx * 8.1) * (mStep * 0.22);
+          fCtx.fillStyle = GRAIN_COLORS[mIdx % GRAIN_COLORS.length];
+          fCtx.beginPath();
+          for (let a = 0; a < 6; a++) {
+            const ang = (a / 6) * Math.PI * 2 + (mIdx % 4) * 0.35;
+            const px = jx + Math.cos(ang) * mRad;
+            const py = jy + Math.sin(ang) * mRad;
+            if (a === 0) fCtx.moveTo(px, py);
+            else fCtx.lineTo(px, py);
+          }
+          fCtx.closePath();
+          fCtx.fill();
+          fCtx.strokeStyle = '#1e293b';
+          fCtx.lineWidth = 1.8;
+          fCtx.stroke();
+          mIdx++;
         }
-        fCtx.closePath();
-        fCtx.fill();
-        fCtx.strokeStyle = '#1e293b';
-        fCtx.lineWidth = 2.2;
-        fCtx.stroke();
-      });
+      }
     }
     fCtx.restore();
 
