@@ -658,7 +658,7 @@
     const sliceGeo = new THREE.PlaneGeometry(3.4, 3.4, 20, 20);
     sliceGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(sliceGeo.attributes.position.count * 3), 3));
     const sliceMat = new THREE.MeshBasicMaterial({
-      vertexColors: true, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false
+      vertexColors: true, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false
     });
     const cutSliceMesh = new THREE.Mesh(sliceGeo, sliceMat);
     cutSliceMesh.visible = false;
@@ -808,19 +808,43 @@
       const spreadFrac = state.branchSpread;
       const maxDepth = state.fractalDepth;
 
-      function addCurvedBranch(pStart, pCtrl, pEnd, rad, xNorm, zNorm) {
-        const curve = new THREE.QuadraticBezierCurve3(pStart, pCtrl, pEnd);
-        const bGeo = new THREE.TubeGeometry(curve, 8, rad, 7, false);
+      function addSolidBranchSegment(pStart, pEnd, radBase, radTip, xNorm, zNorm) {
+        const dir = new THREE.Vector3().subVectors(pEnd, pStart);
+        const len = dir.length();
+        if (len < 1e-4) return;
+        // 中空Tubeではなく、両端の閉じた中実テーパー円柱（緻密体）で構築
+        const bGeo = new THREE.CylinderGeometry(Math.max(0.006, radTip), Math.max(0.008, radBase), len, 10, 4, false);
         bGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(bGeo.attributes.position.count * 3), 3));
         const mesh = new THREE.Mesh(bGeo, finMat);
+        mesh.position.copy(pStart).addScaledVector(dir, 0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
         grp.add(mesh);
-        threeState.finMeshes.push({ mesh, xNorm, zNorm, isPlate: false, H3 });
+        threeState.finMeshes.push({
+          mesh, xNorm, zNorm, isPlate: false, H3,
+          yMin: Math.min(pStart.y, pEnd.y), yMax: Math.max(pStart.y, pEnd.y)
+        });
+      }
+
+      function addCurvedSolidBranch(pStart, pCtrl, pEnd, radBase, radTip, xNorm, zNorm) {
+        // 2次ベジェ曲線に沿って2区間の緻密体テーパー円柱＋節点球を接続
+        const curve = new THREE.QuadraticBezierCurve3(pStart, pCtrl, pEnd);
+        const pMid = curve.getPoint(0.5);
+        const radMid = 0.5 * (radBase + radTip);
+        addSolidBranchSegment(pStart, pMid, radBase, radMid, xNorm, zNorm);
+        addSolidBranchSegment(pMid, pEnd, radMid, radTip, xNorm, zNorm);
+        const jGeo = new THREE.SphereGeometry(Math.max(0.008, radTip * 1.02), 8, 6);
+        jGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(jGeo.attributes.position.count * 3), 3));
+        const jMesh = new THREE.Mesh(jGeo, finMat);
+        jMesh.position.copy(pEnd);
+        grp.add(jMesh);
+        threeState.finMeshes.push({ mesh: jMesh, xNorm, zNorm, isPlate: false, H3, yMin: pEnd.y, yMax: pEnd.y });
       }
 
       function growBranch(pStart, level, rad, dy, dxBase, dzBase, xNorm, zNorm) {
         const pEnd = new THREE.Vector3(pStart.x + dxBase, pStart.y + dy, pStart.z + dzBase);
         const pCtrl = new THREE.Vector3(pStart.x + dxBase * 0.35, pStart.y + dy * 0.62, pStart.z + dzBase * 0.35);
-        addCurvedBranch(pStart, pCtrl, pEnd, rad, xNorm, zNorm);
+        const radTip = rad * state.branchTipTaper;
+        addCurvedSolidBranch(pStart, pCtrl, pEnd, rad, radTip, xNorm, zNorm);
         if (level >= maxDepth - 1) return;
 
         const nextRad = Math.max(0.008, rad * beta);
@@ -905,7 +929,7 @@
       const iz = Math.min(NZ - 1, Math.max(0, Math.floor(f.zNorm * NZ)));
       for (let i = 0; i < pos.count; i++) {
         const yVal = (state.layout === 'tree_wire')
-          ? pos.getY(i)
+          ? (f.yMin !== undefined ? (f.yMin + (f.yMax - f.yMin) * 0.5) : pos.getY(i))
           : (f.isTiltedPlate ? (f.cy + pos.getY(i)) : (pos.getY(i) + H3 / 2));
         const yFrac = Math.max(0, Math.min(1, yVal / Math.max(0.01, H3)));
         const u = f.isPlate ? Math.max(0, Math.min(0.999, (pos.getX(i) + L3 / 2) / L3)) : f.xNorm;
