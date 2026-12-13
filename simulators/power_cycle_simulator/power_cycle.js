@@ -834,8 +834,8 @@
             ctx.fillText(`${t}℃`, padL - 5, y + 3);
         }
 
-        // 実在エントロピー座標系 s [kJ/(kg·K)] (0.0 〜 11.0)
-        const sMaxAxis = 11.0;
+        // 実在エントロピー座標系 s [kJ/(kg·K)] (0.0 〜 8.8)
+        const sMaxAxis = 8.8;
         const mapS = s => mapX(s / sMaxAxis);
 
         // 指数関数的等圧加熱/冷却曲線 T(s) = T_ref * exp((s - s_ref)/cp) を実物理量で生成
@@ -1067,28 +1067,31 @@
             [sReheatEnd / sMaxAxis, tCond]
         ];
 
-        // 3) ブレイトンサイクル（空気/蒸気質量流量比を反映し、実植物プラントのS=m*s幅で描画）
-        const sScaleGT = 3.2; // CCGTでは空気質量流量が蒸気流量の約6〜7倍のため、S幅がランキンと同等スケールになる
-        const sB1 = 6.95;
-        const sB2 = sB1 + sScaleGT * Math.max(0.02, 1.005 * Math.log((mB.tCompOutC + 273.15) / (T0 + 273.15)) - 0.287 * Math.log(rp));
-        const sB3 = sB2 + sScaleGT * 1.15 * Math.log((state.gtTitC + 273.15) / (mB.tCompOutC + 273.15));
-        const sB4 = sB3 + sScaleGT * Math.max(0.02, 1.15 * Math.log((mB.tExhaustC + 273.15) / (state.gtTitC + 273.15)) + 0.287 * Math.log(rp));
-        const brayton23 = sampleIsobar(sB2, mB.tCompOutC, sB3, state.gtTitC, 12).slice(1);
-        const brayton41 = sampleIsobar(sB4, mB.tExhaustC, sB1, T0, 12).slice(1);
+        // 3) ブレイトンサイクル（ガスサイクル：コンバインドサイクルの上段と完全に同一形状・同一位置）
+        //    横軸はランキン [s1, s4] の真上に配置し、4(排気)は7(過熱蒸気)の上、1は6の上に位置する
+        const sB1 = s1;
+        const sB2 = sB1 + 0.06;
+        const sB3 = s4;
+        const sB4 = s4;
+        const tB4 = Math.max(state.stTempC + 75, mB.tExhaustC);
+        const tB1 = Math.max(tBoil + 90, tB4 - Math.max(120, (mB.tExhaustC - T0) * 0.35));
+        const tB2 = Math.min(state.gtTitC - 220, tB1 + (mB.tCompOutC - T0) * 0.42);
+        const brayton23 = sampleIsobar(sB2, tB2, sB3, state.gtTitC, 12).slice(1);
+        const brayton41 = sampleIsobar(sB4, tB4, sB1, tB1, 12).slice(1);
         const braytonPts = [
-            [sB1 / sMaxAxis, T0],
-            [sB2 / sMaxAxis, mB.tCompOutC],
+            [sB1 / sMaxAxis, tB1],
+            [sB2 / sMaxAxis, tB2],
             ...brayton23,
-            [sB4 / sMaxAxis, mB.tExhaustC],
+            [sB4 / sMaxAxis, tB4],
             ...brayton41.slice(0, -1)
         ];
 
-        // 4) カルノーサイクル（全サイクルを包含する最高温度 gtTitC・最低温度 T0 の理想長方形）
+        // 4) カルノーサイクル（全サイクルを包含する最高温度 gtTitC・最低温度 tCond の理想長方形）
         const carnotPts = [
-            [s1 / sMaxAxis, T0],
+            [s1 / sMaxAxis, tCond],
             [s1 / sMaxAxis, state.gtTitC],
-            [sB4 / sMaxAxis, state.gtTitC],
-            [sB4 / sMaxAxis, T0]
+            [s4 / sMaxAxis, state.gtTitC],
+            [s4 / sMaxAxis, tCond]
         ];
 
         const singleLoops = {
@@ -1143,23 +1146,26 @@
             // 熱の移動 Q₁ (燃焼入熱) → Q₂ (GT排熱をSTへ回収) → Q₃ (復水器放熱)
             ctx.save();
             const q1x = mapS((sB2 + sB3) * 0.5);
-            const q1y = mapY((mB.tCompOutC + state.gtTitC) * 0.5);
-            drawArrowHead(q1x, q1y - 28, q1x, q1y - 4, '#dc2626');
+            const q1y = mapY((tB2 + state.gtTitC) * 0.5);
+            drawArrowHead(q1x, q1y - 26, q1x, q1y - 4, '#dc2626');
             ctx.strokeStyle = '#dc2626';
             ctx.lineWidth = 2.6;
             ctx.beginPath();
-            ctx.moveTo(q1x, q1y - 28);
+            ctx.moveTo(q1x, q1y - 26);
             ctx.lineTo(q1x, q1y - 6);
             ctx.stroke();
 
-            // Q2 排熱回収（4→1 の放熱が 6→7 へ）
+            // Q2 排熱回収（4→1 の中間から下段の 2'→3'→7 へ下向き矢印）
+            const q2x = mapS((sB1 + sB4) * 0.52);
+            const q2yTop = mapY((tB1 + tB4) * 0.5) + 4;
+            const q2yBot = mapY(tBoil) - 10;
+            drawArrowHead(q2x, q2yTop, q2x, q2yBot, '#dc2626');
             ctx.strokeStyle = '#dc2626';
-            ctx.lineWidth = 1.8;
+            ctx.lineWidth = 2.2;
             ctx.setLineDash([4, 3]);
-            drawArrowHead(mapS(sB4 - 0.15), mapY(mB.tExhaustC), mapS(s3 + 0.15), mapY(state.stTempC), '#dc2626');
             ctx.beginPath();
-            ctx.moveTo(mapS(sB4 - 0.15), mapY(mB.tExhaustC));
-            ctx.lineTo(mapS(s3 + 0.15), mapY(state.stTempC));
+            ctx.moveTo(q2x, q2yTop);
+            ctx.lineTo(q2x, q2yBot - 4);
             ctx.stroke();
             ctx.setLineDash([]);
 
@@ -1176,13 +1182,13 @@
             ctx.font = '700 10px "Noto Sans JP", sans-serif';
             ctx.fillStyle = '#c2410c';
             ctx.textAlign = 'center';
-            ctx.fillText('① ブレイトンサイクル', mapS((sB2 + sB3) * 0.5), mapY(state.gtTitC) - 10);
+            ctx.fillText('① ガスサイクル (ブレイトン)', mapS((sB2 + sB3) * 0.5), mapY(state.gtTitC) - 10);
             ctx.fillStyle = '#dc2626';
-            ctx.fillText('Q₁(入熱)', q1x - 28, q1y - 16);
-            ctx.fillText('Q₂(排熱回収)', mapS((s3 + sB4) * 0.5) - 24, mapY(state.stTempC) - 10);
+            ctx.fillText('Q₁(入熱)', q1x - 30, q1y - 16);
+            ctx.fillText('Q₂(排熱回収)', q2x + 42, (q2yTop + q2yBot) * 0.5);
             ctx.fillText('Q₃(復水器放熱)', q3x + 44, q3y + 15);
             ctx.fillStyle = '#0369a1';
-            ctx.fillText('② ランキンサイクル', mapS((s1 + s3) * 0.5), mapY(tBoil) - 12);
+            ctx.fillText('② 蒸気サイクル (ランキン)', mapS((s1 + s3) * 0.48), mapY(tBoil) + 16);
             ctx.restore();
         } else if (state.activeCycle === 'rankine') {
             drawLoop(
