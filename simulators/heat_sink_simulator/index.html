@@ -193,10 +193,24 @@
               </div>
               <div class="slider-item">
                 <div class="slider-head">
+                  <span>枝の発生確率 $P_{\mathrm{branch}}$</span>
+                  <span id="valBranchProb" class="slider-val">88 %</span>
+                </div>
+                <input id="sliderBranchProb" type="range" min="0.30" max="1.00" step="0.02" value="0.88">
+              </div>
+              <div class="slider-item">
+                <div class="slider-head">
+                  <span>分岐数（細分化）$N_{\mathrm{sub}}$</span>
+                  <span id="valBranchWays" class="slider-val">2 分岐</span>
+                </div>
+                <input id="sliderBranchWays" type="range" min="2" max="4" step="1" value="2">
+              </div>
+              <div class="slider-item" style="grid-column: 1 / -1;">
+                <div class="slider-head">
                   <span>フラクタル分岐段数 $D_f$</span>
                   <span id="valDepth" class="slider-val">3 段</span>
                 </div>
-                <input id="sliderDepth" type="range" min="2" max="4" step="1" value="3">
+                <input id="sliderDepth" type="range" min="2" max="5" step="1" value="3">
               </div>
             </div>
             <div id="fractalThickSummary" style="margin-top:6px; padding:4px 8px; background:#ffffff; border:1px solid #bbf7d0; border-radius:6px; font-size:0.74rem; color:#166534; font-weight:700;">
@@ -263,6 +277,6 @@
     </div>
   </div>
 
-  <script src="heat_sink.js?v=20261213v12"></script>
+  <script src="heat_sink.js?v=20261213v13"></script>
 </body>
 </html>

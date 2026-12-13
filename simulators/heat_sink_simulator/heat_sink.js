@@ -31,10 +31,14 @@
   const sliderBeta = document.getElementById('sliderBeta');
   const sliderTipTaper = document.getElementById('sliderTipTaper');
   const sliderSpread = document.getElementById('sliderSpread');
+  const sliderBranchProb = document.getElementById('sliderBranchProb');
+  const sliderBranchWays = document.getElementById('sliderBranchWays');
   const sliderDepth = document.getElementById('sliderDepth');
   const valBeta = document.getElementById('valBeta');
   const valTipTaper = document.getElementById('valTipTaper');
   const valSpread = document.getElementById('valSpread');
+  const valBranchProb = document.getElementById('valBranchProb');
+  const valBranchWays = document.getElementById('valBranchWays');
   const valDepth = document.getElementById('valDepth');
   const fractalThickSummary = document.getElementById('fractalThickSummary');
 
@@ -78,7 +82,9 @@
     branchRatio: 0.76,  // 分岐ごとの太さ変化比 β
     branchTipTaper: 0.75, // 枝内テーパー率 γ_tip
     branchSpread: 0.34, // フラクタル広がり α
-    fractalDepth: 3,    // フラクタル段数 (2..4)
+    branchProb: 0.88,   // 枝の発生確率 P_branch
+    branchWays: 2,      // 分岐数 (2..4)
+    fractalDepth: 3,    // フラクタル段数 (2..5)
     gaGoal: 'balanced',
     cutAxis: 'off', // 'off' | 'z' | 'x' | 'y'
     cutPos: 50,     // 5..95 (%)
@@ -149,9 +155,12 @@
       const pitchT = W / nTreeZ;
       const beta = cfg.branchRatio ?? state.branchRatio;
       const spread = cfg.branchSpread ?? state.branchSpread;
+      const prob = cfg.branchProb ?? state.branchProb;
+      const ways = cfg.branchWays ?? state.branchWays;
       const depth = cfg.fractalDepth ?? state.fractalDepth;
-      const avgGap = Math.max(0.7e-3, (pitchT / Math.pow(2, depth - 1)) * (1.18 - spread * 0.55) - tFin * Math.pow(beta, depth - 1));
-      const openTree = Math.max(0.18, Math.min(0.85, avgGap / (avgGap + tFin)));
+      const effTips = Math.max(1, Math.pow(ways * prob, depth - 1));
+      const avgGap = Math.max(0.65e-3, (pitchT / Math.sqrt(effTips)) * (1.18 - spread * 0.55) - tFin * Math.pow(beta, depth - 1));
+      const openTree = Math.max(0.16, Math.min(0.85, avgGap / (avgGap + tFin)));
       const Dh = (2 * avgGap * H) / (avgGap + H);
       for (let it = 0; it < 5; it++) {
         const Re = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
@@ -163,7 +172,7 @@
       const Re_final = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
       const Gz = Re_final * Pr * (Dh / L);
       const Nu = Math.pow(Math.pow(7.54, 3) + Math.pow(1.95 * Math.pow(Gz, 1 / 3), 3), 1 / 3);
-      h_conv = Math.min(220, (Nu * k_a) / Math.max(1.5e-3, Dh));
+      h_conv = Math.min(230, (Nu * k_a) / Math.max(1.4e-3, Dh));
     } else if (cfg.layout === 'tree_wire') {
       // 線状樹木フィン（マレーの法則・3D樹枝状フラクタル分岐）
       const nTreeAxis = Math.max(2, Math.min(6, Math.round(Nz * 0.36)));
@@ -171,18 +180,20 @@
       const pitchT = W / nTreeAxis;
       const beta = cfg.branchRatio ?? state.branchRatio;
       const spread = cfg.branchSpread ?? state.branchSpread;
+      const prob = cfg.branchProb ?? state.branchProb;
+      const ways = cfg.branchWays ?? state.branchWays;
       const depth = cfg.fractalDepth ?? state.fractalDepth;
       const d0 = tFin * 1.15;
-      const canopySpread = Math.min(pitchT * 0.98, d0 * 2.5 + H * spread * (depth * 0.38));
-      const effBlockFrac = Math.min(0.90, (canopySpread * (0.35 + depth * 0.08)) / pitchT);
-      const u_max = u_ch / Math.max(0.16, 1 - effBlockFrac);
+      const canopySpread = Math.min(pitchT * 0.98, d0 * 2.5 + H * spread * (depth * 0.36));
+      const effBlockFrac = Math.min(0.92, (canopySpread * (0.28 + depth * 0.06) * (0.5 + 0.5 * prob) * (0.7 + ways * 0.15)) / pitchT);
+      const u_max = u_ch / Math.max(0.14, 1 - effBlockFrac);
       const d_eff = d0 * Math.pow(beta, (depth - 1) * 0.5);
       const Re_d = Math.max(10, (rho_a * u_max * d_eff) / mu_a);
-      dP = nTreeAxis * (0.55 + 12 / Re_d) * (0.24 + depth * 0.05) * 0.5 * rho_a * u_max * u_max;
+      dP = nTreeAxis * (0.55 + 12 / Re_d) * (0.22 + depth * 0.05) * (0.6 + 0.4 * prob) * 0.5 * rho_a * u_max * u_max;
       const ratio = Math.min(0.92, dP / (P_fan_max + dP + 1e-6));
-      u_ch = Math.max(0.14, (U_inf / Math.max(0.26, 1 - effBlockFrac * 0.6)) * (1 - ratio * 0.72));
+      u_ch = Math.max(0.14, (U_inf / Math.max(0.24, 1 - effBlockFrac * 0.6)) * (1 - ratio * 0.72));
       const Nu_d = 0.38 * Math.pow(Re_d, 0.58) * Math.pow(Pr, 0.36);
-      h_conv = Math.min(260, (Nu_d * k_a) / Math.max(0.8e-3, d_eff));
+      h_conv = Math.min(280, (Nu_d * k_a) / Math.max(0.7e-3, d_eff));
     } else {
       // 剣山状 (Pin Fin: Inline / Staggered)
       const isStag = (cfg.layout === 'pin_staggered');
@@ -254,8 +265,10 @@
     let totalFinArea = 0;
     const betaTree = cfg.branchRatio ?? state.branchRatio;
     const tipTaper = cfg.branchTipTaper ?? state.branchTipTaper;
+    const probTree = cfg.branchProb ?? state.branchProb;
+    const waysTree = cfg.branchWays ?? state.branchWays;
     const depthTree = cfg.fractalDepth ?? state.fractalDepth;
-    let totalMass = rho_mat_vol(mat.rho, W, L, tBase, H, tFin, Nz, Nx_pins, cfg.layout, betaTree, depthTree, tipTaper);
+    let totalMass = rho_mat_vol(mat.rho, W, L, tBase, H, tFin, Nz, Nx_pins, cfg.layout, betaTree, depthTree, tipTaper, probTree, waysTree);
     let baseOccupied = 0;
     if (cfg.layout === 'plate') {
       totalFinArea = Nz * (2 * L * H + tFin * L);
@@ -266,7 +279,8 @@
       const lenScale = H / depthTree;
       for (let k = 0; k < depthTree; k++) {
         const Lk = lenScale * (1.2 - k * 0.12);
-        singlePlateBranchArea += Math.pow(2, k) * (2 * L * Lk);
+        const countK = (k === 0) ? 1 : Math.pow(waysTree * probTree, k);
+        singlePlateBranchArea += countK * (2 * L * Lk);
       }
       totalFinArea = nTreeZ * singlePlateBranchArea;
       baseOccupied = nTreeZ * tFin * L;
@@ -277,9 +291,10 @@
       let singleTreeArea = 0;
       const lenScale = H / depthTree;
       for (let k = 0; k < depthTree; k++) {
-        const dk = d0 * Math.pow(betaTree, k);
+        const dk = d0 * Math.pow(betaTree, k) * (0.5 + 0.5 * tipTaper);
         const Lk = lenScale * (1.2 - k * 0.12);
-        singleTreeArea += Math.pow(2, k) * Math.PI * dk * Lk;
+        const countK = (k === 0) ? 1 : Math.pow(waysTree * probTree, k);
+        singleTreeArea += countK * Math.PI * dk * Lk;
       }
       totalFinArea = nTrees * singleTreeArea;
       baseOccupied = nTrees * 0.25 * Math.PI * d0 * d0;
@@ -364,7 +379,7 @@
     };
   }
 
-  function rho_mat_vol(rho, W, L, tBase, H, tFin, Nz, Nx_pins, layout, betaTree = 0.76, depthTree = 3, tipTaper = 0.75) {
+  function rho_mat_vol(rho, W, L, tBase, H, tFin, Nz, Nx_pins, layout, betaTree = 0.76, depthTree = 3, tipTaper = 0.75, probTree = 0.88, waysTree = 2) {
     const vBase = W * L * tBase;
     let vFins = 0;
     const taperAvg = 0.5 * (1 + tipTaper);
@@ -377,7 +392,8 @@
       for (let k = 0; k < depthTree; k++) {
         const tk = tFin * Math.pow(betaTree, k) * taperAvg;
         const Lk = lenScale * (1.2 - k * 0.12);
-        singleVol += Math.pow(2, k) * tk * L * Lk;
+        const countK = (k === 0) ? 1 : Math.pow(waysTree * probTree, k);
+        singleVol += countK * tk * L * Lk;
       }
       vFins = nTreeZ * singleVol;
     } else if (layout === 'tree_wire') {
@@ -388,7 +404,8 @@
       for (let k = 0; k < depthTree; k++) {
         const dk = d0 * Math.pow(betaTree, k) * taperAvg;
         const Lk = lenScale * (1.2 - k * 0.12);
-        singleTreeVol += Math.pow(2, k) * 0.25 * Math.PI * dk * dk * Lk;
+        const countK = (k === 0) ? 1 : Math.pow(waysTree * probTree, k);
+        singleTreeVol += countK * 0.25 * Math.PI * dk * dk * Lk;
       }
       vFins = nTreeAxis * nTreeAxis * singleTreeVol;
     } else {
@@ -412,6 +429,8 @@
       branchRatio: gene.branchRatio ?? state.branchRatio,
       branchTipTaper: gene.branchTipTaper ?? state.branchTipTaper,
       branchSpread: gene.branchSpread ?? state.branchSpread,
+      branchProb: gene.branchProb ?? state.branchProb,
+      branchWays: gene.branchWays ?? state.branchWays,
       fractalDepth: gene.fractalDepth ?? state.fractalDepth
     };
     const r = solveFVM(cfg);
@@ -456,7 +475,9 @@
         branchRatio: 0.45 + Math.random() * 0.60,
         branchTipTaper: 0.45 + Math.random() * 0.55,
         branchSpread: 0.15 + Math.random() * 0.40,
-        fractalDepth: 2 + Math.floor(Math.random() * 3)
+        branchProb: 0.40 + Math.random() * 0.60,
+        branchWays: 2 + Math.floor(Math.random() * 3),
+        fractalDepth: 2 + Math.floor(Math.random() * 4)
       };
     };
 
@@ -488,7 +509,7 @@
         const lName = { plate: '板状フィン', pin_inline: '剣山状(並列)', pin_staggered: '剣山状(千鳥)', tree_plate: '枝分かれ板状(樹木投影)', tree_wire: '線状樹木(3Dフラクタル)' }[best.gene.layout];
         gaStatusBadge.textContent = `✅ 最適解収束 (${lName})`;
         const fracNote = (best.gene.layout === 'tree_plate' || best.gene.layout === 'tree_wire')
-          ? `, フラクタル(太さ比β=${best.gene.branchRatio.toFixed(2)}, テーパーγ=${best.gene.branchTipTaper.toFixed(2)}, α=${best.gene.branchSpread.toFixed(2)}, ${best.gene.fractalDepth}段)`
+          ? `, フラクタル(太さ比β=${best.gene.branchRatio.toFixed(2)}, テーパーγ=${best.gene.branchTipTaper.toFixed(2)}, α=${best.gene.branchSpread.toFixed(2)}, 確率=${Math.round(best.gene.branchProb * 100)}%, ${best.gene.branchWays}分岐×${best.gene.fractalDepth}段)`
           : '';
         gaResultNote.innerHTML = `<strong>🏆 GA最適解：</strong>配置=<strong>${lName}</strong>, 厚さ/径=<strong>${best.gene.thick.toFixed(1)}mm</strong>, 長さ=<strong>${Math.round(best.gene.height)}mm</strong>, 密度=<strong>${Math.round(best.gene.density)}列</strong>${fracNote}（放熱量 <strong>${best.res.Q_total.toFixed(1)}W</strong>, 熱抵抗 <strong>${best.res.R_th.toFixed(2)}K/W</strong>, 圧損 <strong>${best.res.dP.toFixed(1)}Pa</strong>, 抗力係数 <strong>C_D=${best.res.C_D.toFixed(2)}</strong>）`;
         return;
@@ -513,6 +534,8 @@
           branchRatio: alpha * p1.branchRatio + (1 - alpha) * p2.branchRatio,
           branchTipTaper: alpha * p1.branchTipTaper + (1 - alpha) * p2.branchTipTaper,
           branchSpread: alpha * p1.branchSpread + (1 - alpha) * p2.branchSpread,
+          branchProb: alpha * p1.branchProb + (1 - alpha) * p2.branchProb,
+          branchWays: (Math.random() < 0.5) ? p1.branchWays : p2.branchWays,
           fractalDepth: (Math.random() < 0.5) ? p1.fractalDepth : p2.fractalDepth
         };
         if (Math.random() < 0.25) child.thick += (Math.random() - 0.5) * 1.1;
@@ -521,7 +544,9 @@
         if (Math.random() < 0.25) child.branchRatio += (Math.random() - 0.5) * 0.16;
         if (Math.random() < 0.25) child.branchTipTaper += (Math.random() - 0.5) * 0.14;
         if (Math.random() < 0.25) child.branchSpread += (Math.random() - 0.5) * 0.14;
-        if (Math.random() < 0.18) child.fractalDepth = 2 + Math.floor(Math.random() * 3);
+        if (Math.random() < 0.25) child.branchProb += (Math.random() - 0.5) * 0.20;
+        if (Math.random() < 0.18) child.branchWays = 2 + Math.floor(Math.random() * 3);
+        if (Math.random() < 0.18) child.fractalDepth = 2 + Math.floor(Math.random() * 4);
 
         child.density = Math.max(4, Math.min(22, child.density));
         const maxT = Math.max(0.6, Math.min(5.0, (60 / child.density) - 1.3));
@@ -530,7 +555,9 @@
         child.branchRatio = Math.max(0.40, Math.min(1.10, child.branchRatio));
         child.branchTipTaper = Math.max(0.45, Math.min(1.00, child.branchTipTaper));
         child.branchSpread = Math.max(0.15, Math.min(0.55, child.branchSpread));
-        child.fractalDepth = Math.max(2, Math.min(4, child.fractalDepth));
+        child.branchProb = Math.max(0.30, Math.min(1.00, child.branchProb));
+        child.branchWays = Math.max(2, Math.min(4, child.branchWays));
+        child.fractalDepth = Math.max(2, Math.min(5, child.fractalDepth));
         nextPop.push(child);
       }
       pop = nextPop;
@@ -548,6 +575,8 @@
     if (typeof g.branchRatio === 'number') state.branchRatio = g.branchRatio;
     if (typeof g.branchTipTaper === 'number') state.branchTipTaper = g.branchTipTaper;
     if (typeof g.branchSpread === 'number') state.branchSpread = g.branchSpread;
+    if (typeof g.branchProb === 'number') state.branchProb = g.branchProb;
+    if (typeof g.branchWays === 'number') state.branchWays = g.branchWays;
     if (typeof g.fractalDepth === 'number') state.fractalDepth = g.fractalDepth;
 
     document.querySelectorAll('.layout-btn').forEach(b => b.classList.toggle('active', b.dataset.layout === state.layout));
@@ -561,6 +590,8 @@
     if (sliderBeta) { sliderBeta.value = state.branchRatio; valBeta.textContent = state.branchRatio.toFixed(2); }
     if (sliderTipTaper) { sliderTipTaper.value = state.branchTipTaper; valTipTaper.textContent = state.branchTipTaper.toFixed(2); }
     if (sliderSpread) { sliderSpread.value = state.branchSpread; valSpread.textContent = state.branchSpread.toFixed(2); }
+    if (sliderBranchProb) { sliderBranchProb.value = state.branchProb; valBranchProb.textContent = `${Math.round(state.branchProb * 100)} %`; }
+    if (sliderBranchWays) { sliderBranchWays.value = state.branchWays; valBranchWays.textContent = `${state.branchWays} 分岐`; }
     if (sliderDepth) { sliderDepth.value = state.fractalDepth; valDepth.textContent = `${state.fractalDepth} 段`; }
     updateFractalSummary();
   }
@@ -678,7 +709,7 @@
 
   function rebuild3DHeatsink() {
     if (!threeState.initialized) return;
-    const geoKey = `${state.layout}|${state.thick.toFixed(1)}|${Math.round(state.height)}|${Math.round(state.density)}|${state.branchRatio.toFixed(2)}|${state.branchTipTaper.toFixed(2)}|${state.branchSpread.toFixed(2)}|${state.fractalDepth}`;
+    const geoKey = `${state.layout}|${state.thick.toFixed(1)}|${Math.round(state.height)}|${Math.round(state.density)}|${state.branchRatio.toFixed(2)}|${state.branchTipTaper.toFixed(2)}|${state.branchSpread.toFixed(2)}|${state.branchProb.toFixed(2)}|${state.branchWays}|${state.fractalDepth}`;
     if (threeState.lastGeoKey === geoKey) return;
     threeState.lastGeoKey = geoKey;
 
@@ -782,22 +813,32 @@
         threeState.finMeshes.push({ mesh, xNorm: null, zNorm, isPlate: true, H3, isTiltedPlate: true, cy: (y0 + y1) * 0.5 });
       }
 
-      function growPlateBranch(y0, z0, level, thick, dy, dzBase, zNorm) {
+      function branchHash(seed) {
+        const s = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+        return s - Math.floor(s);
+      }
+
+      function growPlateBranch(y0, z0, level, thick, dy, dzBase, zNorm, seed) {
         const y1 = y0 + dy, z1 = z0 + dzBase;
         addPlateBranch(y0, z0, y1, z1, thick, zNorm);
         if (level >= maxDepth - 1) return;
         const nextThick = thick * beta;
         const nextDy = dy * 0.84;
         const sp = Math.min(pitch * 0.52, H3 * spreadFrac * 0.65 * Math.pow(0.68, level));
-        for (const s of [-1, 1]) {
-          growPlateBranch(y1, z1, level + 1, nextThick, nextDy, s * sp, zNorm);
-        }
+        const ways = state.branchWays;
+        const offsets = (ways === 2) ? [-1, 1] : (ways === 3 ? [-1, 0, 1] : [-1, -0.35, 0.35, 1]);
+        offsets.forEach((s, idx) => {
+          const childSeed = seed * 7 + level * 13 + idx + 1;
+          if (branchHash(childSeed) <= state.branchProb) {
+            growPlateBranch(y1, z1, level + 1, nextThick, nextDy, s * sp, zNorm, childSeed);
+          }
+        });
       }
 
       const baseDy = (H3 / maxDepth) * 1.18;
       for (let iz = 0; iz < nTreeZ; iz++) {
         const zPos = -W3 / 2 + (iz + 0.5) * pitch;
-        growPlateBranch(0, zPos, 0, tF3, baseDy, 0, (iz + 0.5) / nTreeZ);
+        growPlateBranch(0, zPos, 0, tF3, baseDy, 0, (iz + 0.5) / nTreeZ, iz + 1);
       }
     } else if (state.layout === 'tree_wire') {
       // 樹木曲線アルゴリズム（再帰的フラクタル分岐：段数・細り比・広がりをGA最適化可能）
@@ -840,19 +881,34 @@
         threeState.finMeshes.push({ mesh: jMesh, xNorm, zNorm, isPlate: false, H3, yMin: pEnd.y, yMax: pEnd.y });
       }
 
-      function growBranch(pStart, level, rad, dy, dxBase, dzBase, xNorm, zNorm) {
+      function branchHash3D(seed) {
+        const s = Math.sin(seed * 19.19 + 41.7) * 29431.73;
+        return s - Math.floor(s);
+      }
+
+      function growBranch(pStart, level, rad, dy, dxBase, dzBase, xNorm, zNorm, seed) {
         const pEnd = new THREE.Vector3(pStart.x + dxBase, pStart.y + dy, pStart.z + dzBase);
         const pCtrl = new THREE.Vector3(pStart.x + dxBase * 0.35, pStart.y + dy * 0.62, pStart.z + dzBase * 0.35);
         const radTip = rad * state.branchTipTaper;
-        addCurvedSolidBranch(pStart, pCtrl, pEnd, rad, radTip, xNorm, zNorm);
+        if (level <= 1) {
+          addCurvedSolidBranch(pStart, pCtrl, pEnd, rad, radTip, xNorm, zNorm);
+        } else {
+          // 細分化された上位枝は軽量1区間の中実テーパー円柱で60fps維持
+          addSolidBranchSegment(pStart, pEnd, rad, radTip, xNorm, zNorm);
+        }
         if (level >= maxDepth - 1) return;
 
-        const nextRad = Math.max(0.008, rad * beta);
+        const nextRad = Math.max(0.006, rad * beta);
         const nextDy = dy * 0.84;
         const sp = Math.min(pitch * 0.55, H3 * spreadFrac * 0.65 * Math.pow(0.68, level));
-        const splitX = (level % 2 === 1);
-        for (const s of [-1, 1]) {
-          growBranch(pEnd, level + 1, nextRad, nextDy, splitX ? s * sp : 0, splitX ? 0 : s * sp, xNorm, zNorm);
+        const ways = state.branchWays;
+        const baseRot = level * (Math.PI / ways);
+        for (let w = 0; w < ways; w++) {
+          const childSeed = seed * 11 + level * 17 + w + 1;
+          if (branchHash3D(childSeed) <= state.branchProb) {
+            const ang = baseRot + (w / ways) * Math.PI * 2;
+            growBranch(pEnd, level + 1, nextRad, nextDy, Math.cos(ang) * sp, Math.sin(ang) * sp, xNorm, zNorm, childSeed);
+          }
         }
       }
 
@@ -863,7 +919,7 @@
           const zPos = -W3 / 2 + (iz + 0.5) * pitch;
           const xn = (xPos + L3 / 2) / L3;
           const zn = (zPos + W3 / 2) / W3;
-          growBranch(new THREE.Vector3(xPos, 0, zPos), 0, r0, baseDy, 0, 0, xn, zn);
+          growBranch(new THREE.Vector3(xPos, 0, zPos), 0, r0, baseDy, 0, 0, xn, zn, ix * 13 + iz + 1);
         }
       }
     } else {
@@ -1336,6 +1392,8 @@
   if (sliderBeta) bindSlider(sliderBeta, valBeta, 'branchRatio', v => v.toFixed(2));
   if (sliderTipTaper) bindSlider(sliderTipTaper, valTipTaper, 'branchTipTaper', v => v.toFixed(2));
   if (sliderSpread) bindSlider(sliderSpread, valSpread, 'branchSpread', v => v.toFixed(2));
+  if (sliderBranchProb) bindSlider(sliderBranchProb, valBranchProb, 'branchProb', v => `${Math.round(v * 100)} %`);
+  if (sliderBranchWays) bindSlider(sliderBranchWays, valBranchWays, 'branchWays', v => `${Math.round(v)} 分岐`);
   if (sliderDepth) bindSlider(sliderDepth, valDepth, 'fractalDepth', v => `${Math.round(v)} 段`);
 
   btnRunGA.addEventListener('click', runGA);
