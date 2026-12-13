@@ -62,6 +62,8 @@
   // 粒子配列 (DEM)
   let px, py, vx, vy, fx, fy, species, pTemp, pMoist;
   let epsG = new Float32Array(NX * NY);
+  let pGas = new Float32Array(NX * NY);
+  let kPerm = new Float32Array(NX * NY);
   let ugX = new Float32Array(NX * NY);
   let ugY = new Float32Array(NX * NY);
   let tGas = new Float32Array(NY);
@@ -109,7 +111,7 @@
       py[i] = r * 1.1 + row * (spacing * 0.90);
       vx[i] = 0;
       vy[i] = 0;
-      species[i] = (i < N * 0.52) ? 0 : 1;
+      species[i] = Math.min(3, Math.floor((i / N) * 4)); // 4層トレーサー（気泡上昇と混合渦を鮮明に可視化）
       pTemp[i] = 25.0;
       pMoist[i] = 25.0; // 初期含水率 25%
     }
@@ -137,41 +139,89 @@
       epsG[k] = Math.max(0.38, Math.min(1.0, epsG[k]));
     }
 
-    // 2. 2D 圧力抵抗バランスに基づく横方向ガス再分配（気泡流路へガスがバイパスし、周囲の濃厚相が下降循環する）
+    // 2. 2D Eulerian 圧力ポアソン方程式 ∇·(K(ε_g) ∇P) = 0 による局所気泡上昇・バイパス流の求解
     const U0 = state.U0;
-    const colWeight = new Float32Array(NX);
-    let sumWeight = 0;
-    for (let i = 0; i < NX; i++) {
-      let sumEg = 0;
-      for (let j = 0; j < NY; j++) sumEg += epsG[j * NX + i];
-      const avgEg = sumEg / NY;
-      // 空隙が多い列ほど抵抗が小さくガスが集中する（バイパス効果）
-      const w = Math.pow(Math.max(0.35, avgEg), 2.4) * (1.0 + 0.22 * Math.sin(state.time * 3.8 + i * 0.9));
-      colWeight[i] = w;
-      sumWeight += w;
-    }
-    const avgW = sumWeight / NX;
+    const Umf = computeUmf(state.dp_mm * 1e-3, state.rhop);
+    const excessRatio = Math.max(0, (U0 - Umf * 0.85) / Math.max(0.1, U0));
 
+    // 各セルのErgun透過率 K_ij（空隙率が高い気泡内ほど透過率が高くガスが局所集中する）
+    for (let k = 0; k < NX * NY; k++) {
+      const eg = epsG[k];
+      const es = 1.0 - eg;
+      const ergunRes = (150 * es * es) / Math.pow(eg, 3) + 2.0;
+      kPerm[k] = 1.0 / ergunRes;
+    }
+
+    // 底部多孔板のマルチオリフィス気泡核生成（空間的に独立した複数の気泡プルーム）
+    const pBot = new Float32Array(NX);
+    for (let i = 0; i < NX; i++) {
+      // 3〜4箇所の独立したノズル気泡核が時間的に位相をずらして発生（槽全体の単一回転を防ぐ）
+      const wave1 = Math.max(0, Math.sin(state.time * 5.2 + i * 1.95));
+      const wave2 = Math.max(0, Math.cos(state.time * 3.7 - i * 2.55));
+      const pulse = (wave1 * wave1 + wave2 * wave2) * 0.55 * excessRatio;
+      pBot[i] = 1.0 + pulse * 0.9;
+    }
+
+    // Gauss-Seidel SOR 反復で2Dガス圧力場 P_gas を求解
+    for (let iter = 0; iter < 14; iter++) {
+      for (let j = 0; j < NY; j++) {
+        for (let i = 0; i < NX; i++) {
+          const idx = j * NX + i;
+          if (j === NY - 1) {
+            pGas[idx] = 0.0;
+            continue;
+          }
+          const kC = kPerm[idx];
+          const kL = (i > 0) ? 0.5 * (kC + kPerm[idx - 1]) : 0;
+          const kR = (i < NX - 1) ? 0.5 * (kC + kPerm[idx + 1]) : 0;
+          const kD = (j > 0) ? 0.5 * (kC + kPerm[idx - NX]) : kC;
+          const kU = 0.5 * (kC + kPerm[idx + NX]);
+
+          const pL = (i > 0) ? pGas[idx - 1] : 0;
+          const pR = (i < NX - 1) ? pGas[idx + 1] : 0;
+          const pD = (j > 0) ? pGas[idx - NX] : pBot[i];
+          const pU = pGas[idx + NX];
+
+          const sumK = kL + kR + kD + kU;
+          const pNew = (kL * pL + kR * pR + kD * pD + kU * pU) / Math.max(1e-8, sumK);
+          pGas[idx] = pGas[idx] + 1.35 * (pNew - pGas[idx]);
+        }
+      }
+    }
+
+    // 圧力勾配から2D間隙ガス流速 (ugX, ugY) を算出し、平均空塔流速 U0 に正規化
+    let sumFlux = 0;
     for (let j = 0; j < NY; j++) {
       for (let i = 0; i < NX; i++) {
         const idx = j * NX + i;
         const eg = epsG[idx];
-        const egL = (i > 0) ? epsG[j * NX + (i - 1)] : eg;
-        const egR = (i < NX - 1) ? epsG[j * NX + (i + 1)] : eg;
+        const pL = (i > 0) ? pGas[idx - 1] : pGas[idx];
+        const pR = (i < NX - 1) ? pGas[idx + 1] : pGas[idx];
+        const pD = (j > 0) ? pGas[idx - NX] : pBot[i];
+        const pU = (j < NY - 1) ? pGas[idx + NX] : 0;
 
-        // 列ごとのガス流量配分（壁際・濃厚相は減速して粒子が下降循環、中央・気泡列は加速して気泡上昇）
-        const wallDamp = (i === 0 || i === NX - 1) ? 0.76 : 1.05;
-        const localU0 = U0 * (colWeight[i] / Math.max(1e-4, avgW)) * wallDamp;
-
-        // 気泡核の形成：局所空隙率が高いセルは抵抗減で局所上昇流が強く、ピストン状の密層(eg<0.46)は過剰上昇を抑える
-        const voidFactor = (eg < 0.94) ? (0.86 + Math.max(0, eg - 0.44) * 1.15) : 1.0;
-        const jetWave = (j <= 3)
-          ? (0.24 * Math.sin(state.time * 7.0 + i * 1.3) + 0.14 * Math.cos(state.time * 4.5 - i * 0.85)) * U0
-          : 0;
+        const gx = -(pR - pL) / (2 * DX);
+        const gy = -(pU - pD) / (2 * DY);
+        ugX[idx] = kPerm[idx] * gx;
+        ugY[idx] = Math.max(0.02, kPerm[idx] * gy);
+        if (j === 1) sumFlux += ugY[idx];
+      }
+    }
+    const avgFlux = Math.max(1e-6, sumFlux / NX);
+    const fluxScale = U0 / avgFlux;
+    for (let j = 0; j < NY; j++) {
+      for (let i = 0; i < NX; i++) {
+        const idx = j * NX + i;
+        const eg = epsG[idx];
+        // フリーボード上部では一様空塔流速 U0 に緩和
         const topDamp = (j >= NY - 6) ? 0.65 : 1.0;
-        ugY[idx] = Math.max(0.05 * U0, ((localU0 / Math.max(0.42, eg)) * voidFactor + jetWave) * topDamp);
-        // 気泡中心から周囲へ押し出す横方向速度（気泡の屋根から粒子が左右へ滑り落ちる）
-        ugX[idx] = (eg - egL) * U0 * 1.1 - (egR - eg) * U0 * 1.1;
+        if (eg >= 0.94) {
+          ugY[idx] = U0 * topDamp;
+          ugX[idx] *= fluxScale * 0.25;
+        } else {
+          ugY[idx] = Math.min(U0 * 3.2, (ugY[idx] * fluxScale / Math.max(0.42, eg)) * topDamp);
+          ugX[idx] = Math.max(-U0 * 1.4, Math.min(U0 * 1.4, (ugX[idx] * fluxScale) / Math.max(0.42, eg)));
+        }
       }
     }
 
@@ -456,20 +506,30 @@
     // 2. DEM 顆粒粒子描画（種別・含水率ビンごとのバッチ描画で数千粒子も60fps維持）
     const rPx = Math.max(1.8, (getVisRadius() / W_BED) * bw);
     if (state.mode === 'mixing') {
-      for (const sp of [0, 1]) {
-        bCtx.fillStyle = (sp === 0) ? '#26269e' : '#b8c426';
-        bCtx.strokeStyle = (sp === 0) ? '#181866' : '#737a12';
-        bCtx.lineWidth = 0.5;
+      const spColors = [
+        ['#26269e', '#181866'], // 第1層: 濃青
+        ['#16a34a', '#14532d'], // 第2層: 緑
+        ['#c2c91c', '#71780e'], // 第3層: 黄緑
+        ['#c026d3', '#701a75']  // 第4層: マゼンタ
+      ];
+      for (let sp = 0; sp < 4; sp++) {
+        bCtx.fillStyle = spColors[sp][0];
+        bCtx.strokeStyle = spColors[sp][1];
+        bCtx.lineWidth = 0.45;
         bCtx.beginPath();
+        let hasAny = false;
         for (let i = 0; i < state.Np; i++) {
           if (species[i] !== sp) continue;
           const cx = xToPx(px[i]);
           const cy = yToPx(py[i]);
           bCtx.moveTo(cx + rPx, cy);
           bCtx.arc(cx, cy, rPx, 0, Math.PI * 2);
+          hasAny = true;
         }
-        bCtx.fill();
-        bCtx.stroke();
+        if (hasAny) {
+          bCtx.fill();
+          bCtx.stroke();
+        }
       }
     } else {
       const BINS = 12;
@@ -533,8 +593,10 @@
     // 凡例（上部）
     bCtx.font = 'bold 11px "Zen Maru Gothic", sans-serif';
     if (state.mode === 'mixing') {
-      bCtx.fillStyle = '#b8c426'; bCtx.fillText('● 上層顆粒', padX, 16);
-      bCtx.fillStyle = '#26269e'; bCtx.fillText('● 下層顆粒', padX + 86, 16);
+      bCtx.fillStyle = '#c026d3'; bCtx.fillText('● 第4層', padX, 16);
+      bCtx.fillStyle = '#c2c91c'; bCtx.fillText('● 第3層', padX + 62, 16);
+      bCtx.fillStyle = '#16a34a'; bCtx.fillText('● 第2層', padX + 124, 16);
+      bCtx.fillStyle = '#26269e'; bCtx.fillText('● 第1層', padX + 186, 16);
     } else {
       bCtx.fillStyle = '#1e82e6'; bCtx.fillText('● 湿潤 (25%)', padX, 16);
       bCtx.fillStyle = '#ea7b23'; bCtx.fillText('● 乾燥済 (<4%)', padX + 95, 16);
