@@ -1,0 +1,819 @@
+(() => {
+  'use strict';
+
+  const sink3dContainer = document.getElementById('sink3dContainer');
+  const fvmProfileCanvas = document.getElementById('fvmProfileCanvas');
+  const pCtx = fvmProfileCanvas.getContext('2d');
+  const gaCanvas = document.getElementById('gaCanvas');
+  const gCtx = gaCanvas.getContext('2d');
+
+  const btnRunGA = document.getElementById('btnRunGA');
+  const btnStartGA2 = document.getElementById('btnStartGA2');
+  const btnReset = document.getElementById('btnReset');
+  const btnTheory = document.getElementById('btnTheory');
+  const btnCloseTheory = document.getElementById('btnCloseTheory');
+  const theoryModal = document.getElementById('theoryModal');
+
+  const matSelect = document.getElementById('matSelect');
+  const convSelect = document.getElementById('convSelect');
+  const gaGoalSelect = document.getElementById('gaGoalSelect');
+
+  const sliderTsrc = document.getElementById('sliderTsrc');
+  const sliderTamb = document.getElementById('sliderTamb');
+  const sliderVel = document.getElementById('sliderVel');
+  const sliderThick = document.getElementById('sliderThick');
+  const sliderHeight = document.getElementById('sliderHeight');
+  const sliderDensity = document.getElementById('sliderDensity');
+
+  const valTsrc = document.getElementById('valTsrc');
+  const valTamb = document.getElementById('valTamb');
+  const valVel = document.getElementById('valVel');
+  const valThick = document.getElementById('valThick');
+  const valHeight = document.getElementById('valHeight');
+  const valDensity = document.getElementById('valDensity');
+
+  const fvmBadge = document.getElementById('fvmBadge');
+  const gaStatusBadge = document.getElementById('gaStatusBadge');
+  const gaResultNote = document.getElementById('gaResultNote');
+  const scaleMin = document.getElementById('scaleMin');
+  const scaleMax = document.getElementById('scaleMax');
+
+  const kpiQ = document.getElementById('kpiQ');
+  const kpiEff = document.getElementById('kpiEff');
+  const kpiRth = document.getElementById('kpiRth');
+  const kpiHconv = document.getElementById('kpiHconv');
+  const kpiDp = document.getElementById('kpiDp');
+  const kpiUch = document.getElementById('kpiUch');
+  const kpiArea = document.getElementById('kpiArea');
+  const kpiMass = document.getElementById('kpiMass');
+
+  const MATERIALS = {
+    al: { name: 'アルミニウム', k: 205, rho: 2700 },
+    cu: { name: '銅', k: 398, rho: 8960 }
+  };
+
+  const state = {
+    layout: 'plate', // 'plate' | 'pin_inline' | 'pin_staggered'
+    mat: 'al',
+    conv: 'forced',
+    T_src: 85,
+    T_amb: 25,
+    vel: 2.5,
+    thick: 1.6,   // mm
+    height: 28,   // mm
+    density: 11,  // count along Z
+    gaGoal: 'balanced',
+    gaRunning: false,
+    gaHistory: [],
+    time: 0
+  };
+
+  // --- 有限体積法 (FVM) 熱流体連成ソルバー ---
+  // ベースプレート 60mm x 60mm x 4mm を NX x NZ の検査体積に分割し、
+  // フィン高さ方向 NY_F セル + 流路空気温度 T_air(x) を連成求解する
+  function solveFVM(cfg) {
+    const W_mm = 60, L_mm = 60, tBase_mm = 4.0;
+    const W = W_mm * 1e-3, L = L_mm * 1e-3, tBase = tBase_mm * 1e-3;
+    const tFin = Math.max(0.5e-3, cfg.thick * 1e-3);
+    const H = Math.max(8e-3, cfg.height * 1e-3);
+    const Nz = Math.max(3, Math.round(cfg.density));
+    const mat = MATERIALS[cfg.mat || state.mat];
+
+    // 空気物性 (平均温度近似)
+    const T_film = 0.5 * (cfg.T_src + cfg.T_amb);
+    const rho_a = 101325 / (287.05 * (T_film + 273.15));
+    const cp_a = 1007;
+    const mu_a = 1.85e-5 * Math.pow((T_film + 273.15) / 298.15, 0.7);
+    const k_a = 0.0262 * Math.pow((T_film + 273.15) / 298.15, 0.8);
+    const Pr = 0.71;
+
+    // 幾何チェック：フィン隙間 S_gap
+    const pitchZ = W / Nz;
+    const S_gap = Math.max(0.35e-3, pitchZ - tFin);
+    const openFrac = Math.max(0.08, S_gap / pitchZ);
+
+    // 1. 流路内圧力損失 ΔP & 実効風速 u_ch の算出（ファン特性曲線とのバランス）
+    const U_inf = (cfg.conv === 'natural')
+      ? Math.max(0.22, 0.45 * Math.pow(Math.max(5, cfg.T_src - cfg.T_amb) / 60, 0.35) * Math.pow(H / 0.03, 0.25))
+      : cfg.vel;
+
+    // ファン静圧能力 P_fan_max に応じて狭い隙間ほど u_ch が低下する現実的結合
+    const P_fan_max = (cfg.conv === 'natural') ? 2.5 : (18.0 * Math.pow(U_inf / 2.5, 1.8));
+    let u_ch = U_inf / Math.max(0.35, openFrac * 0.8 + 0.2);
+
+    let dP = 0;
+    let h_conv = 25;
+    let Nx_pins = Nz; // 剣山状のX方向列数
+
+    if (cfg.layout === 'plate') {
+      const Dh = (2 * S_gap * H) / (S_gap + H);
+      for (let it = 0; it < 5; it++) {
+        const Re = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
+        const f_app = (Re < 2300) ? (24 / Re + 0.65 / Math.sqrt(Re * (Dh / L))) : (0.079 / Math.pow(Re, 0.25));
+        dP = (f_app * (L / Dh) + 0.4) * 0.5 * rho_a * u_ch * u_ch;
+        const ratio = Math.min(0.92, dP / (P_fan_max + dP + 1e-6));
+        u_ch = Math.max(0.15, (U_inf / Math.max(0.25, openFrac)) * (1 - ratio * 0.78));
+      }
+      const Re_final = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
+      // Teertstra / Muzychka 開発流相関
+      const Gz = Re_final * Pr * (Dh / L);
+      const Nu = Math.pow(Math.pow(7.54, 3) + Math.pow(1.841 * Math.pow(Gz, 1 / 3), 3), 1 / 3);
+      h_conv = (Nu * k_a) / Dh;
+    } else {
+      // 剣山状 (Pin Fin: Inline / Staggered)
+      const isStag = (cfg.layout === 'pin_staggered');
+      Nx_pins = Math.max(3, Math.round(Nz * (L / W)));
+      const pitchX = L / Nx_pins;
+      const S_diag = Math.hypot(pitchX * 0.5, pitchZ * 0.5) - tFin;
+      const u_max_ratio = isStag
+        ? Math.max(0.12, Math.min(pitchZ - tFin, Math.max(0.3e-3, 2 * S_diag)) / pitchZ)
+        : openFrac;
+
+      for (let it = 0; it < 5; it++) {
+        const u_max = u_ch / Math.max(0.12, u_max_ratio);
+        const Re_d = Math.max(10, (rho_a * u_max * tFin) / mu_a);
+        const Eu = isStag
+          ? (1.1 + 18 / Re_d) * 0.36
+          : (0.75 + 14 / Re_d) * 0.28;
+        dP = Nx_pins * Eu * 0.5 * rho_a * u_max * u_max;
+        const ratio = Math.min(0.94, dP / (P_fan_max + dP + 1e-6));
+        u_ch = Math.max(0.12, (U_inf / Math.max(0.25, openFrac)) * (1 - ratio * 0.80));
+      }
+      const u_max = u_ch / Math.max(0.12, u_max_ratio);
+      const Re_d = Math.max(10, (rho_a * u_max * tFin) / mu_a);
+      // Zukauskas 相関 (Inline vs Staggered)
+      const C_zuk = isStag ? 0.35 : 0.27;
+      const m_zuk = isStag ? 0.60 : 0.63;
+      const Nu_d = C_zuk * Math.pow(Re_d, m_zuk) * Math.pow(Pr, 0.36);
+      h_conv = (Nu_d * k_a) / tFin;
+    }
+
+    // 2. 有限体積法 (FVM) 2D基板 + 1Dフィン高さ + 空気流路エネルギー連成ソルバ
+    const NX = 12, NZ = 12, NY = 6;
+    const dx = L / NX, dz = W / NZ, dy = H / NY;
+    const T_base = new Float32Array(NX * NZ);
+    const T_finTip = new Float32Array(NX * NZ);
+    const T_air = new Float32Array(NX);
+
+    for (let i = 0; i < NX; i++) {
+      T_air[i] = cfg.T_amb;
+      for (let j = 0; j < NZ; j++) {
+        T_base[i * NZ + j] = 0.5 * (cfg.T_src + cfg.T_amb);
+        T_finTip[i * NZ + j] = cfg.T_amb + 10;
+      }
+    }
+
+    // 1制御体積あたりのフィン表面積と有効伝熱面積
+    let totalFinArea = 0;
+    let totalMass = rho_mat_vol(mat.rho, W, L, tBase, H, tFin, Nz, Nx_pins, cfg.layout);
+    if (cfg.layout === 'plate') {
+      totalFinArea = Nz * (2 * L * H + tFin * L);
+    } else {
+      totalFinArea = Nz * Nx_pins * (Math.PI * tFin * H + 0.25 * Math.PI * tFin * tFin);
+    }
+    const baseExposedArea = Math.max(0, W * L - (cfg.layout === 'plate' ? Nz * tFin * L : Nz * Nx_pins * 0.25 * Math.PI * tFin * tFin));
+    const totalArea = totalFinArea + baseExposedArea;
+
+    // フィン効率（解析比較用 + FVMセル毎計算用）
+    const m_fin = (cfg.layout === 'plate')
+      ? Math.sqrt((2 * h_conv) / (mat.k * tFin))
+      : Math.sqrt((4 * h_conv) / (mat.k * tFin));
+    const mH = m_fin * H;
+    const eta_fin = (mH < 1e-4) ? 1.0 : (Math.tanh(mH) / mH);
+
+    // FVM 連成反復 (12回)
+    const condX = (mat.k * tBase * dz) / dx;
+    const condZ = (mat.k * tBase * dx) / dz;
+    const hSrc = 18000; // 熱源接触コンダクタンス (W/m^2K)
+    const m_dot_air = rho_a * u_ch * (W * openFrac * H);
+    const cellSurfArea = totalArea / (NX * NZ);
+
+    for (let sweep = 0; sweep < 14; sweep++) {
+      // A. 空気温度の風上FVM (x = 0 -> NX-1)
+      let T_a_cur = cfg.T_amb;
+      for (let ix = 0; ix < NX; ix++) {
+        let qRow = 0;
+        for (let iz = 0; iz < NZ; iz++) {
+          const idx = ix * NZ + iz;
+          const Tb = T_base[idx];
+          const ua_eff = h_conv * (baseExposedArea / totalArea + eta_fin * (totalFinArea / totalArea));
+          qRow += ua_eff * cellSurfArea * (Tb - T_a_cur);
+        }
+        T_air[ix] = T_a_cur;
+        if (m_dot_air * cp_a > 1e-4) {
+          T_a_cur = Math.min(cfg.T_src - 0.5, T_a_cur + qRow / (m_dot_air * cp_a));
+        }
+      }
+
+      // B. 基板2D FVM (Gauss-Seidel)
+      for (let ix = 0; ix < NX; ix++) {
+        for (let iz = 0; iz < NZ; iz++) {
+          const idx = ix * NZ + iz;
+          let sumNb = 0, sumCond = 0;
+          if (ix > 0)      { sumNb += condX * T_base[(ix - 1) * NZ + iz]; sumCond += condX; }
+          if (ix < NX - 1) { sumNb += condX * T_base[(ix + 1) * NZ + iz]; sumCond += condX; }
+          if (iz > 0)      { sumNb += condZ * T_base[ix * NZ + (iz - 1)]; sumCond += condZ; }
+          if (iz < NZ - 1) { sumNb += condZ * T_base[ix * NZ + (iz + 1)]; sumCond += condZ; }
+
+          // 中央発熱チップ領域 (25%〜75%)
+          const inChip = (ix >= 3 && ix <= 8 && iz >= 3 && iz <= 8);
+          const gSrc = inChip ? (hSrc * dx * dz) : 0;
+          const ua_eff = h_conv * (baseExposedArea / totalArea + eta_fin * (totalFinArea / totalArea)) * cellSurfArea;
+
+          T_base[idx] = (sumNb + gSrc * cfg.T_src + ua_eff * T_air[ix]) / (sumCond + gSrc + ua_eff);
+        }
+      }
+    }
+
+    // 総放熱量 Q_total とフィン先端温度の確定
+    let Q_total = 0;
+    for (let ix = 0; ix < NX; ix++) {
+      for (let iz = 0; iz < NZ; iz++) {
+        const idx = ix * NZ + iz;
+        const Tb = T_base[idx];
+        const Ta = T_air[ix];
+        const ua_eff = h_conv * (baseExposedArea / totalArea + eta_fin * (totalFinArea / totalArea)) * cellSurfArea;
+        Q_total += ua_eff * (Tb - Ta);
+        // 1DフィンFVM解（cosh比）によるフィン先端温度
+        T_finTip[idx] = Ta + (Tb - Ta) / Math.max(1.0, Math.cosh(mH));
+      }
+    }
+
+    const R_th = Math.max(0.01, (cfg.T_src - cfg.T_amb) / Math.max(0.1, Q_total));
+
+    return {
+      NX, NZ, NY, T_base, T_finTip, T_air,
+      Q_total, R_th, h_conv, eta_fin, dP, u_ch,
+      totalArea, totalMass, openFrac, S_gap
+    };
+  }
+
+  function rho_mat_vol(rho, W, L, tBase, H, tFin, Nz, Nx_pins, layout) {
+    const vBase = W * L * tBase;
+    const vFins = (layout === 'plate')
+      ? (Nz * tFin * L * H)
+      : (Nz * Nx_pins * 0.25 * Math.PI * tFin * tFin * H);
+    return (vBase + vFins) * rho * 1000; // g
+  }
+
+  // --- 遺伝的アルゴリズム (GA) 適合度関数 ---
+  function evaluateFitness(gene, goal) {
+    const cfg = {
+      layout: gene.layout,
+      mat: state.mat,
+      conv: state.conv,
+      T_src: state.T_src,
+      T_amb: state.T_amb,
+      vel: state.vel,
+      thick: gene.thick,
+      height: gene.height,
+      density: gene.density
+    };
+    const r = solveFVM(cfg);
+    if (goal === 'max_q') {
+      return { fit: r.Q_total - r.dP * 0.05, r };
+    } else if (goal === 'lightweight') {
+      return { fit: r.Q_total / Math.pow(Math.max(20, r.totalMass), 0.38) - r.dP * 0.12, r };
+    } else {
+      // バランス最適：高放熱 + 低圧損 + 適正質量
+      return { fit: r.Q_total - r.dP * 0.35 - r.totalMass * 0.045, r };
+    }
+  }
+
+  function runGA() {
+    if (state.gaRunning) return;
+    state.gaRunning = true;
+    state.gaHistory = [];
+    gaStatusBadge.textContent = '🧬 進化計算実行中...';
+    btnRunGA.disabled = true;
+    btnStartGA2.disabled = true;
+
+    const layouts = ['plate', 'pin_inline', 'pin_staggered'];
+    const POP = 32;
+    const GENS = 40;
+    const goal = state.gaGoal;
+
+    const randGene = () => ({
+      layout: layouts[Math.floor(Math.random() * 3)],
+      thick: 0.6 + Math.random() * 4.4,
+      height: 10 + Math.random() * 50,
+      density: 4 + Math.floor(Math.random() * 21)
+    });
+
+    let pop = Array.from({ length: POP }, randGene);
+    let gen = 0;
+
+    function stepGen() {
+      const scored = pop.map(g => {
+        const ev = evaluateFitness(g, goal);
+        return { gene: g, fit: ev.fit, res: ev.res };
+      }).sort((a, b) => b.fit - a.fit);
+
+      const best = scored[0];
+      state.gaHistory.push({ gen: gen + 1, bestQ: best.res.Q_total, bestFit: best.fit, bestR: best.res.R_th });
+
+      // UIと3Dモデルを現世代ベスト個体にリアルタイム同期
+      applyGeneToState(best.gene);
+      updateAllUI(best.res);
+      drawGAChart();
+
+      gaStatusBadge.textContent = `🧬 第 ${gen + 1} / ${GENS} 世代 (Q=${best.res.Q_total.toFixed(1)}W)`;
+
+      gen++;
+      if (gen >= GENS) {
+        state.gaRunning = false;
+        btnRunGA.disabled = false;
+        btnStartGA2.disabled = false;
+        const lName = { plate: '板状フィン', pin_inline: '剣山状(並列)', pin_staggered: '剣山状(千鳥)' }[best.gene.layout];
+        gaStatusBadge.textContent = `✅ 最適解収束 (${lName})`;
+        gaResultNote.innerHTML = `<strong>🏆 GA最適解：</strong>配置=<strong>${lName}</strong>, 厚さ/径=<strong>${best.gene.thick.toFixed(1)}mm</strong>, 長さ=<strong>${Math.round(best.gene.height)}mm</strong>, 密度=<strong>${Math.round(best.gene.density)}列</strong>（放熱量 <strong>${best.res.Q_total.toFixed(1)}W</strong>, 熱抵抗 <strong>${best.res.R_th.toFixed(2)}K/W</strong>, 圧損 <strong>${best.res.dP.toFixed(1)}Pa</strong>）`;
+        return;
+      }
+
+      // 次世代生成（エリート2個体 + トーナメント選択 + BLX交叉 + 突然変異）
+      const nextPop = [scored[0].gene, scored[1].gene];
+      const pick = () => {
+        const a = scored[Math.floor(Math.random() * POP)];
+        const b = scored[Math.floor(Math.random() * POP)];
+        return (a.fit > b.fit) ? a.gene : b.gene;
+      };
+
+      while (nextPop.length < POP) {
+        const p1 = pick(), p2 = pick();
+        const alpha = Math.random();
+        let child = {
+          layout: (Math.random() < 0.5) ? p1.layout : p2.layout,
+          thick: alpha * p1.thick + (1 - alpha) * p2.thick,
+          height: alpha * p1.height + (1 - alpha) * p2.height,
+          density: Math.round(alpha * p1.density + (1 - alpha) * p2.density)
+        };
+        if (Math.random() < 0.18) child.layout = layouts[Math.floor(Math.random() * 3)];
+        if (Math.random() < 0.25) child.thick += (Math.random() - 0.5) * 1.1;
+        if (Math.random() < 0.25) child.height += (Math.random() - 0.5) * 12;
+        if (Math.random() < 0.25) child.density += Math.round((Math.random() - 0.5) * 5);
+
+        child.thick = Math.max(0.6, Math.min(5.0, child.thick));
+        child.height = Math.max(10, Math.min(60, child.height));
+        child.density = Math.max(4, Math.min(24, child.density));
+        nextPop.push(child);
+      }
+      pop = nextPop;
+      setTimeout(() => requestAnimationFrame(stepGen), 45);
+    }
+
+    requestAnimationFrame(stepGen);
+  }
+
+  function applyGeneToState(g) {
+    state.layout = g.layout;
+    state.thick = g.thick;
+    state.height = g.height;
+    state.density = Math.round(g.density);
+
+    document.querySelectorAll('.layout-btn').forEach(b => b.classList.toggle('active', b.dataset.layout === state.layout));
+    sliderThick.value = state.thick;
+    valThick.textContent = `${state.thick.toFixed(1)} mm`;
+    sliderHeight.value = Math.round(state.height);
+    valHeight.textContent = `${Math.round(state.height)} mm`;
+    sliderDensity.value = state.density;
+    valDensity.textContent = `${state.density} 列`;
+  }
+
+  // --- 熱カラーマップ (青 -> 緑 -> 黄 -> 赤) ---
+  function getThermalRGB(temp, tMin, tMax) {
+    const norm = Math.max(0, Math.min(1, (temp - tMin) / Math.max(1, tMax - tMin)));
+    const r = Math.max(0, Math.min(1, 1.6 * norm - 0.45));
+    const g = Math.max(0, Math.min(1, 1.0 - Math.abs(norm - 0.5) * 1.9));
+    const b = Math.max(0, Math.min(1, 1.0 - 1.7 * norm));
+    return { r, g, b };
+  }
+
+  // --- Three.js 3D FVM ヒートシンク可視化 ---
+  const threeState = {
+    initialized: false,
+    scene: null, camera: null, renderer: null, controls: null,
+    sinkGroup: null,
+    baseMesh: null,
+    finMeshes: [],
+    airParticles: null,
+    lastGeoKey: ''
+  };
+
+  function init3DScene() {
+    if (threeState.initialized || typeof THREE === 'undefined' || !sink3dContainer) return;
+    const w = sink3dContainer.clientWidth || 780;
+    const h = sink3dContainer.clientHeight || 330;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xfaf8f3);
+
+    const camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 60);
+    camera.position.set(3.2, 3.0, 4.4);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    sink3dContainer.insertBefore(renderer.domElement, sink3dContainer.firstChild);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 0.4, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const key = new THREE.DirectionalLight(0xfffaf0, 1.1);
+    key.position.set(5, 8, 5);
+    key.castShadow = true;
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdbeafe, 0.65);
+    fill.position.set(-4, 3, -4);
+    scene.add(fill);
+
+    const grid = new THREE.GridHelper(10, 20, 0xcbd5e1, 0xe7e2d8);
+    grid.position.y = -0.35;
+    scene.add(grid);
+
+    const sinkGroup = new THREE.Group();
+    scene.add(sinkGroup);
+
+    // 気流パーティクル
+    const pCount = 140;
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pCount * 3), 3));
+    pGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pCount * 3), 3));
+    const pMat = new THREE.PointsMaterial({ size: 0.085, vertexColors: true, transparent: true, opacity: 0.85 });
+    const airPts = new THREE.Points(pGeo, pMat);
+    scene.add(airPts);
+
+    threeState.scene = scene;
+    threeState.camera = camera;
+    threeState.renderer = renderer;
+    threeState.controls = controls;
+    threeState.sinkGroup = sinkGroup;
+    threeState.airParticles = airPts;
+    threeState.initialized = true;
+
+    window.addEventListener('resize', () => {
+      if (!sink3dContainer) return;
+      const nw = sink3dContainer.clientWidth || 780;
+      const nh = sink3dContainer.clientHeight || 330;
+      camera.aspect = nw / nh;
+      camera.updateProjectionMatrix();
+      renderer.setSize(nw, nh);
+    });
+  }
+
+  function rebuild3DHeatsink() {
+    if (!threeState.initialized) return;
+    const geoKey = `${state.layout}|${state.thick.toFixed(1)}|${Math.round(state.height)}|${Math.round(state.density)}`;
+    if (threeState.lastGeoKey === geoKey) return;
+    threeState.lastGeoKey = geoKey;
+
+    const grp = threeState.sinkGroup;
+    while (grp.children.length > 0) {
+      const ch = grp.children[0];
+      grp.remove(ch);
+      if (ch.geometry) ch.geometry.dispose();
+    }
+    threeState.finMeshes = [];
+
+    // 3Dスケール: 60mm -> 3.0 units (1mm = 0.05 units)
+    const S = 0.05;
+    const W3 = 60 * S;
+    const L3 = 60 * S;
+    const tB3 = 4 * S;
+    const H3 = state.height * S;
+    const tF3 = state.thick * S;
+    const Nz = Math.round(state.density);
+
+    // 熱源チップ（中央下部）
+    const chipGeo = new THREE.BoxGeometry(28 * S, 0.14, 28 * S);
+    const chipMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.55 });
+    const chip = new THREE.Mesh(chipGeo, chipMat);
+    chip.position.set(0, -tB3 - 0.07, 0);
+    grp.add(chip);
+
+    // ベースプレート（頂点カラーでFVM温度表示）
+    const baseGeo = new THREE.BoxGeometry(L3, tB3, W3, 11, 1, 11);
+    const bPos = baseGeo.attributes.position;
+    baseGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(bPos.count * 3), 3));
+    const baseMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.35 });
+    const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+    baseMesh.position.set(0, -tB3 / 2, 0);
+    grp.add(baseMesh);
+    threeState.baseMesh = baseMesh;
+
+    const finMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.35 });
+
+    if (state.layout === 'plate') {
+      const pitchZ = W3 / Nz;
+      for (let iz = 0; iz < Nz; iz++) {
+        const zPos = -W3 / 2 + (iz + 0.5) * pitchZ;
+        const fGeo = new THREE.BoxGeometry(L3, H3, tF3, 11, 4, 1);
+        fGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(fGeo.attributes.position.count * 3), 3));
+        const mesh = new THREE.Mesh(fGeo, finMat);
+        mesh.position.set(0, H3 / 2, zPos);
+        grp.add(mesh);
+        threeState.finMeshes.push({ mesh, xNorm: null, zNorm: (iz + 0.5) / Nz, isPlate: true });
+      }
+    } else {
+      const isStag = (state.layout === 'pin_staggered');
+      const Nx = Nz;
+      const pitchZ = W3 / Nz;
+      const pitchX = L3 / Nx;
+      const pinGeoBase = new THREE.CylinderGeometry(tF3 * 0.5, tF3 * 0.5, H3, 10, 4);
+      for (let ix = 0; ix < Nx; ix++) {
+        for (let iz = 0; iz < Nz; iz++) {
+          const offsetZ = (isStag && (ix % 2 === 1)) ? pitchZ * 0.45 : 0;
+          const xPos = -L3 / 2 + (ix + 0.5) * pitchX;
+          let zPos = -W3 / 2 + (iz + 0.5) * pitchZ + offsetZ;
+          if (zPos > W3 / 2 - tF3 * 0.5) zPos -= W3;
+          const pGeo = pinGeoBase.clone();
+          pGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pGeo.attributes.position.count * 3), 3));
+          const mesh = new THREE.Mesh(pGeo, finMat);
+          mesh.position.set(xPos, H3 / 2, zPos);
+          grp.add(mesh);
+          threeState.finMeshes.push({
+            mesh,
+            xNorm: (xPos + L3 / 2) / L3,
+            zNorm: (zPos + W3 / 2) / W3,
+            isPlate: false
+          });
+        }
+      }
+      pinGeoBase.dispose();
+    }
+  }
+
+  function update3DScene(res) {
+    if (!threeState.initialized) init3DScene();
+    if (!threeState.initialized) return;
+
+    rebuild3DHeatsink();
+
+    const { NX, NZ, T_base, T_finTip, T_air } = res;
+    const tMin = state.T_amb;
+    const tMax = state.T_src;
+    const S = 0.05;
+    const L3 = 60 * S, W3 = 60 * S, H3 = state.height * S;
+
+    // ベースプレートFVM温度マッピング
+    if (threeState.baseMesh) {
+      const pos = threeState.baseMesh.geometry.attributes.position;
+      const col = threeState.baseMesh.geometry.attributes.color;
+      for (let i = 0; i < pos.count; i++) {
+        const u = Math.max(0, Math.min(0.999, (pos.getX(i) + L3 / 2) / L3));
+        const v = Math.max(0, Math.min(0.999, (pos.getZ(i) + W3 / 2) / W3));
+        const ix = Math.floor(u * NX);
+        const iz = Math.floor(v * NZ);
+        const rgb = getThermalRGB(T_base[ix * NZ + iz], tMin, tMax);
+        col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+      }
+      col.needsUpdate = true;
+    }
+
+    // フィンFVM温度マッピング (根元=T_base -> 先端=T_finTip)
+    for (const f of threeState.finMeshes) {
+      const pos = f.mesh.geometry.attributes.position;
+      const col = f.mesh.geometry.attributes.color;
+      const iz = Math.min(NZ - 1, Math.max(0, Math.floor(f.zNorm * NZ)));
+      for (let i = 0; i < pos.count; i++) {
+        const yFrac = Math.max(0, Math.min(1, (pos.getY(i) + H3 / 2) / Math.max(0.01, H3)));
+        const u = f.isPlate ? Math.max(0, Math.min(0.999, (pos.getX(i) + L3 / 2) / L3)) : f.xNorm;
+        const ix = Math.min(NX - 1, Math.max(0, Math.floor(u * NX)));
+        const Tb = T_base[ix * NZ + iz];
+        const Tt = T_finTip[ix * NZ + iz];
+        const Tlocal = Tb * (1 - yFrac) + Tt * yFrac;
+        const rgb = getThermalRGB(Tlocal, tMin, tMax);
+        col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+      }
+      col.needsUpdate = true;
+    }
+
+    // 3D気流パーティクル（左 -X から流入し、フィン間を抜けて右 +X へ排気されつつ昇温）
+    if (threeState.airParticles) {
+      const pos = threeState.airParticles.geometry.attributes.position;
+      const col = threeState.airParticles.geometry.attributes.color;
+      const n = pos.count;
+      const speedAnim = Math.min(3.5, 0.35 + res.u_ch * 0.35);
+      for (let i = 0; i < n; i++) {
+        const u = ((i / n) + state.time * 0.28 * speedAnim) % 1;
+        const x = -2.1 + u * 4.2;
+        const z = (((i * 37) % 23) / 23 - 0.5) * W3 * 0.92;
+        const y = 0.08 + (((i * 19) % 11) / 11) * H3 * 0.88;
+        pos.setXYZ(i, x, y, z);
+
+        const ix = Math.min(NX - 1, Math.max(0, Math.floor(((x + L3 / 2) / L3) * NX)));
+        const Ta = (x < -L3 / 2) ? state.T_amb : T_air[ix];
+        const rgb = getThermalRGB(Ta, tMin, tMax);
+        col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+      }
+      pos.needsUpdate = true;
+      col.needsUpdate = true;
+    }
+
+    threeState.controls.update();
+    threeState.renderer.render(threeState.scene, threeState.camera);
+  }
+
+  // --- FVM軸方向温度プロファイル描画 ---
+  function drawFVMProfile(res) {
+    const W = fvmProfileCanvas.width;
+    const H = fvmProfileCanvas.height;
+    pCtx.clearRect(0, 0, W, H);
+    pCtx.fillStyle = '#faf8f3';
+    pCtx.fillRect(0, 0, W, H);
+
+    const gx0 = 60, gxW = W - 95, gy0 = 24, gyH = H - 44;
+    pCtx.fillStyle = '#ffffff';
+    pCtx.fillRect(gx0, gy0, gxW, gyH);
+    pCtx.strokeStyle = '#cbd5e1';
+    pCtx.strokeRect(gx0, gy0, gxW, gyH);
+
+    pCtx.fillStyle = '#2d3138';
+    pCtx.font = 'bold 11px "Zen Maru Gothic", sans-serif';
+    pCtx.fillText('FVM解析結果：気流方向 x に沿う 基板温度・フィン先端温度・流路空気温度 T_air(x) 分布', gx0 + 4, 15);
+
+    const tMin = state.T_amb - 2;
+    const tMax = state.T_src + 4;
+    const tToY = (t) => gy0 + gyH - ((t - tMin) / Math.max(5, tMax - tMin)) * gyH;
+
+    pCtx.save();
+    pCtx.beginPath();
+    pCtx.rect(gx0 + 1, gy0 + 1, gxW - 2, gyH - 2);
+    pCtx.clip();
+
+    const midZ = Math.floor(res.NZ / 2);
+    const drawLine = (getter, color, dash = []) => {
+      pCtx.beginPath();
+      for (let ix = 0; ix < res.NX; ix++) {
+        const x = gx0 + (ix / (res.NX - 1)) * gxW;
+        const y = tToY(getter(ix));
+        if (ix === 0) pCtx.moveTo(x, y); else pCtx.lineTo(x, y);
+      }
+      pCtx.strokeStyle = color;
+      pCtx.lineWidth = 2.2;
+      pCtx.setLineDash(dash);
+      pCtx.stroke();
+      pCtx.setLineDash([]);
+    };
+
+    drawLine(ix => res.T_base[ix * res.NZ + midZ], '#dc2626');
+    drawLine(ix => res.T_finTip[ix * res.NZ + midZ], '#ea580c', [5, 3]);
+    drawLine(ix => res.T_air[ix], '#0284c7');
+    pCtx.restore();
+
+    pCtx.font = 'bold 10px sans-serif';
+    pCtx.fillStyle = '#dc2626'; pCtx.fillText('― 基板中央温度', gx0 + gxW - 285, gy0 + 14);
+    pCtx.fillStyle = '#ea580c'; pCtx.fillText('-- フィン先端温度', gx0 + gxW - 190, gy0 + 14);
+    pCtx.fillStyle = '#0284c7'; pCtx.fillText('― 空気流温度 T_air', gx0 + gxW - 95, gy0 + 14);
+
+    pCtx.fillStyle = '#5c6470';
+    pCtx.font = '10px sans-serif';
+    pCtx.fillText(`${Math.round(state.T_src)}℃`, 18, tToY(state.T_src) + 3);
+    pCtx.fillText(`${Math.round(state.T_amb)}℃`, 18, tToY(state.T_amb) + 3);
+    pCtx.fillText('流入端 x=0mm', gx0, gy0 + gyH + 14);
+    pCtx.fillText('排気端 x=60mm', gx0 + gxW - 72, gy0 + gyH + 14);
+  }
+
+  // --- GA進化曲線描画 ---
+  function drawGAChart() {
+    const W = gaCanvas.width;
+    const H = gaCanvas.height;
+    gCtx.clearRect(0, 0, W, H);
+    gCtx.fillStyle = '#faf8f3';
+    gCtx.fillRect(0, 0, W, H);
+
+    const padL = 58, padR = 24, padT = 24, padB = 34;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    gCtx.fillStyle = '#ffffff';
+    gCtx.fillRect(padL, padT, pw, ph);
+    gCtx.strokeStyle = '#cbd5e1';
+    gCtx.strokeRect(padL, padT, pw, ph);
+
+    if (state.gaHistory.length === 0) {
+      gCtx.fillStyle = '#64748b';
+      gCtx.font = '12px "Zen Maru Gothic", sans-serif';
+      gCtx.fillText('「GA最適化を実行」を押すと、世代ごとの最良放熱量 Q [W] の進化曲線が表示されます', padL + 110, padT + ph / 2);
+      return;
+    }
+
+    const qVals = state.gaHistory.map(h => h.bestQ);
+    const qMin = Math.min(...qVals) * 0.92;
+    const qMax = Math.max(...qVals) * 1.05;
+
+    gCtx.save();
+    gCtx.beginPath();
+    gCtx.rect(padL + 1, padT + 1, pw - 2, ph - 2);
+    gCtx.clip();
+
+    gCtx.beginPath();
+    state.gaHistory.forEach((h, i) => {
+      const x = padL + ((h.gen - 1) / 39) * pw;
+      const y = padT + ph - ((h.bestQ - qMin) / Math.max(1, qMax - qMin)) * ph;
+      if (i === 0) gCtx.moveTo(x, y); else gCtx.lineTo(x, y);
+    });
+    gCtx.strokeStyle = '#16a34a';
+    gCtx.lineWidth = 2.5;
+    gCtx.stroke();
+    gCtx.restore();
+
+    gCtx.fillStyle = '#166534';
+    gCtx.font = 'bold 11px sans-serif';
+    gCtx.fillText(`最良放熱量 Q_total 推移 (${qMin.toFixed(1)}W 〜 ${qMax.toFixed(1)}W)`, padL + 8, 16);
+    gCtx.fillStyle = '#5c6470';
+    gCtx.font = '10px sans-serif';
+    gCtx.fillText('第1世代', padL, H - 10);
+    gCtx.fillText('第40世代', padL + pw - 44, H - 10);
+  }
+
+  function updateAllUI(preRes) {
+    const res = preRes || solveFVM(state);
+    fvmBadge.textContent = `R_th = ${res.R_th.toFixed(2)} K/W`;
+    scaleMin.textContent = `${Math.round(state.T_amb)}℃`;
+    scaleMax.textContent = `${Math.round(state.T_src)}℃`;
+
+    kpiQ.textContent = `${res.Q_total.toFixed(1)} W`;
+    kpiEff.textContent = `フィン効率 η_f：${Math.round(res.eta_fin * 100)} %`;
+    kpiRth.textContent = `${res.R_th.toFixed(2)} K/W`;
+    kpiHconv.textContent = `対流熱伝達率 h：${Math.round(res.h_conv)} W/(m²·K)`;
+    kpiDp.textContent = `${res.dP.toFixed(1)} Pa`;
+    kpiUch.textContent = `流路実効風速：${res.u_ch.toFixed(2)} m/s`;
+    kpiArea.textContent = `${(res.totalArea * 1e4).toFixed(1)} cm²`;
+    kpiMass.textContent = `質量：${Math.round(res.totalMass)} g`;
+
+    drawFVMProfile(res);
+    update3DScene(res);
+  }
+
+  // --- イベント設定 ---
+  document.querySelectorAll('.layout-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.layout-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.layout = btn.dataset.layout;
+      updateAllUI();
+    });
+  });
+
+  matSelect.addEventListener('change', () => { state.mat = matSelect.value; updateAllUI(); });
+  convSelect.addEventListener('change', () => { state.conv = convSelect.value; updateAllUI(); });
+  gaGoalSelect.addEventListener('change', () => { state.gaGoal = gaGoalSelect.value; });
+
+  function bindSlider(el, valEl, key, fmt) {
+    el.addEventListener('input', () => {
+      state[key] = parseFloat(el.value);
+      valEl.textContent = fmt(state[key]);
+      updateAllUI();
+    });
+  }
+  bindSlider(sliderTsrc, valTsrc, 'T_src', v => `${Math.round(v)} ℃`);
+  bindSlider(sliderTamb, valTamb, 'T_amb', v => `${Math.round(v)} ℃`);
+  bindSlider(sliderVel, valVel, 'vel', v => `${v.toFixed(1)} m/s`);
+  bindSlider(sliderThick, valThick, 'thick', v => `${v.toFixed(1)} mm`);
+  bindSlider(sliderHeight, valHeight, 'height', v => `${Math.round(v)} mm`);
+  bindSlider(sliderDensity, valDensity, 'density', v => `${Math.round(v)} 列`);
+
+  btnRunGA.addEventListener('click', runGA);
+  btnStartGA2.addEventListener('click', runGA);
+
+  btnReset.addEventListener('click', () => {
+    state.layout = 'plate'; state.mat = 'al'; state.conv = 'forced';
+    state.T_src = 85; state.T_amb = 25; state.vel = 2.5;
+    state.thick = 1.6; state.height = 28; state.density = 11;
+    state.gaHistory = [];
+    document.querySelectorAll('.layout-btn').forEach(b => b.classList.toggle('active', b.dataset.layout === 'plate'));
+    matSelect.value = 'al'; convSelect.value = 'forced';
+    sliderTsrc.value = 85; valTsrc.textContent = '85 ℃';
+    sliderTamb.value = 25; valTamb.textContent = '25 ℃';
+    sliderVel.value = 2.5; valVel.textContent = '2.5 m/s';
+    sliderThick.value = 1.6; valThick.textContent = '1.6 mm';
+    sliderHeight.value = 28; valHeight.textContent = '28 mm';
+    sliderDensity.value = 11; valDensity.textContent = '11 列';
+    gaStatusBadge.textContent = '待機中（手動設定可）';
+    drawGAChart();
+    updateAllUI();
+  });
+
+  btnTheory.addEventListener('click', () => theoryModal.classList.add('open'));
+  btnCloseTheory.addEventListener('click', () => theoryModal.classList.remove('open'));
+  theoryModal.addEventListener('click', (e) => { if (e.target === theoryModal) theoryModal.classList.remove('open'); });
+
+  let lastTs = performance.now();
+  let cachedRes = solveFVM(state);
+  function animate(now) {
+    const dt = Math.min(0.05, (now - lastTs) / 1000);
+    lastTs = now;
+    state.time += dt;
+    if (!state.gaRunning) {
+      cachedRes = solveFVM(state);
+      update3DScene(cachedRes);
+    }
+    requestAnimationFrame(animate);
+  }
+
+  drawGAChart();
+  updateAllUI(cachedRes);
+  requestAnimationFrame(animate);
+})();

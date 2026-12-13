@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>㉙ ヒートシンク設計（FVM熱流体解析・GA最適化）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link rel="stylesheet" href="style.css?v=20261213">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>🧊 ㉙ ヒートシンク設計（FVM熱流体解析・遺伝的アルゴリズム最適化）</h1>
+        <p>有限体積法（FVM）で基板・フィン伝熱と流路空気昇温を連成解析し、板状／剣山状の厚さ・長さ・密度・配置を遺伝的アルゴリズム（GA）で自動最適化</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnRunGA" class="btn btn-ga">🧬 GA最適化を実行</button>
+        <button id="btnReset" class="btn">🔄 リセット</button>
+        <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <div class="left-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🔥 3D FVM 温度分布・流路気流モデル（剣山状 / 板状）</span>
+            <span id="fvmBadge" class="badge-pill">R_th = -- K/W</span>
+          </div>
+
+          <div class="layout-bar">
+            <button class="layout-btn active" data-layout="plate">板状フィン（Plate Fin）</button>
+            <button class="layout-btn" data-layout="pin_inline">剣山状（並列配置 Inline）</button>
+            <button class="layout-btn" data-layout="pin_staggered">剣山状（千鳥配置 Staggered）</button>
+          </div>
+
+          <div class="canvas-wrap" style="position:relative;">
+            <div id="sink3dContainer" style="width:100%; height:330px; position:relative; cursor:grab;">
+              <div style="position:absolute; right:10px; top:10px; background:rgba(255,255,255,0.92); border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; font-size:10px; pointer-events:none;">
+                <div style="font-weight:700; margin-bottom:3px;">FVM 温度分布 [℃]</div>
+                <div style="display:flex; align-items:center; gap:5px;">
+                  <span id="scaleMin">25℃</span>
+                  <div style="width:76px; height:8px; border-radius:4px; background:linear-gradient(90deg, #0284c7, #22c55e, #facc15, #ef4444);"></div>
+                  <span id="scaleMax">85℃</span>
+                </div>
+              </div>
+              <div style="position:absolute; left:10px; bottom:8px; font-size:11px; color:#5c6470; background:rgba(255,255,255,0.82); padding:3px 8px; border-radius:6px; pointer-events:none; border:1px solid #e5e0d5;">
+                左ドラッグ: 360°回転 | ホイール: ズーム | 右ドラッグ: 平行移動
+              </div>
+            </div>
+            <canvas id="fvmProfileCanvas" width="820" height="145" style="border-top:1px solid #e5e0d5;"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>🧬 遺伝的アルゴリズム（GA）による形状・配置最適化</span>
+            <span id="gaStatusBadge" class="badge-pill ga">待機中（手動設定可）</span>
+          </div>
+          <div class="ga-controls">
+            <div class="select-box" style="min-width:210px; flex:1;">
+              <select id="gaGoalSelect">
+                <option value="balanced" selected>バランス最適（放熱最大化＋低圧損＋軽量）</option>
+                <option value="max_q">最大放熱量優先（熱抵抗最小化）</option>
+                <option value="lightweight">省材料・軽量高効率優先</option>
+              </select>
+            </div>
+            <button id="btnStartGA2" class="btn btn-ga">▶ 40世代 進化計算</button>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="gaCanvas" width="820" height="205"></canvas>
+          </div>
+          <p id="gaResultNote" style="margin:8px 0 0; font-size:0.80rem; color:var(--text-sub);">
+            「GA最適化を実行」を押すと、配置（板状・剣山並列・剣山千鳥）・厚さ・長さ・密度の32個体×40世代の進化計算でFVM最適解を探索します。
+          </p>
+        </div>
+      </div>
+
+      <div class="right-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🎛️ 熱境界条件・フィン設計変数（GA遺伝子）</span>
+          </div>
+
+          <div class="select-row">
+            <div class="select-box">
+              <label for="matSelect">ヒートシンク材質</label>
+              <select id="matSelect">
+                <option value="al" selected>アルミニウム (k = 205 W/m·K)</option>
+                <option value="cu">銅 (k = 398 W/m·K)</option>
+              </select>
+            </div>
+            <div class="select-box">
+              <label for="convSelect">冷却方式（気流条件）</label>
+              <select id="convSelect">
+                <option value="forced" selected>強制対流（ファン送風）</option>
+                <option value="natural">自然対流（ファンレス）</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-grid">
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>熱源温度 $T_{\mathrm{source}}$</span>
+                <span id="valTsrc" class="slider-val">85 ℃</span>
+              </div>
+              <input id="sliderTsrc" type="range" min="45" max="130" step="1" value="85">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>空間温度 $T_{\mathrm{amb}}$</span>
+                <span id="valTamb" class="slider-val">25 ℃</span>
+              </div>
+              <input id="sliderTamb" type="range" min="10" max="50" step="1" value="25">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>流入風速 $U_{\infty}$</span>
+                <span id="valVel" class="slider-val">2.5 m/s</span>
+              </div>
+              <input id="sliderVel" type="range" min="0.4" max="6.0" step="0.1" value="2.5">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>フィン厚さ / 径 $t$</span>
+                <span id="valThick" class="slider-val">1.6 mm</span>
+              </div>
+              <input id="sliderThick" type="range" min="0.6" max="5.0" step="0.1" value="1.6">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>フィン長さ（高さ）$H$</span>
+                <span id="valHeight" class="slider-val">28 mm</span>
+              </div>
+              <input id="sliderHeight" type="range" min="10" max="60" step="1" value="28">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>フィン密度（列数 $N_z$）</span>
+                <span id="valDensity" class="slider-val">11 列</span>
+              </div>
+              <input id="sliderDensity" type="range" min="4" max="24" step="1" value="11">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📊 FVM 解析結果サマリー</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">総放熱量 $Q_{\mathrm{total}}$</div>
+              <div id="kpiQ" class="kpi-value">-- W</div>
+              <div id="kpiEff" class="kpi-sub">フィン効率 η_f：-- %</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">総合熱抵抗 $R_{\mathrm{th}}$</div>
+              <div id="kpiRth" class="kpi-value">-- K/W</div>
+              <div id="kpiHconv" class="kpi-sub">対流熱伝達率 h：--</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">流路圧力損失 $\Delta P$</div>
+              <div id="kpiDp" class="kpi-value">-- Pa</div>
+              <div id="kpiUch" class="kpi-sub">流路内実効風速：-- m/s</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">伝熱面積 ＆ 質量</div>
+              <div id="kpiArea" class="kpi-value">-- cm²</div>
+              <div id="kpiMass" class="kpi-sub">質量：-- g</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 基礎理論モーダル -->
+  <div id="theoryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📖 有限体積法（FVM）と遺伝的アルゴリズム（GA）の基礎理論</h2>
+        <button id="btnCloseTheory" class="btn">✕ 閉じる</button>
+      </div>
+
+      <div class="theory-sec">
+        <h3>1. 有限体積法（FVM）による基板・フィン連成伝熱</h3>
+        <p>ベースプレート（2D格子）および各フィン（高さ方向1D分割）を検査体積（Control Volume）に分割し、各セルで熱流束の保存則を解きます：</p>
+        <p>$$\sum_{f} k A_f \frac{T_N - T_P}{d_{PN}} - h_{\mathrm{local}} P_{\mathrm{fin}} \Delta y \, (T_P - T_{\mathrm{air},x}) = 0$$</p>
+        <p>同時に、空気流路方向に沿う空気温度 $T_{\mathrm{air}}(x)$ のエネルギー保存式 $\dot{m}_{\mathrm{ch}} c_p \frac{dT_{\mathrm{air}}}{dx} = q''_{\mathrm{conv}}(x)$ を連成求解し、下流側の冷却能力低下（熱境界層発達・空気昇温）を再現します。</p>
+      </div>
+
+      <div class="theory-sec">
+        <h3>2. 剣山状（並列/千鳥）vs 板状フィンのトレードオフ</h3>
+        <p>フィン密度を上げると伝熱面積 $A_{\mathrm{surf}}$ は増えますが、流路隙間が狭まり圧力損失 $\Delta P$ が急増して流路実効風速 $u_{\mathrm{ch}}$ が低下します。千鳥配置（Staggered）の剣山状フィンは乱流混合により高いヌセルト数 $Nu$ を得られますが、$\Delta P$ も大きくなるため最適化が重要です。</p>
+      </div>
+
+      <div class="theory-sec">
+        <h3>3. 遺伝的アルゴリズム（GA）による最適設計</h3>
+        <p>配置 $L \in \{\text{板状}, \text{剣山並列}, \text{剣山千鳥}\}$・厚さ $t$・高さ $H$・密度 $N_z$ を遺伝子として 32 個体を生成し、エリート保存・トーナメント選択・BLX-α交叉・突然変異を繰り返して目的関数（放熱量 $Q_{\mathrm{total}}$、圧損 $\Delta P$、質量 $m$ のトレードオフ）を最大化します。</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="heat_sink.js?v=20261213"></script>
+</body>
+</html>
