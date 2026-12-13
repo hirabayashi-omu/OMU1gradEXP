@@ -17,6 +17,9 @@
   const matSelect = document.getElementById('matSelect');
   const convSelect = document.getElementById('convSelect');
   const gaGoalSelect = document.getElementById('gaGoalSelect');
+  const cutAxisSelect = document.getElementById('cutAxisSelect');
+  const cutPosSlider = document.getElementById('cutPosSlider');
+  const cutPosVal = document.getElementById('cutPosVal');
 
   const sliderTsrc = document.getElementById('sliderTsrc');
   const sliderTamb = document.getElementById('sliderTamb');
@@ -63,6 +66,8 @@
     height: 28,   // mm
     density: 11,  // count along Z
     gaGoal: 'balanced',
+    cutAxis: 'off', // 'off' | 'z' | 'x' | 'y'
+    cutPos: 50,     // 5..95 (%)
     gaRunning: false,
     gaHistory: [],
     time: 0
@@ -431,6 +436,9 @@
     baseMesh: null,
     finMeshes: [],
     airParticles: null,
+    clipPlane: null,
+    cutSliceMesh: null,
+    clipMaterials: [],
     lastGeoKey: ''
   };
 
@@ -449,6 +457,7 @@
     renderer.setSize(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
+    renderer.localClippingEnabled = true;
     sink3dContainer.insertBefore(renderer.domElement, sink3dContainer.firstChild);
 
     const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -487,6 +496,18 @@
     threeState.controls = controls;
     threeState.sinkGroup = sinkGroup;
     threeState.airParticles = airPts;
+    threeState.clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 10);
+
+    // 断面カット位置のFVM温度コンター平面
+    const sliceGeo = new THREE.PlaneGeometry(3.4, 3.4, 20, 20);
+    sliceGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(sliceGeo.attributes.position.count * 3), 3));
+    const sliceMat = new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false
+    });
+    const cutSliceMesh = new THREE.Mesh(sliceGeo, sliceMat);
+    cutSliceMesh.visible = false;
+    scene.add(cutSliceMesh);
+    threeState.cutSliceMesh = cutSliceMesh;
     threeState.initialized = true;
 
     window.addEventListener('resize', () => {
@@ -512,6 +533,7 @@
       if (ch.geometry) ch.geometry.dispose();
     }
     threeState.finMeshes = [];
+    threeState.clipMaterials = [];
 
     // 3Dスケール: 60mm -> 3.0 units (1mm = 0.05 units)
     const S = 0.05;
@@ -522,9 +544,14 @@
     const tF3 = state.thick * S;
     const Nz = Math.round(state.density);
 
+    const activePlanes = (state.cutAxis !== 'off' && threeState.clipPlane) ? [threeState.clipPlane] : [];
+
     // 熱源チップ（中央下部）
     const chipGeo = new THREE.BoxGeometry(28 * S, 0.14, 28 * S);
-    const chipMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.55 });
+    const chipMat = new THREE.MeshStandardMaterial({
+      color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.55,
+      side: THREE.DoubleSide, clippingPlanes: activePlanes
+    });
     const chip = new THREE.Mesh(chipGeo, chipMat);
     chip.position.set(0, -tB3 - 0.07, 0);
     grp.add(chip);
@@ -533,13 +560,20 @@
     const baseGeo = new THREE.BoxGeometry(L3, tB3, W3, 11, 1, 11);
     const bPos = baseGeo.attributes.position;
     baseGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(bPos.count * 3), 3));
-    const baseMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.35 });
+    const baseMat = new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.4, metalness: 0.35,
+      side: THREE.DoubleSide, clippingPlanes: activePlanes
+    });
     const baseMesh = new THREE.Mesh(baseGeo, baseMat);
     baseMesh.position.set(0, -tB3 / 2, 0);
     grp.add(baseMesh);
     threeState.baseMesh = baseMesh;
 
-    const finMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.35 });
+    const finMat = new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.38, metalness: 0.35,
+      side: THREE.DoubleSide, clippingPlanes: activePlanes
+    });
+    threeState.clipMaterials.push(chipMat, baseMat, finMat);
 
     if (state.layout === 'plate') {
       const pitchZ = W3 / Nz;
@@ -649,7 +683,83 @@
     }
 
     threeState.controls.update();
+    updateCutSlice(res, L3, W3, H3, 4 * S);
     threeState.renderer.render(threeState.scene, threeState.camera);
+  }
+
+  function updateCutSlice(res, L3, W3, H3, tB3) {
+    if (!threeState.clipPlane || !threeState.cutSliceMesh) return;
+    const axis = state.cutAxis;
+    const frac = state.cutPos / 100;
+    const planes = (axis === 'off') ? [] : [threeState.clipPlane];
+    for (const m of threeState.clipMaterials) {
+      if (m.clippingPlanes.length !== planes.length) {
+        m.clippingPlanes = planes;
+        m.needsUpdate = true;
+      }
+    }
+
+    const slice = threeState.cutSliceMesh;
+    if (axis === 'off') {
+      slice.visible = false;
+      return;
+    }
+    slice.visible = true;
+    const { NX, NZ, T_base, T_finTip, T_air } = res;
+    const tMin = state.T_amb, tMax = state.T_src;
+    const pos = slice.geometry.attributes.position;
+    const col = slice.geometry.attributes.color;
+
+    if (axis === 'z') {
+      const zCut = (frac - 0.5) * W3;
+      threeState.clipPlane.set(new THREE.Vector3(0, 0, -1), zCut);
+      slice.rotation.set(0, 0, 0);
+      slice.position.set(0, (H3 - tB3) * 0.5, zCut);
+      slice.scale.set(L3 / 3.4, (H3 + tB3) / 3.4, 1);
+      const iz = Math.min(NZ - 1, Math.max(0, Math.floor(frac * NZ)));
+      for (let i = 0; i < pos.count; i++) {
+        const u = Math.max(0, Math.min(0.999, (pos.getX(i) + 1.7) / 3.4));
+        const v = Math.max(0, Math.min(1, (pos.getY(i) + 1.7) / 3.4));
+        const ix = Math.floor(u * NX);
+        const Tb = T_base[ix * NZ + iz], Tt = T_finTip[ix * NZ + iz];
+        const Tloc = (v < 0.15) ? Tb : (Tb * (1 - v) + Tt * v * 0.65 + T_air[ix] * v * 0.35);
+        const rgb = getThermalRGB(Tloc, tMin, tMax);
+        col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+      }
+    } else if (axis === 'x') {
+      const xCut = (frac - 0.5) * L3;
+      threeState.clipPlane.set(new THREE.Vector3(-1, 0, 0), xCut);
+      slice.rotation.set(0, Math.PI / 2, 0);
+      slice.position.set(xCut, (H3 - tB3) * 0.5, 0);
+      slice.scale.set(W3 / 3.4, (H3 + tB3) / 3.4, 1);
+      const ix = Math.min(NX - 1, Math.max(0, Math.floor(frac * NX)));
+      for (let i = 0; i < pos.count; i++) {
+        const u = Math.max(0, Math.min(0.999, (pos.getX(i) + 1.7) / 3.4));
+        const v = Math.max(0, Math.min(1, (pos.getY(i) + 1.7) / 3.4));
+        const iz = Math.floor(u * NZ);
+        const Tb = T_base[ix * NZ + iz], Tt = T_finTip[ix * NZ + iz];
+        const Tloc = (v < 0.15) ? Tb : (Tb * (1 - v) + Tt * v * 0.65 + T_air[ix] * v * 0.35);
+        const rgb = getThermalRGB(Tloc, tMin, tMax);
+        col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+      }
+    } else {
+      const yCut = -tB3 + frac * (H3 + tB3);
+      threeState.clipPlane.set(new THREE.Vector3(0, -1, 0), yCut);
+      slice.rotation.set(-Math.PI / 2, 0, 0);
+      slice.position.set(0, yCut, 0);
+      slice.scale.set(L3 / 3.4, W3 / 3.4, 1);
+      const yFinFrac = Math.max(0, Math.min(1, yCut / Math.max(0.01, H3)));
+      for (let i = 0; i < pos.count; i++) {
+        const u = Math.max(0, Math.min(0.999, (pos.getX(i) + 1.7) / 3.4));
+        const v = Math.max(0, Math.min(0.999, (pos.getY(i) + 1.7) / 3.4));
+        const ix = Math.floor(u * NX), iz = Math.floor(v * NZ);
+        const Tb = T_base[ix * NZ + iz], Tt = T_finTip[ix * NZ + iz];
+        const Tloc = Tb * (1 - yFinFrac) + Tt * yFinFrac;
+        const rgb = getThermalRGB(Tloc, tMin, tMax);
+        col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+      }
+    }
+    col.needsUpdate = true;
   }
 
   // --- FVM軸方向温度プロファイル ＋ 横方向気流CFD流速場・抗力係数描画 ---
@@ -882,6 +992,19 @@
   matSelect.addEventListener('change', () => { state.mat = matSelect.value; updateAllUI(); });
   convSelect.addEventListener('change', () => { state.conv = convSelect.value; updateAllUI(); });
   gaGoalSelect.addEventListener('change', () => { state.gaGoal = gaGoalSelect.value; });
+
+  if (cutAxisSelect && cutPosSlider) {
+    cutAxisSelect.addEventListener('change', () => {
+      state.cutAxis = cutAxisSelect.value;
+      cutPosSlider.disabled = (state.cutAxis === 'off');
+      updateAllUI();
+    });
+    cutPosSlider.addEventListener('input', () => {
+      state.cutPos = parseFloat(cutPosSlider.value);
+      if (cutPosVal) cutPosVal.textContent = `${Math.round(state.cutPos)}%`;
+      updateAllUI();
+    });
+  }
 
   function bindSlider(el, valEl, key, fmt) {
     el.addEventListener('input', () => {

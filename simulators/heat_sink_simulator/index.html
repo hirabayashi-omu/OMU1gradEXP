@@ -45,6 +45,17 @@
 
           <div class="canvas-wrap" style="position:relative;">
             <div id="sink3dContainer" style="width:100%; height:330px; position:relative; cursor:grab;">
+              <div style="position:absolute; left:10px; top:10px; background:rgba(255,255,255,0.92); border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; font-size:10px; display:flex; align-items:center; gap:6px; z-index:5;">
+                <span style="font-weight:700; color:#075985;">✂️ 断面カット:</span>
+                <select id="cutAxisSelect" style="font-size:10px; padding:2px 4px; border-radius:5px; border:1px solid #cbd5e1; background:#f8fafc; font-weight:700;">
+                  <option value="off" selected>OFF（全体表示）</option>
+                  <option value="z">Z断面（側面）</option>
+                  <option value="x">X断面（正面）</option>
+                  <option value="y">Y断面（水平）</option>
+                </select>
+                <input id="cutPosSlider" type="range" min="5" max="95" step="1" value="50" style="width:74px; accent-color:#0284c7;" disabled>
+                <span id="cutPosVal" style="min-width:28px; font-weight:700; color:#0284c7;">50%</span>
+              </div>
               <div style="position:absolute; right:10px; top:10px; background:rgba(255,255,255,0.92); border:1px solid #cbd5e1; border-radius:8px; padding:6px 10px; font-size:10px; pointer-events:none;">
                 <div style="font-weight:700; margin-bottom:3px;">FVM 温度分布 [℃]</div>
                 <div style="display:flex; align-items:center; gap:5px;">
@@ -213,6 +224,6 @@
     </div>
   </div>
 
-  <script src="heat_sink.js?v=20261213v4"></script>
+  <script src="heat_sink.js?v=20261213v5"></script>
 </body>
 </html>
