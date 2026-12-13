@@ -67,6 +67,7 @@
   let ugX = new Float32Array(NX * NY);
   let ugY = new Float32Array(NX * NY);
   let tGas = new Float32Array(NY);
+  let bubbles = []; // 独立上昇気泡（Davidson二相流理論：過剰ガス U0 - U_mf が気泡を形成）
 
   function getVisRadius() {
     return 0.0025 * Math.pow(state.dp_mm / 1.4, 0.35);
@@ -119,6 +120,7 @@
     state.history = [];
     epsG.fill(1.0);
     tGas.fill(state.T_in);
+    bubbles = [];
   }
 
   // Euler CFD 格子更新（空隙率 ε_g、気泡チャネル、Gidaspow抗力場）
@@ -139,89 +141,82 @@
       epsG[k] = Math.max(0.38, Math.min(1.0, epsG[k]));
     }
 
-    // 2. 2D Eulerian 圧力ポアソン方程式 ∇·(K(ε_g) ∇P) = 0 による局所気泡上昇・バイパス流の求解
+    // 2. Davidson 二相流理論に基づく気相速度場 (乳化相は U_mf で安定保持し、過剰ガス U0 - U_mf が局所気泡を形成して上昇)
     const U0 = state.U0;
     const Umf = computeUmf(state.dp_mm * 1e-3, state.rhop);
-    const excessRatio = Math.max(0, (U0 - Umf * 0.85) / Math.max(0.1, U0));
+    const uExcess = Math.max(0, U0 - Umf);
 
-    // 各セルのErgun透過率 K_ij（空隙率が高い気泡内ほど透過率が高くガスが局所集中する）
-    for (let k = 0; k < NX * NY; k++) {
-      const eg = epsG[k];
-      const es = 1.0 - eg;
-      const ergunRes = (150 * es * es) / Math.pow(eg, 3) + 2.0;
-      kPerm[k] = 1.0 / ergunRes;
+    // 気泡の生成（底部多孔分散板の複数位置から独立に核生成）
+    if (uExcess > 0.03) {
+      const spawnRate = Math.min(8.0, 2.2 + uExcess * 3.5);
+      if (bubbles.length < 7 && Math.random() < spawnRate * dt) {
+        const rb = 0.015 + Math.min(0.022, uExcess * 0.014) * (0.75 + Math.random() * 0.5);
+        bubbles.push({
+          x: rb * 1.4 + Math.random() * (W_BED - rb * 2.8),
+          y: rb * 0.8,
+          r: rb,
+          vy: 0.71 * Math.sqrt(GRAV * (2 * rb)) * (0.85 + uExcess * 0.35)
+        });
+      }
     }
 
-    // 底部多孔板のマルチオリフィス気泡核生成（空間的に独立した複数の気泡プルーム）
-    const pBot = new Float32Array(NX);
-    for (let i = 0; i < NX; i++) {
-      // 3〜4箇所の独立したノズル気泡核が時間的に位相をずらして発生（槽全体の単一回転を防ぐ）
-      const wave1 = Math.max(0, Math.sin(state.time * 5.2 + i * 1.95));
-      const wave2 = Math.max(0, Math.cos(state.time * 3.7 - i * 2.55));
-      const pulse = (wave1 * wave1 + wave2 * wave2) * 0.55 * excessRatio;
-      pBot[i] = 1.0 + pulse * 0.9;
+    // 気泡の上昇・成長・層表面での破裂
+    let bedTopY = 0.25;
+    for (let j = NY - 1; j >= 0; j--) {
+      let rowSolid = 0;
+      for (let i = 0; i < NX; i++) rowSolid += (1.0 - epsG[j * NX + i]);
+      if (rowSolid / NX > 0.15) { bedTopY = (j + 1) * DY; break; }
+    }
+    for (let b = bubbles.length - 1; b >= 0; b--) {
+      const bub = bubbles[b];
+      bub.y += bub.vy * dt;
+      bub.r = Math.min(0.038, bub.r + uExcess * 0.004 * dt);
+      if (bub.y - bub.r > bedTopY + 0.02 || uExcess <= 0.01) {
+        bubbles.splice(b, 1);
+      }
     }
 
-    // Gauss-Seidel SOR 反復で2Dガス圧力場 P_gas を求解
-    for (let iter = 0; iter < 14; iter++) {
-      for (let j = 0; j < NY; j++) {
-        for (let i = 0; i < NX; i++) {
-          const idx = j * NX + i;
-          if (j === NY - 1) {
-            pGas[idx] = 0.0;
-            continue;
+    // 乳化相のベース上昇速度（Umf 付近に保ち、層全体がピストン持ち上がりするのを防ぐ）
+    const uEmulsion = (U0 <= Umf) ? U0 : (Umf * 0.94);
+
+    for (let j = 0; j < NY; j++) {
+      const cy = (j + 0.5) * DY;
+      for (let i = 0; i < NX; i++) {
+        const cx = (i + 0.5) * DX;
+        const idx = j * NX + i;
+        const eg = epsG[idx];
+
+        let vxCell = 0;
+        let vyCell = (eg >= 0.94) ? (U0 * 0.55) : (uEmulsion / Math.max(0.42, eg));
+
+        // 各独立気泡まわりの Davidson ポテンシャル流場（気泡屋根で左右へ押し広げ、ウェイクで引き上げる）
+        for (let b = 0; b < bubbles.length; b++) {
+          const bub = bubbles[b];
+          const dxB = cx - bub.x;
+          const dyB = cy - bub.y;
+          const dist = Math.hypot(dxB, dyB);
+          if (dist < bub.r * 2.4 && dist > 1e-5) {
+            const nx = dxB / dist;
+            const ny = dyB / dist;
+            const strength = Math.max(0, 1.0 - dist / (bub.r * 2.4));
+            const jetGain = (0.85 + uExcess * 1.4) * strength;
+            if (dyB > -bub.r * 0.15 && dist < bub.r * 1.35) {
+              // 気泡内部・ドーム屋根：粒子を左右外側へ押し退けて明瞭な空隙(泡)を作る
+              vxCell += Math.sign(dxB || (i - NX * 0.5)) * jetGain * 1.45;
+              vyCell += jetGain * 0.55;
+            } else if (dyB <= -bub.r * 0.15) {
+              // 気泡ウェイク（下部）：後流粒子を中央へ吸い上げて上へ運ぶ
+              vxCell -= nx * jetGain * 0.75;
+              vyCell += jetGain * 1.55;
+            } else {
+              // 気泡側方：濃厚相が下へ回り込む下降循環
+              vyCell -= strength * 0.45 * (0.4 + uExcess * 0.4);
+            }
           }
-          const kC = kPerm[idx];
-          const kL = (i > 0) ? 0.5 * (kC + kPerm[idx - 1]) : 0;
-          const kR = (i < NX - 1) ? 0.5 * (kC + kPerm[idx + 1]) : 0;
-          const kD = (j > 0) ? 0.5 * (kC + kPerm[idx - NX]) : kC;
-          const kU = 0.5 * (kC + kPerm[idx + NX]);
-
-          const pL = (i > 0) ? pGas[idx - 1] : 0;
-          const pR = (i < NX - 1) ? pGas[idx + 1] : 0;
-          const pD = (j > 0) ? pGas[idx - NX] : pBot[i];
-          const pU = pGas[idx + NX];
-
-          const sumK = kL + kR + kD + kU;
-          const pNew = (kL * pL + kR * pR + kD * pD + kU * pU) / Math.max(1e-8, sumK);
-          pGas[idx] = pGas[idx] + 1.35 * (pNew - pGas[idx]);
         }
-      }
-    }
 
-    // 圧力勾配から2D間隙ガス流速 (ugX, ugY) を算出し、平均空塔流速 U0 に正規化
-    let sumFlux = 0;
-    for (let j = 0; j < NY; j++) {
-      for (let i = 0; i < NX; i++) {
-        const idx = j * NX + i;
-        const eg = epsG[idx];
-        const pL = (i > 0) ? pGas[idx - 1] : pGas[idx];
-        const pR = (i < NX - 1) ? pGas[idx + 1] : pGas[idx];
-        const pD = (j > 0) ? pGas[idx - NX] : pBot[i];
-        const pU = (j < NY - 1) ? pGas[idx + NX] : 0;
-
-        const gx = -(pR - pL) / (2 * DX);
-        const gy = -(pU - pD) / (2 * DY);
-        ugX[idx] = kPerm[idx] * gx;
-        ugY[idx] = Math.max(0.02, kPerm[idx] * gy);
-        if (j === 1) sumFlux += ugY[idx];
-      }
-    }
-    const avgFlux = Math.max(1e-6, sumFlux / NX);
-    const fluxScale = U0 / avgFlux;
-    for (let j = 0; j < NY; j++) {
-      for (let i = 0; i < NX; i++) {
-        const idx = j * NX + i;
-        const eg = epsG[idx];
-        // フリーボード上部では一様空塔流速 U0 に緩和
-        const topDamp = (j >= NY - 6) ? 0.65 : 1.0;
-        if (eg >= 0.94) {
-          ugY[idx] = U0 * topDamp;
-          ugX[idx] *= fluxScale * 0.25;
-        } else {
-          ugY[idx] = Math.min(U0 * 3.2, (ugY[idx] * fluxScale / Math.max(0.42, eg)) * topDamp);
-          ugX[idx] = Math.max(-U0 * 1.4, Math.min(U0 * 1.4, (ugX[idx] * fluxScale) / Math.max(0.42, eg)));
-        }
+        ugX[idx] = vxCell;
+        ugY[idx] = Math.max(0.02, vyCell);
       }
     }
 
