@@ -32,6 +32,7 @@
   const sliderTipTaper = document.getElementById('sliderTipTaper');
   const sliderSpread = document.getElementById('sliderSpread');
   const sliderBranchProb = document.getElementById('sliderBranchProb');
+  const chkLockBranchProb100 = document.getElementById('chkLockBranchProb100');
   const sliderBranchWays = document.getElementById('sliderBranchWays');
   const sliderDepth = document.getElementById('sliderDepth');
   const valBeta = document.getElementById('valBeta');
@@ -82,7 +83,7 @@
     branchRatio: 0.76,  // 分岐ごとの太さ変化比 β
     branchTipTaper: 0.75, // 枝内テーパー率 γ_tip
     branchSpread: 0.34, // フラクタル広がり α
-    branchProb: 0.88,   // 枝の発生確率 P_branch
+    branchProb: 1.00,   // 枝の発生確率 P_branch
     branchWays: 2,      // 分岐数 (2..4)
     fractalDepth: 3,    // フラクタル段数 (2..5)
     gaGoal: 'max_q',
@@ -491,6 +492,7 @@
     const POP = 32;
     const GENS = 40;
     const goal = state.gaGoal;
+    const lockProb100 = chkLockBranchProb100 ? chkLockBranchProb100.checked : true;
 
     const randGene = () => {
       const density = 4 + Math.floor(Math.random() * 19); // 4..22
@@ -503,7 +505,7 @@
         branchRatio: 0.45 + Math.random() * 0.60,
         branchTipTaper: 0.45 + Math.random() * 0.55,
         branchSpread: 0.15 + Math.random() * 0.40,
-        branchProb: 0.40 + Math.random() * 0.60,
+        branchProb: lockProb100 ? 1.00 : (0.40 + Math.random() * 0.60),
         branchWays: 2 + Math.floor(Math.random() * 3),
         fractalDepth: 2 + Math.floor(Math.random() * 4)
       };
@@ -563,7 +565,7 @@
           branchRatio: alpha * p1.branchRatio + (1 - alpha) * p2.branchRatio,
           branchTipTaper: alpha * p1.branchTipTaper + (1 - alpha) * p2.branchTipTaper,
           branchSpread: alpha * p1.branchSpread + (1 - alpha) * p2.branchSpread,
-          branchProb: alpha * p1.branchProb + (1 - alpha) * p2.branchProb,
+          branchProb: lockProb100 ? 1.00 : (alpha * p1.branchProb + (1 - alpha) * p2.branchProb),
           branchWays: (Math.random() < 0.5) ? p1.branchWays : p2.branchWays,
           fractalDepth: (Math.random() < 0.5) ? p1.fractalDepth : p2.fractalDepth
         };
@@ -573,7 +575,7 @@
         if (Math.random() < 0.25) child.branchRatio += (Math.random() - 0.5) * 0.16;
         if (Math.random() < 0.25) child.branchTipTaper += (Math.random() - 0.5) * 0.14;
         if (Math.random() < 0.25) child.branchSpread += (Math.random() - 0.5) * 0.14;
-        if (Math.random() < 0.25) child.branchProb += (Math.random() - 0.5) * 0.20;
+        if (!lockProb100 && Math.random() < 0.25) child.branchProb += (Math.random() - 0.5) * 0.20;
         if (Math.random() < 0.18) child.branchWays = 2 + Math.floor(Math.random() * 3);
         if (Math.random() < 0.18) child.fractalDepth = 2 + Math.floor(Math.random() * 4);
 

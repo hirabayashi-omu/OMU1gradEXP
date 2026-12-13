@@ -195,9 +195,9 @@
               <div class="slider-item">
                 <div class="slider-head">
                   <span>枝の発生確率 $P_{\mathrm{branch}}$</span>
-                  <span id="valBranchProb" class="slider-val">88 %</span>
+                  <span id="valBranchProb" class="slider-val">100 %</span>
                 </div>
-                <input id="sliderBranchProb" type="range" min="0.30" max="1.00" step="0.02" value="0.88">
+                <input id="sliderBranchProb" type="range" min="0.30" max="1.00" step="0.02" value="1.00">
               </div>
               <div class="slider-item">
                 <div class="slider-head">
@@ -212,6 +212,12 @@
                   <span id="valDepth" class="slider-val">3 段</span>
                 </div>
                 <input id="sliderDepth" type="range" min="2" max="5" step="1" value="3">
+              </div>
+              <div class="slider-item" style="grid-column: 1 / -1;">
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.78rem; font-weight:700; color:#166534; cursor:pointer;">
+                  <input id="chkLockBranchProb100" type="checkbox" checked style="accent-color:#16a34a; width:15px; height:15px;">
+                  GA最適化時に枝発生確率を 100% に固定（規則的・対称形状）
+                </label>
               </div>
             </div>
             <div id="fractalThickSummary" style="margin-top:6px; padding:4px 8px; background:#ffffff; border:1px solid #bbf7d0; border-radius:6px; font-size:0.74rem; color:#166534; font-weight:700;">
@@ -278,6 +284,6 @@
     </div>
   </div>
 
-  <script src="heat_sink.js?v=20261213v17"></script>
+  <script src="heat_sink.js?v=20261213v18"></script>
 </body>
 </html>
