@@ -616,6 +616,11 @@
     }
     const pToY = (pVal) => gy0 + gyH * 0.52 - (pVal / maxAbsP) * (gyH * 0.42);
 
+    pCtx.save();
+    pCtx.beginPath();
+    pCtx.rect(gx0 + 1, gy0 + 1, gxW - 2, gyH - 2);
+    pCtx.clip();
+
     // ゼロ線
     pCtx.strokeStyle = '#e2e8f0';
     pCtx.beginPath();
@@ -659,6 +664,7 @@
     pCtx.setLineDash([4, 3]);
     pCtx.stroke();
     pCtx.setLineDash([]);
+    pCtx.restore();
 
     // 凡例
     pCtx.font = 'bold 10px sans-serif';
@@ -670,7 +676,7 @@
     pCtx.fillText(`凝縮端 x=${Math.round(totalLen * 1000)}mm`, gx0 + gxW - 95, gy0 + gyH + 14);
   }
 
-  // --- 右下キャンバス：動作限界包絡線 (Performance Envelope) ---
+  // --- 右下キャンバス：動作限界包絡線 (Performance Envelope, 対数縦軸＆厳密クリッピング) ---
   function drawEnvelope(res) {
     const W = envCanvas.width;
     const H = envCanvas.height;
@@ -681,30 +687,57 @@
     const fluid = FLUIDS[state.fluid];
     const tMin = fluid.tMin;
     const tMax = fluid.tMax;
-    const padL = 62, padR = 24, padT = 20, padB = 38;
+    const padL = 64, padR = 24, padT = 28, padB = 38;
     const pw = W - padL - padR;
     const ph = H - padT - padB;
 
     const samples = [];
-    let qScaleMax = Math.max(state.Q * 1.35, 100);
-    for (let i = 0; i <= 40; i++) {
-      const T = tMin + (i / 40) * (tMax - tMin);
+    let qPeak = Math.max(state.Q * 1.5, 500);
+    for (let i = 0; i <= 48; i++) {
+      const T = tMin + (i / 48) * (tMax - tMin);
       const r = computeLimits(T);
       samples.push({ T, r });
-      qScaleMax = Math.max(qScaleMax, Math.min(r.Q_max * 1.4, 800));
+      qPeak = Math.max(qPeak, r.Q_max * 2.2);
     }
-    qScaleMax = Math.min(1200, Math.max(120, qScaleMax));
+    // 対数スケール (1 W ～ 10^4 W 程度) により全5限界の包絡線を枠内に明瞭表示
+    const logMin = 0; // 10^0 = 1 W
+    const logMax = Math.max(3, Math.min(5, Math.ceil(Math.log10(Math.max(100, qPeak)))));
 
     const tToX = (T) => padL + ((T - tMin) / (tMax - tMin)) * pw;
-    const qToY = (Q) => padT + ph - (Math.min(qScaleMax, Math.max(0, Q)) / qScaleMax) * ph;
+    const qToY = (Q) => {
+      const lv = Math.log10(Math.max(1, Q));
+      const frac = (lv - logMin) / (logMax - logMin);
+      return padT + ph - frac * ph;
+    };
+
+    // プロット枠内背景
+    eCtx.fillStyle = '#ffffff';
+    eCtx.fillRect(padL, padT, pw, ph);
+
+    // 厳密クリッピング（曲線が枠外に飛び出さない）
+    eCtx.save();
+    eCtx.beginPath();
+    eCtx.rect(padL, padT, pw, ph);
+    eCtx.clip();
+
+    // 対数グリッド線
+    eCtx.strokeStyle = '#f1f5f9';
+    eCtx.lineWidth = 1;
+    for (let d = logMin; d <= logMax; d++) {
+      const y = qToY(Math.pow(10, d));
+      eCtx.beginPath();
+      eCtx.moveTo(padL, y);
+      eCtx.lineTo(padL + pw, y);
+      eCtx.stroke();
+    }
 
     // 安全動作領域の塗りつぶし
     eCtx.beginPath();
-    eCtx.moveTo(tToX(tMin), qToY(0));
+    eCtx.moveTo(tToX(tMin), padT + ph);
     for (const s of samples) {
       eCtx.lineTo(tToX(s.T), qToY(s.r.Q_max));
     }
-    eCtx.lineTo(tToX(tMax), qToY(0));
+    eCtx.lineTo(tToX(tMax), padT + ph);
     eCtx.closePath();
     eCtx.fillStyle = 'rgba(34, 197, 94, 0.16)';
     eCtx.fill();
@@ -726,23 +759,9 @@
         if (i === 0) eCtx.moveTo(x, y); else eCtx.lineTo(x, y);
       });
       eCtx.strokeStyle = m.color;
-      eCtx.lineWidth = 2;
+      eCtx.lineWidth = 2.1;
       eCtx.stroke();
     }
-
-    // 軸枠・目盛
-    eCtx.strokeStyle = '#94a3b8';
-    eCtx.lineWidth = 1.2;
-    eCtx.strokeRect(padL, padT, pw, ph);
-
-    eCtx.fillStyle = '#5c6470';
-    eCtx.font = '10px sans-serif';
-    for (let k = 0; k <= 4; k++) {
-      const qVal = (qScaleMax * k) / 4;
-      const y = qToY(qVal);
-      eCtx.fillText(`${Math.round(qVal)}W`, 12, y + 3);
-    }
-    eCtx.fillText(`動作温度 T_op [℃] (${tMin}〜${tMax}℃)`, padL + pw / 2 - 70, H - 10);
 
     // 現在の設計点
     const curX = tToX(state.T_op);
@@ -755,13 +774,30 @@
     eCtx.lineWidth = 2;
     eCtx.stroke();
 
-    // 凡例
-    let lx = padL + 10;
+    eCtx.restore(); // クリップ解除
+
+    // 軸枠・目盛
+    eCtx.strokeStyle = '#94a3b8';
+    eCtx.lineWidth = 1.2;
+    eCtx.strokeRect(padL, padT, pw, ph);
+
+    eCtx.fillStyle = '#5c6470';
+    eCtx.font = '10px sans-serif';
+    for (let d = logMin; d <= logMax; d++) {
+      const val = Math.pow(10, d);
+      const y = qToY(val);
+      const label = val >= 1000 ? `${val / 1000}kW` : `${val}W`;
+      eCtx.fillText(label, 14, y + 3);
+    }
+    eCtx.fillText(`動作温度 T_op [℃] (${tMin}〜${tMax}℃)`, padL + pw / 2 - 75, H - 10);
+
+    // 凡例（プロット枠の上部に配置して曲線と重ならないようにする）
+    let lx = padL + 6;
     eCtx.font = 'bold 10px sans-serif';
     for (const m of limitMeta) {
       eCtx.fillStyle = m.color;
-      eCtx.fillText(`● ${m.name}`, lx, padT + 14);
-      lx += 78;
+      eCtx.fillText(`● ${m.name}`, lx, 17);
+      lx += 82;
     }
   }
 
