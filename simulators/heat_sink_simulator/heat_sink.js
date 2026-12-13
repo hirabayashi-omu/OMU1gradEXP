@@ -85,7 +85,7 @@
     branchProb: 0.88,   // 枝の発生確率 P_branch
     branchWays: 2,      // 分岐数 (2..4)
     fractalDepth: 3,    // フラクタル段数 (2..5)
-    gaGoal: 'balanced',
+    gaGoal: 'max_q',
     cutAxis: 'off', // 'off' | 'z' | 'x' | 'y'
     cutPos: 50,     // 5..95 (%)
     gaRunning: false,
