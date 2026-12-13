@@ -370,11 +370,18 @@
           }
         }
 
-        // 濃厚乳化相内のみ微細な顆粒温度ゆらぎを付与（自由空間では浮遊させない）
+        // 濃厚乳化相内のみ微細な顆粒温度ゆらぎ＋静水圧勾配による水平レベリング（崖やオーバーハングを即座に崩す）
         const inDense = !inFreeboard;
+        let axHydro = 0;
+        if (isFluidized && inDense) {
+          const hL = (cx > 0) ? colTopY[cx - 1] : colTopY[cx];
+          const hR = (cx < NX - 1) ? colTopY[cx + 1] : colTopY[cx];
+          const slope = (hR - hL) / ((cx > 0 && cx < NX - 1) ? (2 * DX) : DX);
+          axHydro = Math.max(-4.5, Math.min(4.5, -GRAV * 0.45 * slope));
+        }
         const jitterX = (isFluidized && inDense) ? (Math.random() - 0.5) * 0.07 * uRatio : 0;
         const jitterY = (isFluidized && inDense) ? (Math.random() - 0.5) * 0.04 * uRatio : 0;
-        vx[i] = (vx[i] + da * localUgX) / (1.0 + da) + bubPushX * subDt * 3.5 + jitterX;
+        vx[i] = (vx[i] + da * localUgX) / (1.0 + da) + (axHydro + bubPushX * 3.5) * subDt + jitterX;
         vy[i] = (vy[i] + da * localUgY - gravEff * subDt) / (1.0 + da) + bubPushY * subDt * 3.5 + jitterY;
         if (!Number.isFinite(vx[i]) || !Number.isFinite(vy[i])) { vx[i] = 0; vy[i] = 0; }
         const spd = Math.hypot(vx[i], vy[i]);
