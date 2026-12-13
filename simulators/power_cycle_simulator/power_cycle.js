@@ -574,47 +574,219 @@
             drawTag(325, 250, `排ガス ${Math.round(m.tExhaustC)}℃`, '#ffedd5', '#ea580c', '#9a3412');
         } else if (state.activeCycle === 'brayton') {
             // ─── ブレイトンサイクル (ガスタービン単体) ───
+            const drawFlowArrow = (x1, y1, x2, y2, color) => {
+                const ang = Math.atan2(y2 - y1, x2 - x1);
+                ctx.save();
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(x2, y2);
+                ctx.lineTo(x2 - 9 * Math.cos(ang - 0.45), y2 - 9 * Math.sin(ang - 0.45));
+                ctx.lineTo(x2 - 9 * Math.cos(ang + 0.45), y2 - 9 * Math.sin(ang + 0.45));
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            };
+            const drawStateBadge = (bx, by, num, col) => {
+                ctx.save();
+                ctx.fillStyle = '#fff'; ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = col; ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(num, bx, by + 4);
+                ctx.restore();
+            };
+
             ctx.strokeStyle = '#475569'; ctx.lineWidth = 6;
-            ctx.beginPath(); ctx.moveTo(220, 175); ctx.lineTo(660, 175); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(220, 185); ctx.lineTo(660, 185); ctx.stroke();
 
-            drawTurbine(260, 175, 76, 68, '空気圧縮機', 1, '#e0f2fe', '#0284c7');
-            drawBox(380, 95, 120, 44, '燃焼器', `TIT ${state.gtTitC}℃`, '#fee2e2', '#dc2626');
-            drawTurbine(520, 175, 82, 74, 'ガスタービン', -1, '#ffedd5', '#ea580c');
-            drawGenerator(660, 175, 32, `${m.wNet.toFixed(1)} MW`);
+            drawTurbine(260, 185, 76, 68, '空気圧縮機', 1, '#e0f2fe', '#0284c7');
+            drawBox(375, 100, 130, 46, '燃焼器', `TIT ${state.gtTitC}℃`, '#fee2e2', '#dc2626');
+            drawTurbine(520, 185, 82, 74, 'ガスタービン', -1, '#ffedd5', '#ea580c');
+            drawGenerator(665, 185, 32, `${m.wNet.toFixed(1)} MW`);
 
-            drawPipe([[140, 175], [222, 175]], '#38bdf8', 5, 1.1, '#fff');
-            drawPipe([[260, 140], [260, 117], [380, 117]], '#0284c7', 5, 1.2, '#bae6fd');
-            drawPipe([[500, 117], [520, 117], [520, 138]], '#dc2626', 6, 1.6, '#fef08a');
-            drawPipe([[561, 175], [610, 175], [610, 75], [760, 75]], '#f97316', 7, 1.3, '#fef08a');
+            drawPipe([[120, 185], [220, 185]], '#38bdf8', 5, 1.1, '#fff');
+            drawFlowArrow(165, 185, 212, 185, '#0284c7');
 
-            drawTag(165, 148, `吸気 ${state.seaTempC}℃`);
-            drawTag(310, 96, `圧縮空気 ${Math.round(m.tCompOutC)}℃ (×${state.rp})`, '#e0f2fe', '#0284c7', '#0369a1');
-            drawTag(685, 52, `大気排熱 ${Math.round(m.tExhaustC)}℃ (${m.qOut.toFixed(0)}MW損失)`, '#ffedd5', '#ea580c', '#9a3412');
-        } else if (state.activeCycle === 'rankine' || state.activeCycle === 'reheat_regen') {
-            // ─── ランキン / 再熱・再生ランキンサイクル ───
-            const isRR = state.activeCycle === 'reheat_regen';
-            drawBox(140, 115, 130, 110, 'ボイラ', `主蒸気 ${state.stTempC}℃`, '#fee2e2', '#dc2626');
-            drawTurbine(430, 145, 84, 74, isRR ? '高圧/低圧タービン' : '蒸気タービン', 1, '#fce7f3', '#db2777');
-            drawGenerator(585, 145, 30, `${m.wNet.toFixed(1)} MW`);
-            drawBox(375, 232, 115, 56, '復水器', `海水 ${state.seaTempC}℃`, '#e0f2fe', '#0284c7');
-            drawBox(200, 244, 90, 40, isRR ? '給水加熱/ポンプ' : '給水ポンプ', `${state.steamP} MPa`, '#eef4ea', '#5a9f4d');
+            drawPipe([[260, 150], [260, 123], [375, 123]], '#0284c7', 5, 1.2, '#bae6fd');
+            drawFlowArrow(315, 123, 368, 123, '#0284c7');
 
+            drawPipe([[505, 123], [520, 123], [520, 148]], '#dc2626', 6, 1.6, '#fef08a');
+            drawFlowArrow(520, 126, 520, 146, '#dc2626');
+
+            drawPipe([[562, 185], [610, 185], [610, 82], [760, 82]], '#f97316', 7, 1.3, '#fef08a');
+            drawFlowArrow(680, 82, 754, 82, '#ea580c');
+
+            // 燃料入熱矢印
+            drawPipe([[440, 54], [440, 100]], '#84cc16', 4, 1.0, '#ecfccb');
+            drawFlowArrow(440, 74, 440, 96, '#65a30d');
+            drawTag(440, 42, `燃料入熱 Q_in ${state.qInMW}MW`, '#ecfccb', '#65a30d', '#365314');
+
+            drawStateBadge(160, 185, '1', '#0284c7');
+            drawStateBadge(315, 123, '2', '#0284c7');
+            drawStateBadge(520, 114, '3', '#dc2626');
+            drawStateBadge(650, 82, '4', '#ea580c');
+
+            drawTag(160, 156, `吸気 ${state.seaTempC}℃`);
+            drawTag(305, 96, `圧縮空気 ${Math.round(m.tCompOutC)}℃ (×${state.rp})`, '#e0f2fe', '#0284c7', '#0369a1');
+            drawTag(700, 56, `大気排熱 ${Math.round(m.tExhaustC)}℃ (${m.qOut.toFixed(0)}MW)`, '#ffedd5', '#ea580c', '#9a3412');
+        } else if (state.activeCycle === 'rankine') {
+            // ─── ランキンサイクル（出典 図1 忠実再現） ───
+            const drawFlowArrow = (x1, y1, x2, y2, color) => {
+                const ang = Math.atan2(y2 - y1, x2 - x1);
+                ctx.save();
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(x2, y2);
+                ctx.lineTo(x2 - 9 * Math.cos(ang - 0.45), y2 - 9 * Math.sin(ang - 0.45));
+                ctx.lineTo(x2 - 9 * Math.cos(ang + 0.45), y2 - 9 * Math.sin(ang + 0.45));
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            };
+            const drawStateBadge = (bx, by, num, col) => {
+                ctx.save();
+                ctx.fillStyle = '#fff'; ctx.strokeStyle = col; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = col; ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(num, bx, by + 4);
+                ctx.restore();
+            };
+            const drawPumpCircle = (px, py, label) => {
+                ctx.save();
+                ctx.fillStyle = '#eef4ea'; ctx.strokeStyle = '#3f6212'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#3f6212';
+                ctx.beginPath();
+                ctx.moveTo(px - 8, py); ctx.lineTo(px + 5, py - 6); ctx.lineTo(px + 5, py + 6);
+                ctx.closePath(); ctx.fill();
+                ctx.font = '700 10.5px "Noto Sans JP", sans-serif'; ctx.fillStyle = '#1a2118'; ctx.textAlign = 'center';
+                ctx.fillText(label, px, py + 30);
+                ctx.restore();
+            };
+
+            // ボイラ（過熱器コイル内蔵）
+            drawBox(115, 98, 145, 138, 'ボイラ', `蒸発・過熱 (${state.stTempC}℃)`, '#fee2e2', '#dc2626');
+            // 入熱 Q1 矢印
+            drawPipe([[72, 167], [115, 167]], '#ef4444', 5, 1.2, '#fef08a');
+            drawFlowArrow(90, 167, 113, 167, '#dc2626');
+            drawTag(66, 142, `入熱 Q₁ ${state.qInMW}MW`, '#fee2e2', '#dc2626', '#991b1b');
+
+            // 蒸気タービン + 発電機
+            drawTurbine(460, 145, 86, 76, '蒸気タービン', 1, '#fce7f3', '#db2777');
             ctx.strokeStyle = '#475569'; ctx.lineWidth = 5;
-            ctx.beginPath(); ctx.moveTo(472, 145); ctx.lineTo(555, 145); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(503, 145); ctx.lineTo(605, 145); ctx.stroke();
+            drawGenerator(635, 145, 32, `${m.wNet.toFixed(1)} MW`);
 
-            drawPipe([[205, 115], [205, 72], [430, 72], [430, 108]], '#ec4899', 5.5, 1.3, '#ffffff');
-            drawPipe([[430, 182], [430, 232]], '#93c5fd', 5, 1.0, '#ffffff');
-            drawPipe([[375, 264], [290, 264]], '#0284c7', 4.5, 1.0, '#bae6fd');
-            drawPipe([[200, 264], [175, 264], [175, 225]], '#0284c7', 4.5, 1.0, '#bae6fd');
+            // 復水器（海水冷却蛇行管内蔵）
+            drawBox(385, 240, 150, 72, '復水器', '', '#e0f2fe', '#0284c7');
+            drawPipe([[570, 262], [415, 262], [415, 276], [520, 276], [520, 290], [570, 290]], '#0284c7', 3.2, 1.0, '#fff');
+            drawFlowArrow(540, 262, 515, 262, '#0284c7');
+            drawFlowArrow(535, 290, 566, 290, '#e11d48');
+            drawTag(622, 260, `海水 ${state.seaTempC}℃`, '#e0f2fe', '#0284c7', '#0369a1');
+            drawTag(632, 294, `温排水 ${m.qSea.toFixed(0)}MW`, '#ffedd5', '#ea580c', '#9a3412');
 
-            if (isRR) {
-                drawBox(300, 52, 92, 34, '再熱器', '再熱・抽気再生', '#fef3c7', '#d97706');
-                drawPipe([[405, 178], [245, 178], [245, 244]], '#f59e0b', 3.2, 0.9, '#fef08a');
-                drawTag(325, 164, '抽気再生', '#fef3c7', '#d97706', '#92400e');
-            }
+            // 主配管 ①→②→③→④
+            drawPipe([[188, 98], [188, 62], [460, 62], [460, 107]], '#ec4899', 5.5, 1.3, '#fff');
+            drawFlowArrow(325, 62, 355, 62, '#db2777');
+            drawFlowArrow(460, 82, 460, 104, '#db2777');
 
-            drawTag(320, 42, `蒸気 ${state.stTempC}℃ / ${state.steamP}MPa`, '#fce7f3', '#db2777', '#9d174d');
-            drawTag(565, 260, `温排水損失 ${m.qSea.toFixed(0)}MW`, '#e0f2fe', '#0284c7', '#0369a1');
+            drawPipe([[460, 183], [460, 240]], '#93c5fd', 5, 1.0, '#fff');
+            drawFlowArrow(460, 206, 460, 236, '#0284c7');
+
+            drawPipe([[385, 282], [295, 282]], '#0284c7', 4.5, 1.0, '#bae6fd');
+            drawFlowArrow(348, 282, 315, 282, '#0284c7');
+            drawPumpCircle(278, 282, '給水ポンプ');
+            drawPipe([[262, 282], [188, 282], [188, 236]], '#0284c7', 4.5, 1.0, '#bae6fd');
+            drawFlowArrow(188, 265, 188, 240, '#0284c7');
+
+            drawStateBadge(342, 282, '1', '#0284c7');
+            drawStateBadge(188, 258, '2', '#3f6212');
+            drawStateBadge(320, 62, '3', '#db2777');
+            drawStateBadge(460, 210, '4', '#0284c7');
+
+            drawTag(320, 36, `主蒸気 ${state.stTempC}℃ / ${state.steamP}MPa`, '#fce7f3', '#db2777', '#9d174d');
+        } else if (state.activeCycle === 'reheat_regen') {
+            // ─── 再熱再生サイクル（出典 図7 忠実再現：高圧/低圧タービン・ボイラ再熱器・2段抽気給水加熱器・復水/給水ポンプ） ───
+            const drawFlowArrow = (x1, y1, x2, y2, color) => {
+                const ang = Math.atan2(y2 - y1, x2 - x1);
+                ctx.save();
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                ctx.moveTo(x2, y2);
+                ctx.lineTo(x2 - 8 * Math.cos(ang - 0.45), y2 - 8 * Math.sin(ang - 0.45));
+                ctx.lineTo(x2 - 8 * Math.cos(ang + 0.45), y2 - 8 * Math.sin(ang + 0.45));
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            };
+            const drawPumpCircle = (px, py, label) => {
+                ctx.save();
+                ctx.fillStyle = '#eef4ea'; ctx.strokeStyle = '#3f6212'; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.arc(px, py, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#3f6212';
+                ctx.beginPath();
+                ctx.moveTo(px - 6, py); ctx.lineTo(px + 4, py - 5); ctx.lineTo(px + 4, py + 5);
+                ctx.closePath(); ctx.fill();
+                ctx.font = '700 9.5px "Noto Sans JP", sans-serif'; ctx.fillStyle = '#1a2118'; ctx.textAlign = 'center';
+                ctx.fillText(label, px, py + 24);
+                ctx.restore();
+            };
+
+            // ボイラ（過熱器＋再熱器内蔵）
+            drawBox(85, 76, 135, 168, 'ボイラ', '過熱器 ＋ 再熱器', '#fee2e2', '#dc2626');
+            drawBox(102, 138, 100, 34, '再熱器', '再熱加熱', '#fef3c7', '#d97706');
+            drawPipe([[46, 118], [85, 118]], '#ef4444', 4.5, 1.0, '#fef08a');
+            drawFlowArrow(60, 118, 83, 118, '#dc2626');
+
+            // 高圧タービン・低圧タービン・発電機（同軸）
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.moveTo(350, 128); ctx.lineTo(665, 128); ctx.stroke();
+            drawTurbine(388, 128, 72, 62, '高圧タービン', 1, '#fce7f3', '#db2777');
+            drawTurbine(538, 128, 82, 74, '低圧タービン', 1, '#fce7f3', '#db2777');
+            drawGenerator(692, 128, 30, `${m.wNet.toFixed(1)} MW`);
+
+            // 主蒸気（ボイラ上 -> 高圧タービン）
+            drawPipe([[152, 76], [152, 42], [388, 42], [388, 97]], '#ec4899', 5, 1.3, '#fff');
+            drawFlowArrow(270, 42, 300, 42, '#db2777');
+            drawFlowArrow(388, 65, 388, 94, '#db2777');
+            drawTag(275, 24, `主蒸気 ${state.stTempC}℃ / ${state.steamP}MPa`, '#fce7f3', '#db2777', '#9d174d');
+
+            // 再熱往復（高圧タービン排気 -> ボイラ内再熱器 -> 低圧タービン）
+            drawPipe([[412, 159], [412, 182], [202, 182], [202, 155]], '#f59e0b', 4, 1.1, '#fef08a');
+            drawFlowArrow(315, 182, 285, 182, '#d97706');
+            drawPipe([[202, 148], [260, 148], [260, 68], [538, 68], [538, 91]], '#ea580c', 4.5, 1.2, '#fef08a');
+            drawFlowArrow(460, 68, 490, 68, '#ea580c');
+            drawTag(468, 52, `再熱蒸気 ${state.stTempC}℃`, '#ffedd5', '#ea580c', '#9a3412');
+
+            // 復水器
+            drawBox(475, 232, 130, 66, '復水器', '', '#e0f2fe', '#0284c7');
+            drawPipe([[635, 252], [500, 252], [500, 266], [585, 266], [585, 280], [635, 280]], '#0284c7', 3, 1.0, '#fff');
+            drawFlowArrow(605, 252, 580, 252, '#0284c7');
+            drawFlowArrow(600, 280, 632, 280, '#e11d48');
+            drawTag(690, 264, `温排水 ${m.qSea.toFixed(0)}MW`, '#e0f2fe', '#0284c7', '#0369a1');
+
+            // 低圧タービン排気 -> 復水器
+            drawPipe([[538, 165], [538, 232]], '#93c5fd', 5, 1.0, '#fff');
+            drawFlowArrow(538, 198, 538, 229, '#0284c7');
+
+            // 復水ポンプ -> 給水加熱器(2) -> 給水加熱器(1) -> 給水ポンプ -> ボイラ
+            drawPipe([[475, 276], [425, 276]], '#0284c7', 4, 1.0, '#bae6fd');
+            drawFlowArrow(456, 276, 434, 276, '#0284c7');
+            drawPumpCircle(412, 276, '復水ポンプ');
+            drawPipe([[399, 276], [358, 276]], '#0284c7', 4, 1.0, '#bae6fd');
+            drawBox(290, 256, 68, 40, '給水加熱器2', '抽気加熱', '#fef3c7', '#d97706');
+            drawPipe([[290, 276], [260, 276]], '#0284c7', 4, 1.0, '#bae6fd');
+            drawBox(192, 256, 68, 40, '給水加熱器1', '抽気加熱', '#fef3c7', '#d97706');
+            drawPipe([[192, 276], [160, 276]], '#0284c7', 4, 1.0, '#bae6fd');
+            drawPumpCircle(146, 276, '給水ポンプ');
+            drawPipe([[133, 276], [110, 276], [110, 244]], '#0284c7', 4, 1.0, '#bae6fd');
+            drawFlowArrow(110, 264, 110, 247, '#0284c7');
+
+            // 抽気ライン m1 (高圧排気側 -> 給水加熱器1), m2 (低圧途中 -> 給水加熱器2)
+            drawPipe([[372, 158], [372, 214], [226, 214], [226, 256]], '#f59e0b', 3, 1.0, '#fef08a');
+            drawFlowArrow(226, 224, 226, 252, '#d97706');
+            drawPipe([[512, 162], [512, 206], [324, 206], [324, 256]], '#f59e0b', 3, 1.0, '#fef08a');
+            drawFlowArrow(324, 224, 324, 252, '#d97706');
+            drawTag(275, 226, '抽気 m₁・m₂', '#fef3c7', '#d97706', '#92400e');
         } else {
             // ─── カルノーサイクル (理想機関) ───
             drawBox(160, 105, 140, 100, '高温熱源 T_H', `${state.gtTitC} ℃`, '#fee2e2', '#dc2626');
