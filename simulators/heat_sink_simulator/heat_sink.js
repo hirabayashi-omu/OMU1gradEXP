@@ -544,6 +544,18 @@
     const tF3 = state.thick * S;
     const Nz = Math.round(state.density);
 
+    // フィン高さが大きく成長した場合にカメラ距離と注視点を自動調整（現在の回転角は維持）
+    if (threeState.controls && threeState.camera) {
+      const targetY = H3 * 0.45;
+      const desiredDist = Math.max(4.8, 3.6 + H3 * 1.25);
+      const dir = threeState.camera.position.clone().sub(threeState.controls.target);
+      if (dir.lengthSq() > 1e-4) {
+        dir.normalize();
+        threeState.controls.target.set(0, targetY, 0);
+        threeState.camera.position.copy(threeState.controls.target).addScaledVector(dir, desiredDist);
+      }
+    }
+
     const activePlanes = (state.cutAxis !== 'off' && threeState.clipPlane) ? [threeState.clipPlane] : [];
 
     // 熱源チップ（中央下部）
