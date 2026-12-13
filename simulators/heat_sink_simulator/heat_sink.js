@@ -596,6 +596,19 @@
     requestAnimationFrame(stepGen);
   }
 
+  function formatDensityLabel(nzVal) {
+    const nz = Math.round(nzVal);
+    if (state.layout === 'tree_plate') {
+      const nTreeZ = Math.max(2, Math.min(8, Math.round(nz * 0.45)));
+      return `${nz} (${nTreeZ} 本 / 幹列)`;
+    }
+    if (state.layout === 'tree_wire') {
+      const nA = Math.max(2, Math.min(6, Math.round(nz * 0.36)));
+      return `${nz} (${nA}×${nA}=${nA * nA} 本)`;
+    }
+    return `${nz} 列`;
+  }
+
   function applyGeneToState(g) {
     state.layout = g.layout;
     state.thick = g.thick;
@@ -615,7 +628,7 @@
     sliderHeight.value = Math.round(state.height);
     valHeight.textContent = `${Math.round(state.height)} mm`;
     sliderDensity.value = state.density;
-    valDensity.textContent = `${state.density} 列`;
+    valDensity.textContent = formatDensityLabel(state.density);
     if (sliderBeta) { sliderBeta.value = state.branchRatio; valBeta.textContent = state.branchRatio.toFixed(2); }
     if (sliderTipTaper) { sliderTipTaper.value = state.branchTipTaper; valTipTaper.textContent = state.branchTipTaper.toFixed(2); }
     if (sliderSpread) { sliderSpread.value = state.branchSpread; valSpread.textContent = state.branchSpread.toFixed(2); }
@@ -1384,6 +1397,7 @@
       btn.classList.add('active');
       state.layout = btn.dataset.layout;
       if (fractalControls) fractalControls.style.display = (state.layout === 'tree_plate' || state.layout === 'tree_wire') ? 'block' : 'none';
+      valDensity.textContent = formatDensityLabel(state.density);
       updateAllUI();
     });
   });
@@ -1417,7 +1431,7 @@
   bindSlider(sliderVel, valVel, 'vel', v => `${v.toFixed(1)} m/s`);
   bindSlider(sliderThick, valThick, 'thick', v => `${v.toFixed(1)} mm`);
   bindSlider(sliderHeight, valHeight, 'height', v => `${Math.round(v)} mm`);
-  bindSlider(sliderDensity, valDensity, 'density', v => `${Math.round(v)} 列`);
+  bindSlider(sliderDensity, valDensity, 'density', v => formatDensityLabel(v));
   if (sliderBeta) bindSlider(sliderBeta, valBeta, 'branchRatio', v => v.toFixed(2));
   if (sliderTipTaper) bindSlider(sliderTipTaper, valTipTaper, 'branchTipTaper', v => v.toFixed(2));
   if (sliderSpread) bindSlider(sliderSpread, valSpread, 'branchSpread', v => v.toFixed(2));
