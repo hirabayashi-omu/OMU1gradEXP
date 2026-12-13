@@ -845,25 +845,26 @@
         const T0 = state.seaTempC;
         const tCond = T0 + 15; // 復水器飽和温度（海水温度+15℃）
         const mB = calcCycleMetrics('brayton');
-        const etaT = state.etaTurb / 100;
+        const etaT = state.etaT;
+        const rp = state.rp;
 
-        // ランキン系（水蒸気）のボイラ飽和温度は主蒸気温度に連動（約280〜320℃）
-        const tBoil = Math.min(340, Math.max(250, 220 + (state.stTempC - 400) * 0.4));
+        // ランキン系（水蒸気）のボイラ飽和温度は主蒸気圧力 state.steamP [MPa] に連動
+        const tBoil = Math.min(365, Math.max(180, 179.9 * Math.pow(Math.max(1, state.steamP), 0.238)));
         const s1 = satLiquidS(tCond);
         const sBoilV = satVaporS(tBoil);
         const s3 = sBoilV + 2.30 * Math.log((state.stTempC + 273.15) / (tBoil + 273.15));
         const s4 = s3 + (1 - etaT) * 0.45; // タービン不可逆性によるエントロピー増大（湿り蒸気域内）
 
-        // 1) ランキンサイクル（1→2 ポンプ → 2' 飽和水 → 3' 飽和蒸気 → 3 過熱蒸気 → 4 湿り蒸気域）
+        // 1) ランキンサイクル（1→2 ポンプ垂直 → 飽和水線沿い予熱 → 水平蒸発 → 3 過熱蒸気 → 4 湿り蒸気域へ膨張）
         const rankineLiquidCurve = [];
         for (let k = 1; k <= 8; k++) {
-            const tC = tCond + 10 + (k / 8) * (tBoil - tCond - 10);
+            const tC = tCond + 25 + (k / 8) * (tBoil - tCond - 25);
             rankineLiquidCurve.push([satLiquidS(tC) / sMaxAxis, tC]);
         }
         const rankineSuperheat = sampleIsobar(sBoilV, tBoil, s3, state.stTempC, 8).slice(1);
         const rankinePts = [
             [s1 / sMaxAxis, tCond],
-            [s1 / sMaxAxis, tCond + 10],
+            [s1 / sMaxAxis, tCond + 25],
             ...rankineLiquidCurve,
             [sBoilV / sMaxAxis, tBoil],
             ...rankineSuperheat,
@@ -878,8 +879,8 @@
             const tC = tRegen + (k / 6) * (tBoil - tRegen);
             regenLiquidCurve.push([satLiquidS(tC) / sMaxAxis, tC]);
         }
-        const tReheatIn = tBoil + 35;
-        const sReheatIn = s3 + (1 - etaT) * 0.20;
+        const tReheatIn = Math.min(state.stTempC - 60, tBoil + 25);
+        const sReheatIn = s3 + (1 - etaT) * 0.18;
         const sReheatOut = sReheatIn + 2.15 * Math.log((state.stTempC + 273.15) / (tReheatIn + 273.15));
         const sReheatEnd = Math.min(satVaporS(tCond) - 0.15, sReheatOut + (1 - etaT) * 0.25);
         const reheatCurve = sampleIsobar(sReheatIn, tReheatIn, sReheatOut, state.stTempC, 6).slice(1);
@@ -896,9 +897,9 @@
 
         // 3) ブレイトンサイクル（理想気体の実物理エントロピー変化 Δs = cp*ln(T2/T1) - R*ln(rp)）
         const sB1 = 8.45;
-        const sB2 = sB1 + Math.max(0.02, 1.005 * Math.log((mB.tCompOutC + 273.15) / (T0 + 273.15)) - 0.287 * Math.log(state.gtPr));
+        const sB2 = sB1 + Math.max(0.02, 1.005 * Math.log((mB.tCompOutC + 273.15) / (T0 + 273.15)) - 0.287 * Math.log(rp));
         const sB3 = sB2 + 1.15 * Math.log((state.gtTitC + 273.15) / (mB.tCompOutC + 273.15));
-        const sB4 = sB3 + Math.max(0.02, 1.15 * Math.log((mB.tExhaustC + 273.15) / (state.gtTitC + 273.15)) + 0.287 * Math.log(state.gtPr));
+        const sB4 = sB3 + Math.max(0.02, 1.15 * Math.log((mB.tExhaustC + 273.15) / (state.gtTitC + 273.15)) + 0.287 * Math.log(rp));
         const brayton23 = sampleIsobar(sB2, mB.tCompOutC, sB3, state.gtTitC, 12).slice(1);
         const brayton41 = sampleIsobar(sB4, mB.tExhaustC, sB1, T0, 12).slice(1);
         const braytonPts = [
