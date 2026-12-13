@@ -2640,7 +2640,6 @@ class CouplerApp {
     const h = this.container.clientHeight || 600;
 
     this.camera = new THREE.PerspectiveCamera(45, w / h, 0.05, 100);
-    this.camera.position.set(-0.25, 0.70, 2.00);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setSize(w, h);
@@ -2653,6 +2652,8 @@ class CouplerApp {
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.05;
     this.controls.target.set(-0.25, 0.10, 0);
+
+    this.fitCameraForScreen(-0.25, 0.10, 0, new THREE.Vector3(0, 0.30, 1.0), 2.10);
 
     const hemi = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 1.3);
     hemi.position.set(0, 20, 0);
@@ -2676,8 +2677,36 @@ class CouplerApp {
         this.camera.aspect = nw / nh;
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(nw, nh);
+        // 画面幅・アスペクト比変化に合わせてカメラ距離を自動最適化（回転角は維持）
+        const dir = this.camera.position.clone().sub(this.controls.target);
+        if (dir.lengthSq() > 1e-4) {
+          const baseDist = this._lastPresetDist || 2.10;
+          const scaledDist = this.getAdaptiveDist(baseDist);
+          dir.normalize();
+          this.camera.position.copy(this.controls.target).addScaledVector(dir, scaledDist);
+        }
       }
     });
+  }
+
+  getAdaptiveDist(baseDist) {
+    const aspect = Math.max(0.55, (this.camera && this.camera.aspect) ? this.camera.aspect : 1.5);
+    const vFov = (45 * Math.PI) / 180;
+    const refAspect = 1.45;
+    if (aspect < refAspect) {
+      const scale = Math.tan(vFov / 2) * refAspect / (Math.tan(vFov / 2) * aspect);
+      return baseDist * Math.min(2.2, scale);
+    }
+    return baseDist;
+  }
+
+  fitCameraForScreen(tx, ty, tz, dirVec, baseDist) {
+    this._lastPresetDist = baseDist;
+    const dist = this.getAdaptiveDist(baseDist);
+    const dir = dirVec.clone().normalize();
+    this.controls.target.set(tx, ty, tz);
+    this.camera.position.set(tx, ty, tz).addScaledVector(dir, dist);
+    this.controls.update();
   }
 
   initUI() {
@@ -2820,33 +2849,23 @@ class CouplerApp {
     });
 
     on('camCloseUp', 'click', () => {
-      this.camera.position.set(-0.25, 0.35, 0.75);
-      this.controls.target.set(-0.25, 0.05, 0);
-      this.controls.update();
+      this.fitCameraForScreen(-0.25, 0.05, 0, new THREE.Vector3(0, 0.30, 0.75), 0.81);
     });
 
     on('camDraftGear', 'click', () => {
-      this.camera.position.set(-0.35, 0.35, 0.80);
-      this.controls.target.set(-0.25, 0.05, 0);
-      this.controls.update();
+      this.fitCameraForScreen(-0.25, 0.05, 0, new THREE.Vector3(-0.10, 0.30, 0.80), 0.86);
     });
 
     on('camTop', 'click', () => {
-      this.camera.position.set(-0.25, 2.20, 0.001);
-      this.controls.target.set(-0.25, 0, 0);
-      this.controls.update();
+      this.fitCameraForScreen(-0.25, 0, 0, new THREE.Vector3(0, 2.20, 0.001), 2.20);
     });
 
     on('camSide', 'click', () => {
-      this.camera.position.set(-0.25, 0.20, 2.20);
-      this.controls.target.set(-0.25, 0.10, 0);
-      this.controls.update();
+      this.fitCameraForScreen(-0.25, 0.10, 0, new THREE.Vector3(0, 0.10, 2.20), 2.20);
     });
 
     on('camOverview', 'click', () => {
-      this.camera.position.set(-0.55, 0.70, 2.30);
-      this.controls.target.set(-0.55, 0.15, 0);
-      this.controls.update();
+      this.fitCameraForScreen(-0.55, 0.15, 0, new THREE.Vector3(0, 0.55, 2.30), 2.36);
     });
 
     // FEM応力カラー表示チェックボックス (フロート表示と完全双方向同期)
