@@ -131,6 +131,8 @@
     let dP = 0;
     let h_conv = 25;
     let Nx_pins = Nz; // 剣山状のX方向列数
+    let effGap = rawGap;
+    let isTreeBlocked = false;
 
     if (isBlocked) {
       dP = 250.0;
@@ -159,20 +161,30 @@
       const ways = cfg.branchWays ?? state.branchWays;
       const depth = cfg.fractalDepth ?? state.fractalDepth;
       const effTips = Math.max(1, Math.pow(ways * prob, depth - 1));
-      const avgGap = Math.max(0.65e-3, (pitchT / Math.sqrt(effTips)) * (1.18 - spread * 0.55) - tFin * Math.pow(beta, depth - 1));
-      const openTree = Math.max(0.16, Math.min(0.85, avgGap / (avgGap + tFin)));
-      const Dh = (2 * avgGap * H) / (avgGap + H);
-      for (let it = 0; it < 5; it++) {
-        const Re = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
-        const f_app = (Re < 2300) ? (24 / Re + 0.72 / Math.sqrt(Re * (Dh / L))) : (0.085 / Math.pow(Re, 0.25));
-        dP = (f_app * (L / Dh) + 0.55) * 0.5 * rho_a * u_ch * u_ch;
-        const ratio = Math.min(0.92, dP / (P_fan_max + dP + 1e-6));
-        u_ch = Math.max(0.16, (U_inf / Math.max(0.25, openTree)) * (1 - ratio * 0.75));
+      const tTip = tFin * Math.pow(beta, depth - 1);
+      const rawTreeGap = (pitchT / effTips) * (1.15 - spread * 0.45) - tTip;
+      effGap = rawTreeGap;
+      if (rawTreeGap < 1.0e-3) {
+        isTreeBlocked = true;
+        dP = 260.0;
+        u_ch = 0.02;
+        h_conv = 2.0;
+      } else {
+        const avgGap = rawTreeGap;
+        const openTree = Math.max(0.16, Math.min(0.85, avgGap / (avgGap + tFin)));
+        const Dh = (2 * avgGap * H) / (avgGap + H);
+        for (let it = 0; it < 5; it++) {
+          const Re = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
+          const f_app = (Re < 2300) ? (24 / Re + 0.72 / Math.sqrt(Re * (Dh / L))) : (0.085 / Math.pow(Re, 0.25));
+          dP = (f_app * (L / Dh) + 0.55) * 0.5 * rho_a * u_ch * u_ch;
+          const ratio = Math.min(0.92, dP / (P_fan_max + dP + 1e-6));
+          u_ch = Math.max(0.16, (U_inf / Math.max(0.25, openTree)) * (1 - ratio * 0.75));
+        }
+        const Re_final = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
+        const Gz = Re_final * Pr * (Dh / L);
+        const Nu = Math.pow(Math.pow(7.54, 3) + Math.pow(1.95 * Math.pow(Gz, 1 / 3), 3), 1 / 3);
+        h_conv = Math.min(230, (Nu * k_a) / Math.max(1.4e-3, Dh));
       }
-      const Re_final = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
-      const Gz = Re_final * Pr * (Dh / L);
-      const Nu = Math.pow(Math.pow(7.54, 3) + Math.pow(1.95 * Math.pow(Gz, 1 / 3), 3), 1 / 3);
-      h_conv = Math.min(230, (Nu * k_a) / Math.max(1.4e-3, Dh));
     } else if (cfg.layout === 'tree_wire') {
       // 線状樹木フィン（マレーの法則・3D樹枝状フラクタル分岐）
       const nTreeAxis = Math.max(2, Math.min(6, Math.round(Nz * 0.36)));
@@ -184,16 +196,27 @@
       const ways = cfg.branchWays ?? state.branchWays;
       const depth = cfg.fractalDepth ?? state.fractalDepth;
       const d0 = tFin * 1.15;
-      const canopySpread = Math.min(pitchT * 0.98, d0 * 2.5 + H * spread * (depth * 0.36));
-      const effBlockFrac = Math.min(0.92, (canopySpread * (0.28 + depth * 0.06) * (0.5 + 0.5 * prob) * (0.7 + ways * 0.15)) / pitchT);
-      const u_max = u_ch / Math.max(0.14, 1 - effBlockFrac);
-      const d_eff = d0 * Math.pow(beta, (depth - 1) * 0.5);
-      const Re_d = Math.max(10, (rho_a * u_max * d_eff) / mu_a);
-      dP = nTreeAxis * (0.55 + 12 / Re_d) * (0.22 + depth * 0.05) * (0.6 + 0.4 * prob) * 0.5 * rho_a * u_max * u_max;
-      const ratio = Math.min(0.92, dP / (P_fan_max + dP + 1e-6));
-      u_ch = Math.max(0.14, (U_inf / Math.max(0.24, 1 - effBlockFrac * 0.6)) * (1 - ratio * 0.72));
-      const Nu_d = 0.38 * Math.pow(Re_d, 0.58) * Math.pow(Pr, 0.36);
-      h_conv = Math.min(280, (Nu_d * k_a) / Math.max(0.7e-3, d_eff));
+      const effTips = Math.max(1, Math.pow(ways * prob, depth - 1));
+      const dTip = d0 * Math.pow(beta, depth - 1);
+      const rawTreeGap = (pitchT / Math.sqrt(effTips)) - dTip;
+      effGap = rawTreeGap;
+      if (rawTreeGap < 1.0e-3) {
+        isTreeBlocked = true;
+        dP = 260.0;
+        u_ch = 0.02;
+        h_conv = 2.0;
+      } else {
+        const canopySpread = Math.min(pitchT * 0.98, d0 * 2.5 + H * spread * (depth * 0.36));
+        const effBlockFrac = Math.min(0.90, (canopySpread * (0.28 + depth * 0.06) * (0.5 + 0.5 * prob) * (0.7 + ways * 0.15)) / pitchT);
+        const u_max = u_ch / Math.max(0.14, 1 - effBlockFrac);
+        const d_eff = d0 * Math.pow(beta, (depth - 1) * 0.5);
+        const Re_d = Math.max(10, (rho_a * u_max * d_eff) / mu_a);
+        dP = nTreeAxis * (0.55 + 12 / Re_d) * (0.22 + depth * 0.05) * (0.6 + 0.4 * prob) * 0.5 * rho_a * u_max * u_max;
+        const ratio = Math.min(0.92, dP / (P_fan_max + dP + 1e-6));
+        u_ch = Math.max(0.14, (U_inf / Math.max(0.24, 1 - effBlockFrac * 0.6)) * (1 - ratio * 0.72));
+        const Nu_d = 0.38 * Math.pow(Re_d, 0.58) * Math.pow(Pr, 0.36);
+        h_conv = Math.min(280, (Nu_d * k_a) / Math.max(0.7e-3, d_eff));
+      }
     } else {
       // 剣山状 (Pin Fin: Inline / Staggered)
       const isStag = (cfg.layout === 'pin_staggered');
@@ -303,7 +326,9 @@
       baseOccupied = Nz * Nx_pins * 0.25 * Math.PI * tFin * tFin;
     }
     const baseExposedArea = Math.max(0, W * L - baseOccupied);
-    const totalArea = totalFinArea + baseExposedArea;
+    // 重なり閉塞時は有効伝熱面積も外周包絡面に制限
+    const effectiveFinArea = isTreeBlocked ? Math.min(totalFinArea, 2 * (W + L) * H) : totalFinArea;
+    const totalArea = effectiveFinArea + baseExposedArea;
 
     // フィン効率（枝分かれごとの太さ変化 β・枝内テーパー γ_tip による実効厚さを反映）
     const tEffFin = (cfg.layout === 'tree_plate' || cfg.layout === 'tree_wire')
@@ -375,7 +400,7 @@
       NX, NZ, NY, T_base, T_finTip, T_air,
       Q_total, R_th, h_conv, eta_fin, dP, u_ch,
       F_drag, C_D, U_inf,
-      totalArea, totalMass, openFrac, S_gap
+      totalArea, totalMass, openFrac, S_gap, effGap, isTreeBlocked
     };
   }
 
@@ -434,9 +459,9 @@
       fractalDepth: gene.fractalDepth ?? state.fractalDepth
     };
     const r = solveFVM(cfg);
-    // 隙間が狭すぎて固まり（閉塞）になる場合は強いペナルティ
-    const gapMm = r.S_gap * 1e3;
-    const blockPenalty = (r.openFrac <= 0.05 || gapMm < 1.2) ? 1000 : 0;
+    // 隙間が狭すぎて固まり（上層枝の重なり・閉塞）になる場合は強いペナルティ
+    const gapMm = r.effGap * 1e3;
+    const blockPenalty = (r.isTreeBlocked || r.openFrac <= 0.05 || gapMm < 1.2) ? 1200 : 0;
 
     if (goal === 'max_q') {
       return { fit: r.Q_total - r.dP * 0.05 - r.C_D * 0.4 - blockPenalty, r };
