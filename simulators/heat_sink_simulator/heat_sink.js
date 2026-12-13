@@ -148,8 +148,9 @@
       const nTreeZ = Math.max(2, Math.min(8, Math.round(Nz * 0.45)));
       const pitchT = W / nTreeZ;
       const beta = cfg.branchRatio ?? state.branchRatio;
+      const spread = cfg.branchSpread ?? state.branchSpread;
       const depth = cfg.fractalDepth ?? state.fractalDepth;
-      const avgGap = Math.max(0.8e-3, pitchT / Math.pow(2, depth - 1) - tFin * Math.pow(beta, depth - 1));
+      const avgGap = Math.max(0.7e-3, (pitchT / Math.pow(2, depth - 1)) * (1.18 - spread * 0.55) - tFin * Math.pow(beta, depth - 1));
       const openTree = Math.max(0.18, Math.min(0.85, avgGap / (avgGap + tFin)));
       const Dh = (2 * avgGap * H) / (avgGap + H);
       for (let it = 0; it < 5; it++) {
@@ -787,7 +788,7 @@
         if (level >= maxDepth - 1) return;
         const nextThick = thick * beta;
         const nextDy = dy * 0.84;
-        const sp = Math.min(pitch * 0.24, H3 * spreadFrac * Math.pow(0.66, level));
+        const sp = Math.min(pitch * 0.52, H3 * spreadFrac * 0.65 * Math.pow(0.68, level));
         for (const s of [-1, 1]) {
           growPlateBranch(y1, z1, level + 1, nextThick, nextDy, s * sp, zNorm);
         }
@@ -824,7 +825,7 @@
 
         const nextRad = Math.max(0.008, rad * beta);
         const nextDy = dy * 0.84;
-        const sp = Math.min(pitch * 0.28, H3 * spreadFrac * Math.pow(0.68, level));
+        const sp = Math.min(pitch * 0.55, H3 * spreadFrac * 0.65 * Math.pow(0.68, level));
         const splitX = (level % 2 === 1);
         for (const s of [-1, 1]) {
           growBranch(pEnd, level + 1, nextRad, nextDy, splitX ? s * sp : 0, splitX ? 0 : s * sp, xNorm, zNorm);
