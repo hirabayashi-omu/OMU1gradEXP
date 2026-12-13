@@ -37,11 +37,11 @@
   const kpiDryVal = document.getElementById('kpiDryVal');
   const kpiDrySub = document.getElementById('kpiDrySub');
 
-  // 流動層ジオメトリ & CFD格子
+  // 流動層ジオメトリ & CFD格子（深い充填層で気泡の生成・上昇・合体を再現）
   const W_BED = 0.24;  // m
-  const H_BED = 0.44;  // m
-  const NX = 16;
-  const NY = 28;
+  const H_BED = 0.48;  // m
+  const NX = 20;
+  const NY = 38;
   const DX = W_BED / NX;
   const DY = H_BED / NY;
   const GRAV = 9.81;
@@ -54,7 +54,7 @@
     dp_mm: 1.4,     // mm
     rhop: 1500,     // kg/m3
     T_in: 65,       // ℃
-    Np: 560,
+    Np: 2400,
     time: 0,
     history: []     // { t, mix, moist, dP }
   };
@@ -67,7 +67,7 @@
   let tGas = new Float32Array(NY);
 
   function getVisRadius() {
-    return 0.0044 * Math.pow(state.dp_mm / 1.4, 0.35);
+    return 0.0025 * Math.pow(state.dp_mm / 1.4, 0.35);
   }
 
   // 最小流動化速度 U_mf (Ergun方程式)
@@ -137,20 +137,22 @@
       epsG[k] = Math.max(0.38, Math.min(1.0, epsG[k]));
     }
 
-    // 2. 簡易空間平滑 + 気相流速場 u_g (局所空隙率が高い気泡部へガスが集中・横流れする効果)
+    // 2. 気相流速場 u_g（密な層内の気泡チャネル集中＋フリーボードでは一様空塔速度へ緩和）
     const U0 = state.U0;
     for (let j = 0; j < NY; j++) {
       for (let i = 0; i < NX; i++) {
         const idx = j * NX + i;
         const eg = epsG[idx];
-        // 空隙率が高いほど流路抵抗が小さくガスが抜けやすい（気泡成長メカニズム）
         const egL = (i > 0) ? epsG[j * NX + (i - 1)] : eg;
         const egR = (i < NX - 1) ? epsG[j * NX + (i + 1)] : eg;
-        const channelBoost = 1.0 + (eg - 0.52) * 0.65;
-        // ノズル多孔板の微細な擾乱を底部のみに付与
-        const distNoise = (j <= 2) ? Math.sin(state.time * 9.0 + i * 2.1) * 0.08 * U0 : 0;
-        ugY[idx] = Math.max(0.05 * U0, (U0 / eg) * channelBoost + distNoise);
-        ugX[idx] = (egR - egL) * U0 * 1.4;
+        // 気泡部 (0.55 < eg < 0.92) で局所的にガスが集中し、フリーボード (eg >= 0.95) では U0 に戻る
+        const inBedBoost = (eg < 0.94) ? (1.0 + Math.max(0, eg - 0.48) * 0.85) : 1.0;
+        // 底部多孔分散板のノズルジェット脈動（気泡核の自発的形成）
+        const jetWave = (j <= 3)
+          ? (0.18 * Math.sin(state.time * 6.5 + i * 1.45) + 0.12 * Math.cos(state.time * 4.1 - i * 0.95)) * U0
+          : 0;
+        ugY[idx] = Math.max(0.05 * U0, (U0 / eg) * inBedBoost + jetWave);
+        ugX[idx] = (egR - egL) * U0 * 1.6;
       }
     }
 
@@ -188,7 +190,7 @@
     const rhop = state.rhop;
     const gravEff = GRAV * (1.0 - rho_g / rhop);
 
-    const subSteps = 4;
+    const subSteps = 3;
     const subDt = dt / subSteps;
     const kn = 2400.0;  // 質量正規化バネ定数 (1/s^2)
     const gam = 45.0;   // 質量正規化減衰 (1/s)
@@ -440,30 +442,45 @@
       }
     }
 
-    // 2. DEM 顆粒粒子描画
-    const rPx = Math.max(2.6, (getVisRadius() / W_BED) * bw);
-    for (let i = 0; i < state.Np; i++) {
-      const cx = xToPx(px[i]);
-      const cy = yToPx(py[i]);
-
-      if (state.mode === 'mixing') {
-        bCtx.fillStyle = (species[i] === 0) ? '#26269e' : '#b8c426';
-        bCtx.strokeStyle = (species[i] === 0) ? '#181866' : '#737a12';
-      } else {
-        // 乾燥モード：含水率 25%(湿潤青) -> 2%(乾燥オレンジ黄)
-        const dryFrac = Math.max(0, Math.min(1, (25.0 - pMoist[i]) / 23.0));
+    // 2. DEM 顆粒粒子描画（種別・含水率ビンごとのバッチ描画で数千粒子も60fps維持）
+    const rPx = Math.max(1.8, (getVisRadius() / W_BED) * bw);
+    if (state.mode === 'mixing') {
+      for (const sp of [0, 1]) {
+        bCtx.fillStyle = (sp === 0) ? '#26269e' : '#b8c426';
+        bCtx.strokeStyle = (sp === 0) ? '#181866' : '#737a12';
+        bCtx.lineWidth = 0.5;
+        bCtx.beginPath();
+        for (let i = 0; i < state.Np; i++) {
+          if (species[i] !== sp) continue;
+          const cx = xToPx(px[i]);
+          const cy = yToPx(py[i]);
+          bCtx.moveTo(cx + rPx, cy);
+          bCtx.arc(cx, cy, rPx, 0, Math.PI * 2);
+        }
+        bCtx.fill();
+        bCtx.stroke();
+      }
+    } else {
+      const BINS = 12;
+      for (let b = 0; b < BINS; b++) {
+        const dryFrac = b / (BINS - 1);
         const rr = Math.round(30 + dryFrac * 215);
         const gg = Math.round(130 + dryFrac * 45);
         const bb = Math.round(230 - dryFrac * 195);
         bCtx.fillStyle = `rgb(${rr},${gg},${bb})`;
-        bCtx.strokeStyle = 'rgba(30,41,59,0.35)';
+        bCtx.beginPath();
+        let hasAny = false;
+        for (let i = 0; i < state.Np; i++) {
+          const df = Math.max(0, Math.min(0.999, (25.0 - pMoist[i]) / 23.0));
+          if (Math.floor(df * BINS) !== b) continue;
+          const cx = xToPx(px[i]);
+          const cy = yToPx(py[i]);
+          bCtx.moveTo(cx + rPx, cy);
+          bCtx.arc(cx, cy, rPx, 0, Math.PI * 2);
+          hasAny = true;
+        }
+        if (hasAny) bCtx.fill();
       }
-
-      bCtx.beginPath();
-      bCtx.arc(cx, cy, rPx, 0, Math.PI * 2);
-      bCtx.fill();
-      bCtx.lineWidth = 0.6;
-      bCtx.stroke();
     }
 
     // 塔壁・多孔分散板・熱風流入矢印
