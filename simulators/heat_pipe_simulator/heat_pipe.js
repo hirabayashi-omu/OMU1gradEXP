@@ -575,7 +575,7 @@
     scene.background = new THREE.Color(0xfaf8f3);
 
     const camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 60);
-    camera.position.set(0.2, 1.4, 6.3);
+    camera.position.set(0.2, 2.1, 6.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(w, h);
@@ -826,11 +826,11 @@
       grp.add(wickMesh);
       threeState.wickMesh = wickMesh;
     } else {
-      // 円筒型 / 扁平型：切断面を正面(+Zカメラ側)に向けて多孔質ウィック層と蒸気コアを正面から見せる
-      // rotateZ(-π/2) 後の角度対応: θ=0 が +Z(正面), θ=π/2 が -Y(下), θ=π が -Z(奥), θ=3π/2 が +Y(上)
+      // 円筒型 / 扁平型：正面〜上側(+Z/+Y)を大きく開口し、U字型の断面溝をカメラ側へ向ける
+      // θ=0.12π(前下)→0.5π(底)→π(奥)→1.34π(奥上) を残し、前上側(-0.66π〜+0.12π)を開口
       const segX = 48;
-      const thetaStart = Math.PI * 0.36;
-      const thetaLen = Math.PI * 1.28; // θ ∈ [-0.36π, +0.36π] の正面(+Z)側を開口
+      const thetaStart = Math.PI * 0.12;
+      const thetaLen = Math.PI * 1.22;
       const wallGeo = new THREE.CylinderGeometry(rOuter, rOuter, scaleL, 28, segX, true, thetaStart, thetaLen);
       wallGeo.rotateZ(-Math.PI / 2);
       const wickGeo = new THREE.CylinderGeometry(rWickOuter, rWickOuter, scaleL - 0.04, 28, segX, true, thetaStart, thetaLen);
@@ -897,13 +897,32 @@
 
     const wickNames = { sintered: '焼結粉末', mesh: '金網メッシュ', groove: '軸グルーブ' };
     const lblWick = createTextSprite(`🧽 多孔質ウィック(${wickNames[state.wick]})`, '#eff6ff', '#3b82f6', '#1e40af');
-    lblWick.position.set(adiaCenter.x, adiaCenter.y + rOuter + 0.55, 0);
+    lblWick.position.set(adiaCenter.x - 0.3, adiaCenter.y + rOuter + 0.52, 0);
     grp.add(lblWick);
 
     const lblCond = createTextSprite('❄️ 冷却部（凝縮部）', '#e0f2fe', '#0284c7', '#075985');
-    lblCond.position.set(condCenter.x + (state.shape === 'bent' ? 0.95 : 0), condCenter.y + (state.shape === 'bent' ? 0 : rOuter + 0.55), 0);
+    lblCond.position.set(condCenter.x + (state.shape === 'bent' ? 0.95 : -0.35), condCenter.y + (state.shape === 'bent' ? 0 : -rOuter - 0.52), 0);
     grp.add(lblCond);
     threeState.heatBlockMat = null;
+
+    // --- 3. 熱の出入り 3D矢印（加熱部 Q_in: 赤橙上向き流入 / 冷却部 Q_out: 青上向き・外向き放熱） ---
+    function addHeatArrow3D(origin, dir, len, colorHex) {
+      const arrow = new THREE.ArrowHelper(dir.clone().normalize(), origin, len, colorHex, len * 0.36, len * 0.24);
+      grp.add(arrow);
+    }
+    for (let k = 0; k < 3; k++) {
+      const uE = ((k + 0.5) / 3) * fLe;
+      const ptE = curve.getPoint(uE);
+      addHeatArrow3D(new THREE.Vector3(ptE.x, ptE.y - rOuter - 0.38, 0), new THREE.Vector3(0, 1, 0), 0.34, 0xef4444);
+
+      const uC = fLe + fLa + ((k + 0.5) / 3) * (1 - fLe - fLa);
+      const ptC = curve.getPoint(Math.min(0.98, uC));
+      if (state.shape === 'bent') {
+        addHeatArrow3D(new THREE.Vector3(ptC.x + rOuter + 0.05, ptC.y, 0), new THREE.Vector3(1, 0, 0), 0.34, 0x0284c7);
+      } else {
+        addHeatArrow3D(new THREE.Vector3(ptC.x, ptC.y + rOuter + 0.04, 0), new THREE.Vector3(0, 1, 0), 0.34, 0x0284c7);
+      }
+    }
 
     // --- 4. 3D 二相流粒子（蒸気コア=オレンジ、ウィック液還流=シアン青） ---
     const pCount = 90;
