@@ -612,22 +612,25 @@
             drawPipe([[505, 123], [520, 123], [520, 148]], '#dc2626', 6, 1.6, '#fef08a');
             drawFlowArrow(520, 126, 520, 146, '#dc2626');
 
-            drawPipe([[562, 185], [610, 185], [610, 82], [760, 82]], '#f97316', 7, 1.3, '#fef08a');
-            drawFlowArrow(680, 82, 754, 82, '#ea580c');
+            drawPipe([[562, 185], [610, 185], [610, 82], [755, 82]], '#f97316', 7, 1.3, '#fef08a');
+            drawFlowArrow(680, 82, 750, 82, '#ea580c');
+            // 煙突（大気放出）
+            drawBox(755, 48, 36, 62, '煙突', '', '#e2e8f0', '#64748b');
 
             // 燃料入熱矢印
             drawPipe([[440, 54], [440, 100]], '#84cc16', 4, 1.0, '#ecfccb');
             drawFlowArrow(440, 74, 440, 96, '#65a30d');
-            drawTag(440, 42, `燃料入熱 Q_in ${state.qInMW}MW`, '#ecfccb', '#65a30d', '#365314');
+            drawTag(440, 40, `天然ガス入熱 Q_in ${state.qInMW}MW`, '#ecfccb', '#65a30d', '#365314');
 
             drawStateBadge(160, 185, '1', '#0284c7');
             drawStateBadge(315, 123, '2', '#0284c7');
             drawStateBadge(520, 114, '3', '#dc2626');
-            drawStateBadge(650, 82, '4', '#ea580c');
+            drawStateBadge(648, 82, '4', '#ea580c');
 
             drawTag(160, 156, `吸気 ${state.seaTempC}℃`);
             drawTag(305, 96, `圧縮空気 ${Math.round(m.tCompOutC)}℃ (×${state.rp})`, '#e0f2fe', '#0284c7', '#0369a1');
-            drawTag(700, 56, `大気排熱 ${Math.round(m.tExhaustC)}℃ (${m.qOut.toFixed(0)}MW)`, '#ffedd5', '#ea580c', '#9a3412');
+            drawTag(668, 56, `排ガス ${Math.round(m.tExhaustC)}℃ (未回収 ${m.qOut.toFixed(0)}MW → CCGTで回収)`, '#ffedd5', '#ea580c', '#9a3412');
+            drawTag(665, 232, `GT出力 ${m.wNet.toFixed(1)}MW (CCGTのGT部と同一)`, '#fef9c3', '#ca8a04', '#854d0e');
         } else if (state.activeCycle === 'rankine') {
             // ─── ランキンサイクル（出典 図1 忠実再現） ───
             const drawFlowArrow = (x1, y1, x2, y2, color) => {
@@ -838,11 +841,11 @@
         const sMaxAxis = 8.8;
         const mapS = s => mapX(s / sMaxAxis);
 
-        // 指数関数的等圧加熱/冷却曲線 T(s) = T_ref * exp((s - s_ref)/cp) を実物理量で生成
+        // 指数関数的等圧加熱/冷却曲線 T(s) = T_ref * exp((s - s_ref)/cp) を実物理量で生成（昇温・冷却の両方に対応）
         const sampleIsobar = (sStart, tStartC, sEnd, tEndC, steps = 12) => {
             const pts = [];
-            const T1K = tStartC + 273.15;
-            const T2K = Math.max(T1K + 1, tEndC + 273.15);
+            const T1K = Math.max(100, tStartC + 273.15);
+            const T2K = Math.max(100, tEndC + 273.15);
             for (let i = 0; i <= steps; i++) {
                 const u = i / steps;
                 const s = sStart + u * (sEnd - sStart);
