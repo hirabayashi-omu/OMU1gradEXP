@@ -129,6 +129,7 @@ document.addEventListener('DOMContentLoaded', () => {
     target.updatePosition(distCm);
     // 吹出先端からターゲット前面先端までの3D距離
     cfd.setParameters({ targetX: 1.35 + distCm * 0.1 });
+    fitCameraToScene(true);
   });
 
   toggleSensing.addEventListener('change', (e) => {
@@ -185,6 +186,39 @@ document.addEventListener('DOMContentLoaded', () => {
     sliceView.setOpacity(parseFloat(e.target.value));
   });
 
+  function computeOptimalFraming() {
+    const aspect = Math.max(0.55, camera.aspect || 1.5);
+    const vFovRad = (camera.fov * Math.PI) / 180;
+    const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
+    const xMax = target.root.position.x + 1.15;
+    const xMin = -0.35;
+    const centerX = (xMin + xMax) * 0.5;
+    const spanX = xMax - xMin;
+    const spanY = 3.35;
+    const distV = (spanY * 0.5) / Math.tan(vFovRad / 2);
+    const distH = (spanX * 0.5) / Math.tan(hFovRad / 2);
+    const dist = Math.max(4.6, Math.max(distV, distH) * 1.14);
+    return { centerX, dist };
+  }
+
+  function fitCameraToScene(preserveAngle = false) {
+    const { centerX, dist } = computeOptimalFraming();
+    const newLook = new THREE.Vector3(centerX, -0.15, 0);
+    if (preserveAngle) {
+      const dir = camera.position.clone().sub(controls.target);
+      if (dir.lengthSq() > 1e-4) {
+        dir.normalize();
+        controls.target.copy(newLook);
+        camera.position.copy(newLook).addScaledVector(dir, dist);
+        return;
+      }
+    }
+    controls.target.copy(newLook);
+    camera.position.set(centerX + dist * 0.08, 1.3 + dist * 0.15, dist * 0.96);
+  }
+
+  fitCameraToScene(false);
+
   // カメラ視点プリセット
   document.querySelectorAll('.cam-preset-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -194,19 +228,20 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function animateCameraPreset(preset) {
+    const { centerX, dist } = computeOptimalFraming();
     let targetPos = new THREE.Vector3();
-    let targetLook = new THREE.Vector3(2.2, 0, 0);
+    let targetLook = new THREE.Vector3(centerX, -0.15, 0);
 
     switch (preset) {
       case 'perspective':
-        targetPos.set(2.5, 2.2, 5.0);
+        targetPos.set(centerX + dist * 0.08, 1.3 + dist * 0.15, dist * 0.96);
         break;
       case 'side':
-        targetPos.set(2.2, 0, 4.8);
+        targetPos.set(centerX, -0.1, dist);
         break;
       case 'target':
-        targetPos.set(target.root.position.x + 1.2, 0.4, 1.8);
-        targetLook.copy(target.root.position);
+        targetPos.set(target.root.position.x + 1.25, 0.35, 2.0);
+        targetLook.set(target.root.position.x, -0.25, 0);
         break;
       case 'nozzle':
         targetPos.set(0.6, 0.8, 1.8);
@@ -310,12 +345,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
   animate();
 
-  // ウィンドウリサイズ対応
+  // ウィンドウリサイズ対応（画面アスペクト比に応じてカメラ距離も再最適化）
   window.addEventListener('resize', () => {
     const w = container.clientWidth;
     const h = container.clientHeight;
+    if (w <= 0 || h <= 0) return;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
+    fitCameraToScene(true);
   });
 });
