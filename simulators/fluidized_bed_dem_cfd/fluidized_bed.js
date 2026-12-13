@@ -208,19 +208,16 @@
     const rhop = state.rhop;
     const gravEff = GRAV * (1.0 - rho_g / rhop);
 
-    const subSteps = 4;
+    const subSteps = 3;
     const subDt = dt / subSteps;
-    const kn = 1600.0;  // 質量正規化バネ定数 (1/s^2)
-    const gam = 38.0;   // 質量正規化減衰 (1/s)
     const dragAlphaArr = new Float32Array(N);
     const cellUgX = new Float32Array(N);
     const cellUgY = new Float32Array(N);
+    const minDist = 2 * r;
+    const minDist2 = minDist * minDist;
 
     for (let step = 0; step < subSteps; step++) {
-      fx.fill(0);
-      fy.fill(-gravEff);
-
-      // A. CFD流体抗力係数 (Gidaspow: Ergun / Wen-Yu) + 乾燥伝熱
+      // A. CFD流体抗力係数 (Gidaspow: Ergun / Wen-Yu) + 陰的自由飛行積分
       for (let i = 0; i < N; i++) {
         const cx = Math.min(NX - 1, Math.max(0, Math.floor(px[i] / DX)));
         const cy = Math.min(NY - 1, Math.max(0, Math.floor(py[i] / DY)));
@@ -242,7 +239,8 @@
         }
 
         const dragFactor = beta / (rhop * Math.max(0.05, 1 - eg));
-        dragAlphaArr[i] = Math.min(50.0, dragFactor * subDt);
+        const da = Math.min(40.0, dragFactor * subDt);
+        dragAlphaArr[i] = da;
         cellUgX[i] = ugX[idx];
         cellUgY[i] = ugY[idx];
 
@@ -259,99 +257,83 @@
             pMoist[i] = Math.max(1.5, pMoist[i] - evapRate * dt);
           }
         }
+
+        // 陰的流体抗力＋重力更新
+        vx[i] = (vx[i] + da * cellUgX[i]) / (1.0 + da);
+        vy[i] = (vy[i] + da * cellUgY[i] - gravEff * subDt) / (1.0 + da);
+        if (!Number.isFinite(vx[i]) || !Number.isFinite(vy[i])) { vx[i] = 0; vy[i] = 0; }
+        const spd = Math.hypot(vx[i], vy[i]);
+        if (spd > 3.2) { vx[i] *= 3.2 / spd; vy[i] *= 3.2 / spd; }
+
+        px[i] += vx[i] * subDt;
+        py[i] += vy[i] * subDt;
       }
 
-      // B. DEM 粒子間衝突（空間ハッシュ）
-      hashHeads.fill(-1);
-      for (let i = 0; i < N; i++) {
-        const cx = Math.min(NX - 1, Math.max(0, Math.floor(px[i] / DX)));
-        const cy = Math.min(NY - 1, Math.max(0, Math.floor(py[i] / DY)));
-        const cell = cy * NX + cx;
-        hashNext[i] = hashHeads[cell];
-        hashHeads[cell] = i;
-      }
+      // B. 剛体球DEM接触解決（位置ベースPBD射影＋反発・摩擦インパルス：重なり潰れ・発散ゼロ）
+      for (let iter = 0; iter < 3; iter++) {
+        hashHeads.fill(-1);
+        for (let i = 0; i < N; i++) {
+          px[i] = Math.max(r, Math.min(W_BED - r, px[i]));
+          py[i] = Math.max(r, Math.min(H_BED - r, py[i]));
+          const cx = Math.min(NX - 1, Math.max(0, Math.floor(px[i] / DX)));
+          const cy = Math.min(NY - 1, Math.max(0, Math.floor(py[i] / DY)));
+          const cell = cy * NX + cx;
+          hashNext[i] = hashHeads[cell];
+          hashHeads[cell] = i;
+        }
 
-      const minDist = 2 * r;
-      const minDist2 = minDist * minDist;
+        for (let i = 0; i < N; i++) {
+          const cx = Math.min(NX - 1, Math.max(0, Math.floor(px[i] / DX)));
+          const cy = Math.min(NY - 1, Math.max(0, Math.floor(py[i] / DY)));
+          for (let oy = -1; oy <= 1; oy++) {
+            const ny = cy + oy;
+            if (ny < 0 || ny >= NY) continue;
+            for (let ox = -1; ox <= 1; ox++) {
+              const nx = cx + ox;
+              if (nx < 0 || nx >= NX) continue;
+              let j = hashHeads[ny * NX + nx];
+              while (j !== -1) {
+                if (j > i) {
+                  const dxp = px[j] - px[i];
+                  const dyp = py[j] - py[i];
+                  const d2 = dxp * dxp + dyp * dyp;
+                  if (d2 < minDist2) {
+                    const d = Math.sqrt(d2);
+                    const nxu = (d > 1e-6) ? (dxp / d) : 0;
+                    const nyu = (d > 1e-6) ? (dyp / d) : 1;
+                    const corr = 0.5 * (minDist - d);
+                    px[i] -= nxu * corr; py[i] -= nyu * corr;
+                    px[j] += nxu * corr; py[j] += nyu * corr;
 
-      for (let i = 0; i < N; i++) {
-        const cx = Math.min(NX - 1, Math.max(0, Math.floor(px[i] / DX)));
-        const cy = Math.min(NY - 1, Math.max(0, Math.floor(py[i] / DY)));
-        for (let oy = -1; oy <= 1; oy++) {
-          const ny = cy + oy;
-          if (ny < 0 || ny >= NY) continue;
-          for (let ox = -1; ox <= 1; ox++) {
-            const nx = cx + ox;
-            if (nx < 0 || nx >= NX) continue;
-            let j = hashHeads[ny * NX + nx];
-            while (j !== -1) {
-              if (j > i) {
-                const dxp = px[j] - px[i];
-                const dyp = py[j] - py[i];
-                const d2 = dxp * dxp + dyp * dyp;
-                if (d2 < minDist2 && d2 > 1e-12) {
-                  const d = Math.sqrt(d2);
-                  const nxu = dxp / d;
-                  const nyu = dyp / d;
-                  const overlap = minDist - d;
-                  const rvx = vx[j] - vx[i];
-                  const rvy = vy[j] - vy[i];
-                  const vn = rvx * nxu + rvy * nyu;
-                  const fn = Math.max(0, kn * overlap - gam * vn);
-                  // 接線摩擦
-                  const vt = rvx * (-nyu) + rvy * nxu;
-                  const ft = Math.max(-0.28 * fn, Math.min(0.28 * fn, -12.0 * vt));
-
-                  const fpx = fn * nxu - ft * nyu;
-                  const fpy = fn * nyu + ft * nxu;
-                  fx[i] -= fpx; fy[i] -= fpy;
-                  fx[j] += fpx; fy[j] += fpy;
+                    if (iter === 0) {
+                      const rvx = vx[j] - vx[i];
+                      const rvy = vy[j] - vy[i];
+                      const vn = rvx * nxu + rvy * nyu;
+                      if (vn < 0) {
+                        const jn = -0.65 * vn; // 反発係数 e=0.3
+                        const vt = rvx * (-nyu) + rvy * nxu;
+                        const jt = Math.max(-0.25 * jn, Math.min(0.25 * jn, -0.35 * vt));
+                        const ixImp = jn * nxu - jt * nyu;
+                        const iyImp = jn * nyu + jt * nxu;
+                        vx[i] -= ixImp; vy[i] -= iyImp;
+                        vx[j] += ixImp; vy[j] += iyImp;
+                      }
+                    }
+                  }
                 }
+                j = hashNext[j];
               }
-              j = hashNext[j];
             }
           }
         }
-      }
 
-      // C. 壁面反発（左右壁・多孔板底面・上部スクリーン）＆ 時間積分
-      for (let i = 0; i < N; i++) {
-        if (px[i] < r) {
-          const ov = r - px[i];
-          fx[i] += Math.max(0, kn * ov - gam * vx[i]);
-        } else if (px[i] > W_BED - r) {
-          const ov = px[i] - (W_BED - r);
-          fx[i] -= Math.max(0, kn * ov + gam * vx[i]);
+        // 壁面境界拘束
+        for (let i = 0; i < N; i++) {
+          if (px[i] < r) { px[i] = r; if (vx[i] < 0) vx[i] = -0.3 * vx[i]; }
+          else if (px[i] > W_BED - r) { px[i] = W_BED - r; if (vx[i] > 0) vx[i] = -0.3 * vx[i]; }
+          if (py[i] < r) { py[i] = r; if (vy[i] < 0) vy[i] = -0.25 * vy[i]; vx[i] *= 0.92; }
+          else if (py[i] > H_BED - r) { py[i] = H_BED - r; if (vy[i] > 0) vy[i] = -0.25 * vy[i]; }
         }
-        if (py[i] < r) {
-          const ov = r - py[i];
-          fy[i] += Math.max(0, kn * ov - gam * vy[i]);
-          fx[i] -= 8.0 * vx[i];
-        } else if (py[i] > H_BED - r) {
-          const ov = py[i] - (H_BED - r);
-          fy[i] -= Math.max(0, kn * ov + gam * vy[i]);
-        }
-
-        // 陰的（半陰的）流体抗力積分：高流速でも絶対に発散・NaN化しない
-        const da = dragAlphaArr[i];
-        vx[i] = (vx[i] + da * cellUgX[i] + fx[i] * subDt) / (1.0 + da);
-        vy[i] = (vy[i] + da * cellUgY[i] + fy[i] * subDt) / (1.0 + da);
-
-        if (!Number.isFinite(vx[i]) || !Number.isFinite(vy[i])) {
-          vx[i] = 0; vy[i] = 0;
-        }
-        const spd = Math.hypot(vx[i], vy[i]);
-        if (spd > 3.5) {
-          vx[i] *= 3.5 / spd;
-          vy[i] *= 3.5 / spd;
-        }
-        px[i] += vx[i] * subDt;
-        py[i] += vy[i] * subDt;
-        if (!Number.isFinite(px[i]) || !Number.isFinite(py[i])) {
-          px[i] = W_BED * 0.5; py[i] = r * 2;
-        }
-        px[i] = Math.max(r * 0.5, Math.min(W_BED - r * 0.5, px[i]));
-        py[i] = Math.max(r * 0.5, Math.min(H_BED - r * 0.5, py[i]));
       }
     }
   }
