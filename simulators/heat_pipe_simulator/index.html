@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>㉘ ヒートパイプ設計（動作限界・等価熱抵抗・Merit数）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <link rel="stylesheet" href="style.css?v=20261213">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>🌡️ ㉘ ヒートパイプ設計（動作限界・等価熱抵抗・Merit数）</h1>
+        <p>形状・長さ・作動流体・ウィック構造を変えながら、相変化二相流の熱輸送と5つの動作限界（毛細管・沸騰・音速・飛散・粘性）を設計シミュレーション</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnPlayPause" class="btn btn-primary">⏸ 停止</button>
+        <button id="btnReset" class="btn">🔄 初期設計に戻す</button>
+        <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <div class="left-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🔥 ヒートパイプ断面・相変化二相流 ＆ 圧力バランス</span>
+            <span id="opStatusBadge" class="badge-pill ok">✅ 正常動作中</span>
+          </div>
+
+          <div class="shape-bar">
+            <button class="shape-btn active" data-shape="cylindrical">円筒型（標準）</button>
+            <button class="shape-btn" data-shape="flat">扁平型（薄型PC用）</button>
+            <button class="shape-btn" data-shape="vapor_chamber">ベイパーチャンバー</button>
+            <button class="shape-btn" data-shape="bent">L字ベンド型</button>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="pipeCanvas" width="820" height="400"></canvas>
+          </div>
+
+          <div style="margin-top:10px;">
+            <div style="font-size:0.82rem; font-weight:700; margin-bottom:4px;">⚖️ 各動作限界に対する余裕度（現在熱負荷 $Q$ vs 各限界熱輸送量）</div>
+            <div id="limitBars" class="limit-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📈 動作限界包絡線（Performance Envelope：$Q_{\max}$ vs 動作温度 $T_{\mathrm{op}}$）</span>
+            <span id="bottleneckBadge" class="badge-pill">支配限界：毛細管限界</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="envCanvas" width="820" height="270"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🎛️ 形状・作動流体・ウィック設計パラメータ</span>
+            <span id="meritBadge" class="badge-pill">Merit数 M = --</span>
+          </div>
+
+          <div class="select-row">
+            <div class="select-box">
+              <label for="fluidSelect">作動流体（Working Fluid）</label>
+              <select id="fluidSelect">
+                <option value="water" selected>水 (H₂O：30〜200℃)</option>
+                <option value="methanol">メタノール (-40〜100℃)</option>
+                <option value="acetone">アセトン (-20〜100℃)</option>
+                <option value="ammonia">アンモニア (-60〜60℃)</option>
+                <option value="sodium">ナトリウム (500〜950℃：高温用)</option>
+              </select>
+            </div>
+            <div class="select-box">
+              <label for="wickSelect">ウィック構造（多孔質体）</label>
+              <select id="wickSelect">
+                <option value="sintered" selected>焼結金属粉末 (高毛細管力)</option>
+                <option value="mesh">金網スクリーンメッシュ (標準)</option>
+                <option value="groove">軸方向グルーブ (低圧損・大流量)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="control-grid">
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>投入熱量 $Q$</span>
+                <span id="valQ" class="slider-val">45 W</span>
+              </div>
+              <input id="sliderQ" type="range" min="5" max="250" step="1" value="45">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>動作蒸気温度 $T_{\mathrm{op}}$</span>
+                <span id="valT" class="slider-val">75 ℃</span>
+              </div>
+              <input id="sliderT" type="range" min="10" max="200" step="1" value="75">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>蒸発部長 $L_e$</span>
+                <span id="valLe" class="slider-val">50 mm</span>
+              </div>
+              <input id="sliderLe" type="range" min="15" max="150" step="5" value="50">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>断熱輸送部長 $L_a$</span>
+                <span id="valLa" class="slider-val">120 mm</span>
+              </div>
+              <input id="sliderLa" type="range" min="20" max="400" step="10" value="120">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>凝縮部長 $L_c$</span>
+                <span id="valLc" class="slider-val">60 mm</span>
+              </div>
+              <input id="sliderLc" type="range" min="20" max="150" step="5" value="60">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>パイプ外径 $D_o$（または厚さ）</span>
+                <span id="valDo" class="slider-val">8.0 mm</span>
+              </div>
+              <input id="sliderDo" type="range" min="3.0" max="20.0" step="0.5" value="8.0">
+            </div>
+            <div class="slider-item" style="grid-column: 1 / -1;">
+              <div class="slider-head">
+                <span>設置傾斜角 $\theta$（-90°重力補助 〜 0°水平 〜 +90°トップヒート）</span>
+                <span id="valTilt" class="slider-val">0°（水平）</span>
+              </div>
+              <input id="sliderTilt" type="range" min="-90" max="90" step="5" value="0">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📊 等価熱抵抗・熱輸送特性サマリー</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">最大熱輸送限界 $Q_{\max}$</div>
+              <div id="kpiQmax" class="kpi-value">-- W</div>
+              <div id="kpiMargin" class="kpi-sub">余裕率：--</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">等価熱抵抗 $R_{\text{total}}$</div>
+              <div id="kpiRth" class="kpi-value">-- K/W</div>
+              <div id="kpiDeltaT" class="kpi-sub">端間温度差 ΔT：-- ℃</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">実効熱伝導率 $k_{\text{eff}}$</div>
+              <div id="kpiKeff" class="kpi-value">-- W/(m·K)</div>
+              <div id="kpiCuRatio" class="kpi-sub">無垢銅(400)の -- 倍</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">毛細管圧力 vs 全圧損</div>
+              <div id="kpiDp" class="kpi-value">-- / -- Pa</div>
+              <div id="kpiDpDetail" class="kpi-sub">ΔP_l / ΔP_v / ΔP_g</div>
+            </div>
+          </div>
+        </div>
+      <div class="theory-sec">
+        <h3>4. CFD二相流・多孔質毛細管拡散・軸方向熱拡散モデル</h3>
+        <p>本シミュレータの断面CFDソルバーは、軸方向セル分割に対し、<strong>蒸気コアの粘性・慣性運動量輸送</strong>、<strong>多孔質ウィック内のDarcy流れ＋毛細管拡散方程式</strong>（液飽和率 $\alpha_l$）、および<strong>管壁・ウィック連成軸方向熱拡散方程式</strong>を三重対角陰解法（Thomas法）で連成求解しています：</p>
+        <p>$$\frac{\partial}{\partial x}\left(D_{\mathrm{cap}}\frac{\partial \alpha_l}{\partial x} - u_l \alpha_l\right) + S_{\mathrm{phase}} = 0, \qquad \frac{d}{dx}\left(k_{\mathrm{ax}} A_{\mathrm{ax}} \frac{dT_w}{dx}\right) - \frac{T_w - T_v}{R''_{\mathrm{rad}}(\alpha_l)} + q'''_{\mathrm{ext}} = 0$$</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 基礎理論モーダル（NovaSolver出典準拠） -->
+  <div id="theoryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📖 ヒートパイプの基礎理論（等価熱抵抗・毛細管限界・5つの動作限界）</h2>
+        <button id="btnCloseTheory" class="btn">✕ 閉じる</button>
+      </div>
+
+      <div class="theory-sec">
+        <h3>1. 等価熱抵抗ネットワークと実効熱伝導率</h3>
+        <p>ヒートパイプは「蒸発→蒸気輸送→凝縮→毛細管還流」の4プロセスで潜熱を輸送するため、全体の熱抵抗 $R_{\mathrm{total}}$ は直列熱抵抗モデルで表されます：</p>
+        <p>$$R_{\mathrm{total}} = R_{\mathrm{wall},e} + R_{\mathrm{wick},e} + R_{\mathrm{vapor}} + R_{\mathrm{wick},c} + R_{\mathrm{wall},c}, \qquad \Delta T = Q \cdot R_{\mathrm{total}}$$</p>
+        <p>実効長 $L_{\mathrm{eff}} = \frac{1}{2}L_e + L_a + \frac{1}{2}L_c$、断面積 $A_{\mathrm{cross}}$ を用いると、見かけの等価熱伝導率は $k_{\mathrm{eff}} = \frac{L_{\mathrm{eff}}}{A_{\mathrm{cross}}\, R_{\mathrm{total}}}$ となり、銅の数倍〜数十倍（数千〜数万 $\mathrm{W/(m\cdot K)}$）に達します。</p>
+      </div>
+
+      <div class="theory-sec">
+        <h3>2. 毛細管限界（Capillary Limit）と Merit数（性能指数 $M$）</h3>
+        <p>ウィックが生み出す最大毛細管圧力 $\Delta P_{c,\max}$ が、多孔質ウィック内のDarcy液流動圧損 $\Delta P_l$、蒸気流路圧損 $\Delta P_v$、重力水頭 $\Delta P_g$ の和を上回らなければドライアウト（Dry-out）を起こします：</p>
+        <p>$$\Delta P_{c,\max} = \frac{2\sigma}{r_{\mathrm{eff}}} \ge \Delta P_l + \Delta P_v + \Delta P_g = \frac{\mu_l L_{\mathrm{eff}} \dot{m}}{\rho_l K A_w} + \frac{8\mu_v L_{\mathrm{eff}} \dot{m}}{\rho_v \pi r_v^4} + \rho_l g L_{\mathrm{total}}\sin\theta$$</p>
+        <p>ここで $\dot{m} = Q / h_{fg}$ です。液側の物性だけで決まる作動流体の性能指標が <strong>Merit数 $M$</strong> です：</p>
+        <p>$$M = \frac{\rho_l \, \sigma \, h_{fg}}{\mu_l} \quad [\mathrm{W/m^2}]$$</p>
+      </div>
+
+      <div class="theory-sec">
+        <h3>3. 他の4つの動作限界（全5限界の包絡線）</h3>
+        <p><strong>・沸騰限界（Boiling Limit）：</strong> 蒸発部ウィック内で気泡核が成長し液供給を阻害する限界。</p>
+        <p>$$Q_{\mathrm{boil}} = \frac{2\pi L_e k_{\mathrm{wick,eff}} T_v}{h_{fg}\rho_v \ln(r_i / r_v)} \left(\frac{2\sigma}{r_n} - \Delta P_c\right)$$</p>
+        <p><strong>・音速限界（Sonic Limit）：</strong> 蒸気流速が音速に達しチョークする限界（低温起動時）： $Q_{\mathrm{sonic}} = A_v \rho_v h_{fg} \sqrt{\frac{\gamma_v R_g T_v}{2(\gamma_v + 1)}}$</p>
+        <p><strong>・飛散限界（Entrainment Limit）：</strong> 高速蒸気流が対向する液膜を剥ぎ取る限界（$We \approx 1$）： $Q_{\mathrm{ent}} = A_v h_{fg} \sqrt{\frac{\sigma \rho_v}{2 r_{h,w}}}$</p>
+        <p><strong>・粘性限界（Viscous Limit）：</strong> 低圧低温時に蒸気粘性力が蒸気圧差を上回る限界： $Q_{\mathrm{visc}} = A_v \frac{r_v^2 h_{fg} \rho_v P_v}{16 \mu_v L_{\mathrm{eff}}}$</p>
+      <div class="theory-sec">
+        <h3>4. CFD二相流・多孔質毛細管拡散・軸方向熱拡散モデル</h3>
+        <p>本シミュレータの断面CFDソルバーは、軸方向セル分割に対し、<strong>蒸気コアの粘性・慣性運動量輸送</strong>、<strong>多孔質ウィック内のDarcy流れ＋毛細管拡散方程式</strong>（液飽和率 $\alpha_l$）、および<strong>管壁・ウィック連成軸方向熱拡散方程式</strong>を三重対角陰解法（Thomas法）で連成求解しています：</p>
+        <p>$$\frac{\partial}{\partial x}\left(D_{\mathrm{cap}}\frac{\partial \alpha_l}{\partial x} - u_l \alpha_l\right) + S_{\mathrm{phase}} = 0, \qquad \frac{d}{dx}\left(k_{\mathrm{ax}} A_{\mathrm{ax}} \frac{dT_w}{dx}\right) - \frac{T_w - T_v}{R''_{\mathrm{rad}}(\alpha_l)} + q'''_{\mathrm{ext}} = 0$$</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="heat_pipe.js?v=20261213"></script>
+</body>
+</html>
