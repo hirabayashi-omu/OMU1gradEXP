@@ -46,6 +46,11 @@
 
           <div class="canvas-wrap" style="position:relative;">
             <div id="pipe3dContainer" style="width:100%; height:310px; position:relative; cursor:grab;">
+              <div style="position:absolute; right:10px; top:10px; background:rgba(255,255,255,0.93); border:1px solid #cbd5e1; border-radius:10px; padding:6px; pointer-events:none; box-shadow:0 2px 8px rgba(0,0,0,0.08); text-align:center;">
+                <div id="wickLoupeTitle" style="font-size:10px; font-weight:700; color:#1e40af; margin-bottom:3px;">ウィック構造：焼結金属粉末</div>
+                <canvas id="wickLoupeCanvas" width="110" height="86" style="border-radius:6px; border:1px solid #e2e8f0; display:block;"></canvas>
+                <div id="wickLoupeSpec" style="font-size:9px; color:#5c6470; margin-top:2px;">r_eff=24μm / K=1.8e-11</div>
+              </div>
               <div style="position:absolute; left:10px; bottom:8px; font-size:11px; color:#5c6470; background:rgba(255,255,255,0.82); padding:3px 8px; border-radius:6px; pointer-events:none; border:1px solid #e5e0d5;">
                 左ドラッグ: 360°回転 | ホイール: ズーム | 右ドラッグ: 平行移動
               </div>
@@ -224,6 +229,6 @@
     </div>
   </div>
 
-  <script src="heat_pipe.js?v=20261213v4"></script>
+  <script src="heat_pipe.js?v=20261213v5"></script>
 </body>
 </html>

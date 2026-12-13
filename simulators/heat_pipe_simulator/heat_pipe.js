@@ -2,6 +2,10 @@
   'use strict';
 
   const pipe3dContainer = document.getElementById('pipe3dContainer');
+  const wickLoupeCanvas = document.getElementById('wickLoupeCanvas');
+  const wCtx = wickLoupeCanvas ? wickLoupeCanvas.getContext('2d') : null;
+  const wickLoupeTitle = document.getElementById('wickLoupeTitle');
+  const wickLoupeSpec = document.getElementById('wickLoupeSpec');
   const cfdProfileCanvas = document.getElementById('cfdProfileCanvas') || document.getElementById('pipeCanvas');
   const pCtx = cfdProfileCanvas ? cfdProfileCanvas.getContext('2d') : null;
   const envCanvas = document.getElementById('envCanvas');
@@ -465,7 +469,87 @@
 
     drawCFDProfile(res, cfd);
     update3DPipeScene(res, cfd);
+    drawWickLoupe();
     drawEnvelope(res);
+  }
+
+  function drawWickLoupe() {
+    if (!wCtx || !wickLoupeCanvas) return;
+    const W = wickLoupeCanvas.width;
+    const H = wickLoupeCanvas.height;
+    const wick = WICKS[state.wick];
+    if (wickLoupeTitle) wickLoupeTitle.textContent = `ウィック：${wick.name}`;
+    if (wickLoupeSpec) wickLoupeSpec.textContent = `r_eff=${Math.round(wick.r_eff * 1e6)}μm / K=${wick.K.toExponential(1)}`;
+
+    wCtx.clearRect(0, 0, W, H);
+    // 液相（青背景）
+    wCtx.fillStyle = '#bae6fd';
+    wCtx.fillRect(0, 0, W, H);
+    // 銅外壁（底部）
+    wCtx.fillStyle = '#d97706';
+    wCtx.fillRect(0, H - 14, W, 14);
+
+    if (state.wick === 'sintered') {
+      // 焼結金属粉末（密集した銅粒子とメニスカス）
+      const coords = [
+        [14, 62], [32, 60], [50, 63], [68, 61], [86, 62], [102, 60],
+        [22, 46], [41, 45], [59, 47], [77, 46], [95, 47],
+        [15, 31], [34, 30], [52, 32], [70, 30], [89, 31]
+      ];
+      for (const [px, py] of coords) {
+        const g = wCtx.createRadialGradient(px - 3, py - 3, 1, px, py, 9.5);
+        g.addColorStop(0, '#fde68a');
+        g.addColorStop(0.6, '#d97706');
+        g.addColorStop(1, '#78350f');
+        wCtx.fillStyle = g;
+        wCtx.beginPath(); wCtx.arc(px, py, 9.2, 0, Math.PI * 2); wCtx.fill();
+      }
+      wCtx.fillStyle = '#0369a1';
+      wCtx.font = 'bold 9px sans-serif';
+      wCtx.fillText('微細空隙(高毛細管力)', 6, 13);
+    } else if (state.wick === 'mesh') {
+      // 金網スクリーンメッシュ（織り線断面）
+      wCtx.fillStyle = '#e0f2fe';
+      wCtx.fillRect(0, 0, W, 18);
+      for (let row = 0; row < 2; row++) {
+        const y = 32 + row * 22;
+        wCtx.strokeStyle = '#92400e';
+        wCtx.lineWidth = 4;
+        wCtx.beginPath();
+        for (let x = 0; x <= W; x += 12) {
+          const yy = y + (Math.floor(x / 12) % 2 === 0 ? -4 : 4);
+          if (x === 0) wCtx.moveTo(x, yy); else wCtx.lineTo(x, yy);
+        }
+        wCtx.stroke();
+        for (let x = 10; x < W; x += 22) {
+          wCtx.fillStyle = '#b45309';
+          wCtx.beginPath(); wCtx.arc(x, y, 5.5, 0, Math.PI * 2); wCtx.fill();
+        }
+      }
+      wCtx.fillStyle = '#0369a1';
+      wCtx.font = 'bold 9px sans-serif';
+      wCtx.fillText('積層メッシュ(標準)', 12, 13);
+    } else {
+      // 軸方向グルーブ（長方形溝と凹メニスカス）
+      wCtx.fillStyle = '#fef3c7';
+      wCtx.fillRect(0, 0, W, 24);
+      for (let x = 4; x < W; x += 22) {
+        wCtx.fillStyle = '#d97706';
+        wCtx.fillRect(x, 22, 8, H - 36);
+        // メニスカス
+        wCtx.fillStyle = '#38bdf8';
+        wCtx.beginPath();
+        wCtx.moveTo(x + 8, 26);
+        wCtx.quadraticCurveTo(x + 15, 34, x + 22, 26);
+        wCtx.lineTo(x + 22, H - 14);
+        wCtx.lineTo(x + 8, H - 14);
+        wCtx.closePath();
+        wCtx.fill();
+      }
+      wCtx.fillStyle = '#0369a1';
+      wCtx.font = 'bold 9px sans-serif';
+      wCtx.fillText('軸溝流路(低圧損)', 14, 13);
+    }
   }
 
   // --- Three.js 3D ヒートパイプ断面モデル＆二相流パーティクル ---
@@ -536,10 +620,106 @@
     });
   }
 
+  // --- 3D ラベルスプライト & 多孔質体プロシージャルテクスチャ生成 ---
+  function createTextSprite(text, bgColor, borderColor, textColor) {
+    const c = document.createElement('canvas');
+    c.width = 340;
+    c.height = 68;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = bgColor;
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.roundRect(4, 4, 332, 60, 14);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = textColor;
+    ctx.font = 'bold 24px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 170, 35);
+    const tex = new THREE.CanvasTexture(c);
+    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(1.65, 0.33, 1);
+    return sp;
+  }
+
+  function createPorousTextures(wickType) {
+    const size = 256;
+    const cMap = document.createElement('canvas');
+    const cBump = document.createElement('canvas');
+    cMap.width = cBump.width = size;
+    cMap.height = cBump.height = size;
+    const mCtx = cMap.getContext('2d');
+    const bCtx = cBump.getContext('2d');
+
+    mCtx.fillStyle = '#cbd5e1';
+    mCtx.fillRect(0, 0, size, size);
+    bCtx.fillStyle = '#404040';
+    bCtx.fillRect(0, 0, size, size);
+
+    if (wickType === 'sintered') {
+      // 焼結金属粉末：密集した球状粒子と微細空隙ネットワーク
+      for (let i = 0; i < 620; i++) {
+        const x = ((Math.sin(i * 12.9898) * 43758.5453) % 1 + 1) % 1 * size;
+        const y = ((Math.sin(i * 78.233) * 24634.6345) % 1 + 1) % 1 * size;
+        const r = 4.5 + (i % 5) * 1.1;
+        const g = mCtx.createRadialGradient(x - r * 0.3, y - r * 0.3, 0.5, x, y, r);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.7, '#94a3b8');
+        g.addColorStop(1, '#334155');
+        mCtx.fillStyle = g;
+        mCtx.beginPath(); mCtx.arc(x, y, r, 0, Math.PI * 2); mCtx.fill();
+
+        const bg = bCtx.createRadialGradient(x, y, 0.5, x, y, r);
+        bg.addColorStop(0, '#ffffff');
+        bg.addColorStop(1, '#101010');
+        bCtx.fillStyle = bg;
+        bCtx.beginPath(); bCtx.arc(x, y, r, 0, Math.PI * 2); bCtx.fill();
+      }
+    } else if (wickType === 'mesh') {
+      // 金網スクリーンメッシュ：縦横の織り線と正方形細孔
+      mCtx.fillStyle = '#475569';
+      mCtx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#181818';
+      bCtx.fillRect(0, 0, size, size);
+      const step = 16;
+      for (let k = 0; k < size; k += step) {
+        mCtx.fillStyle = '#f8fafc';
+        mCtx.fillRect(k, 0, 5, size);
+        mCtx.fillRect(0, k, size, 5);
+        bCtx.fillStyle = '#f0f0f0';
+        bCtx.fillRect(k, 0, 5, size);
+        bCtx.fillRect(0, k, size, 5);
+      }
+    } else {
+      // 軸方向グルーブ：パイプ軸方向に並ぶ微細溝とフィン壁
+      const step = 14;
+      for (let y = 0; y < size; y += step) {
+        mCtx.fillStyle = '#334155';
+        mCtx.fillRect(0, y, size, 6);
+        mCtx.fillStyle = '#f8fafc';
+        mCtx.fillRect(0, y + 6, size, step - 6);
+        bCtx.fillStyle = '#151515';
+        bCtx.fillRect(0, y, size, 6);
+        bCtx.fillStyle = '#f5f5f5';
+        bCtx.fillRect(0, y + 6, size, step - 6);
+      }
+    }
+
+    const mapTex = new THREE.CanvasTexture(cMap);
+    const bumpTex = new THREE.CanvasTexture(cBump);
+    mapTex.wrapS = mapTex.wrapT = THREE.RepeatWrapping;
+    bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+    mapTex.repeat.set(4, 2);
+    bumpTex.repeat.set(4, 2);
+    return { mapTex, bumpTex };
+  }
+
   function rebuild3DPipeGeometry(res) {
     if (!threeState.initialized) return;
-    const { g } = res;
-    const geoKey = `${state.shape}|${state.Le}|${state.La}|${state.Lc}|${state.Do}`;
+    const geoKey = `${state.shape}|${state.wick}|${state.Le}|${state.La}|${state.Lc}|${state.Do}`;
     if (threeState.lastGeoKey === geoKey) return;
     threeState.lastGeoKey = geoKey;
 
@@ -557,9 +737,10 @@
     const fLe = state.Le / totalMm;
     const fLa = state.La / totalMm;
 
-    const rOuter = Math.max(0.22, Math.min(0.62, state.Do * 0.045));
-    const rWick = rOuter * 0.84;
-    threeState.wickRadius3D = rWick;
+    const rOuter = Math.max(0.24, Math.min(0.64, state.Do * 0.046));
+    const rWickOuter = rOuter * 0.90;
+    const rWickInner = rOuter * 0.72; // 多孔質ウィック層の厚みを明確に表現
+    threeState.wickRadius3D = rWickInner;
 
     const x0 = -scaleL / 2;
     const xEvapEnd = x0 + fLe * scaleL;
@@ -585,12 +766,19 @@
     }
     threeState.curve3D = curve;
 
-    // --- 1. 銅外殻 (前面カットアウェイして内部を見せる) ---
+    // --- 1. 銅外殻 + 3D多孔質ウィック層 (焼結粉末/金網/グルーブ凹凸表現) ---
     const wallMat = new THREE.MeshStandardMaterial({
       color: 0xd97706, roughness: 0.32, metalness: 0.72, side: THREE.DoubleSide
     });
+    const porousTex = createPorousTextures(state.wick);
     const wickMat = new THREE.MeshStandardMaterial({
-      vertexColors: true, roughness: 0.75, metalness: 0.08, side: THREE.DoubleSide
+      map: porousTex.mapTex,
+      bumpMap: porousTex.bumpTex,
+      bumpScale: 0.055,
+      vertexColors: true,
+      roughness: 0.78,
+      metalness: 0.14,
+      side: THREE.DoubleSide
     });
 
     if (state.shape === 'vapor_chamber') {
@@ -630,33 +818,58 @@
       const wallMesh = new THREE.Mesh(wallGeo, wallTransMat);
       grp.add(wallMesh);
 
-      const wickGeo = new THREE.TubeGeometry(curve, 48, rWick, 16, false);
+      const wickGeo = new THREE.TubeGeometry(curve, 48, rWickOuter, 16, false);
       const wPos = wickGeo.attributes.position;
       wickGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(wPos.count * 3), 3));
       const wickMesh = new THREE.Mesh(wickGeo, wickMat);
       grp.add(wickMesh);
       threeState.wickMesh = wickMesh;
     } else {
-      // 円筒型 / 扁平型：Z軸向きに円筒を作り、前面上側 135° をカットアウェイ！
+      // 円筒型 / 扁平型：前面上側をカットアウェイして多孔質ウィック厚肉層と蒸気コアを明瞭表示
       const segX = 48;
       const wallGeo = new THREE.CylinderGeometry(rOuter, rOuter, scaleL, 28, segX, true, Math.PI * 0.65, Math.PI * 1.28);
       wallGeo.rotateZ(-Math.PI / 2);
-      const wickGeo = new THREE.CylinderGeometry(rWick, rWick, scaleL - 0.04, 24, segX, true, Math.PI * 0.62, Math.PI * 1.32);
+      const wickGeo = new THREE.CylinderGeometry(rWickOuter, rWickOuter, scaleL - 0.04, 28, segX, true, Math.PI * 0.62, Math.PI * 1.32);
       wickGeo.rotateZ(-Math.PI / 2);
+      const wickInnerGeo = new THREE.CylinderGeometry(rWickInner, rWickInner, scaleL - 0.04, 28, segX, true, Math.PI * 0.62, Math.PI * 1.32);
+      wickInnerGeo.rotateZ(-Math.PI / 2);
 
+      // 多孔質層の断面端面（カット縁に多孔質体の厚みを見せる）
       if (state.shape === 'flat') {
         wallGeo.scale(1, 0.56, 1.55);
         wickGeo.scale(1, 0.56, 1.55);
+        wickInnerGeo.scale(1, 0.56, 1.55);
       }
 
-      const wPos = wickGeo.attributes.position;
-      wickGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(wPos.count * 3), 3));
+      const wPos = wickInnerGeo.attributes.position;
+      wickInnerGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(wPos.count * 3), 3));
+      const wPosOut = wickGeo.attributes.position;
+      wickGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(wPosOut.count * 3), 3));
 
       const wallMesh = new THREE.Mesh(wallGeo, wallMat);
-      const wickMesh = new THREE.Mesh(wickGeo, wickMat);
+      const wickMesh = new THREE.Mesh(wickInnerGeo, wickMat);
+      const wickOuterMesh = new THREE.Mesh(wickGeo, wickMat);
       grp.add(wallMesh);
+      grp.add(wickOuterMesh);
       grp.add(wickMesh);
       threeState.wickMesh = wickMesh;
+
+      // カット断面沿いの焼結/多孔質粒子ビーズ（多孔質体であることを直感的に表現）
+      const poreBeadMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6, metalness: 0.35 });
+      const beadR = (rWickOuter - rWickInner) * 0.42;
+      const beadGeo = new THREE.SphereGeometry(Math.max(0.015, beadR), 8, 6);
+      const scaleY = (state.shape === 'flat') ? 0.56 : 1.0;
+      const scaleZ = (state.shape === 'flat') ? 1.55 : 1.0;
+      const midR = (rWickOuter + rWickInner) * 0.5;
+      for (const edgeAng of [Math.PI * 0.62, Math.PI * 1.94]) {
+        const ey = Math.cos(edgeAng) * midR * scaleY;
+        const ez = Math.sin(edgeAng) * midR * scaleZ;
+        for (let bx = x0 + 0.1; bx <= x1 - 0.1; bx += Math.max(0.08, beadR * 2.1)) {
+          const bead = new THREE.Mesh(beadGeo, poreBeadMat);
+          bead.position.set(bx, ey, ez);
+          grp.add(bead);
+        }
+      }
 
       // 両端キャップ
       for (const endX of [x0, x1]) {
@@ -669,39 +882,24 @@
       }
     }
 
-    // --- 2. 蒸発部ヒートブロック（発熱チップ） ---
+    // --- 2. 加熱部・多孔質体・冷却部の文字ラベル（形状を遮らないスッキリ表示） ---
     const evapCenter = curve.getPoint(fLe * 0.5);
-    const evapLen = fLe * scaleL;
-    const heatMat = new THREE.MeshStandardMaterial({
-      color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.45, roughness: 0.4
-    });
-    threeState.heatBlockMat = heatMat;
-    const heatBlock = new THREE.Mesh(
-      new THREE.BoxGeometry(evapLen, 0.24, (state.shape === 'vapor_chamber' ? 2.1 : rOuter * 2.2)),
-      heatMat
-    );
-    heatBlock.position.set(evapCenter.x, evapCenter.y - rOuter - 0.14, 0);
-    grp.add(heatBlock);
+    const adiaCenter = curve.getPoint(fLe + fLa * 0.5);
+    const condCenter = curve.getPoint(fLe + fLa + (1 - fLe - fLa) * 0.5);
 
-    // --- 3. 凝縮部フィン付きヒートシンク ---
-    const condMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.55 });
-    const numFins = 7;
-    const fCondStart = fLe + fLa;
-    for (let f = 0; f < numFins; f++) {
-      const u = fCondStart + ((f + 0.5) / numFins) * (1 - fCondStart);
-      const pt = curve.getPoint(Math.min(0.98, u));
-      const fin = new THREE.Mesh(
-        new THREE.BoxGeometry(0.06, 0.72, (state.shape === 'vapor_chamber' ? 2.2 : rOuter * 2.5)),
-        condMat
-      );
-      if (state.shape === 'bent') {
-        fin.rotation.z = Math.PI / 2;
-        fin.position.set(pt.x + 0.25, pt.y, 0);
-      } else {
-        fin.position.set(pt.x, pt.y + rOuter + 0.32, 0);
-      }
-      grp.add(fin);
-    }
+    const lblEvap = createTextSprite(`🔥 加熱部 Q=${state.Q}W`, '#fee2e2', '#ef4444', '#991b1b');
+    lblEvap.position.set(evapCenter.x, evapCenter.y - rOuter - 0.52, 0);
+    grp.add(lblEvap);
+
+    const wickNames = { sintered: '焼結粉末', mesh: '金網メッシュ', groove: '軸グルーブ' };
+    const lblWick = createTextSprite(`🧽 多孔質ウィック(${wickNames[state.wick]})`, '#eff6ff', '#3b82f6', '#1e40af');
+    lblWick.position.set(adiaCenter.x, adiaCenter.y + rOuter + 0.55, 0);
+    grp.add(lblWick);
+
+    const lblCond = createTextSprite('❄️ 冷却部（凝縮部）', '#e0f2fe', '#0284c7', '#075985');
+    lblCond.position.set(condCenter.x + (state.shape === 'bent' ? 0.95 : 0), condCenter.y + (state.shape === 'bent' ? 0 : rOuter + 0.55), 0);
+    grp.add(lblCond);
+    threeState.heatBlockMat = null;
 
     // --- 4. 3D 二相流粒子（蒸気コア=オレンジ、ウィック液還流=シアン青） ---
     const pCount = 90;
