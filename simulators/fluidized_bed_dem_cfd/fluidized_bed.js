@@ -146,40 +146,46 @@
     const Umf = computeUmf(state.dp_mm * 1e-3, state.rhop);
     const uExcess = Math.max(0, U0 - Umf);
 
-    // 気泡の生成（底部多孔分散板の複数位置から独立に核生成）
+    // 気泡の生成（底部多孔分散板から小さな初期気泡として発生し、上昇に伴い成長する）
     if (uExcess > 0.02) {
       const spawnRate = Math.min(14.0, 5.5 + uExcess * 7.5);
       if (bubbles.length < 7 && Math.random() < spawnRate * dt) {
-        const rb = 0.015 + Math.min(0.014, uExcess * 0.012) * (0.8 + Math.random() * 0.4);
-        let bestX = rb * 1.6 + Math.random() * (W_BED - rb * 3.2);
-        for (let tryN = 0; tryN < 5; tryN++) {
-          const candX = rb * 1.6 + Math.random() * (W_BED - rb * 3.2);
+        const rb = 0.009 + Math.min(0.006, uExcess * 0.005) * (0.8 + Math.random() * 0.4);
+        let bestX = rb * 2.2 + Math.random() * (W_BED - rb * 4.4);
+        for (let tryN = 0; tryN < 6; tryN++) {
+          const candX = rb * 2.4 + Math.random() * (W_BED - rb * 4.8);
           let tooClose = false;
           for (let b = 0; b < bubbles.length; b++) {
-            if (bubbles[b].y < 0.09 && Math.abs(bubbles[b].x - candX) < rb * 2.3) { tooClose = true; break; }
+            if (Math.hypot(bubbles[b].x - candX, bubbles[b].y - rb * 1.5) < 0.055) { tooClose = true; break; }
           }
           if (!tooClose) { bestX = candX; break; }
         }
         bubbles.push({
           x: bestX,
-          y: rb * 0.9,
+          y: rb * 1.4,
           r: rb,
-          vy: 0.71 * Math.sqrt(GRAV * (2 * rb)) * (0.85 + uExcess * 0.25)
+          r0: rb,
+          vy: 0.71 * Math.sqrt(GRAV * (2 * rb)) * (1.0 + uExcess * 0.35)
         });
       }
     }
 
-    // 気泡の上昇・成長・層表面での破裂
-    let bedTopY = 0.20;
-    for (let j = NY - 1; j >= 0; j--) {
+    // 連続濃厚層の最上面 bedTopY を下から上へ走査して決定（空気だまりの上に浮いた層を自由空間として落下させる）
+    let bedTopY = 0.08;
+    for (let j = 0; j < NY; j++) {
       let rowSolid = 0;
       for (let i = 0; i < NX; i++) rowSolid += (1.0 - epsG[j * NX + i]);
-      if (rowSolid / NX > 0.22) { bedTopY = (j + 1) * DY; break; }
+      if (rowSolid / NX >= 0.22) {
+        bedTopY = (j + 1) * DY;
+      } else if (j >= 3) {
+        break;
+      }
     }
     for (let b = bubbles.length - 1; b >= 0; b--) {
       const bub = bubbles[b];
       bub.y += bub.vy * dt;
-      bub.r = Math.min(0.025, bub.r + uExcess * 0.003 * dt);
+      bub.r = Math.min(0.025, (bub.r0 || 0.010) + (0.045 + uExcess * 0.05) * bub.y);
+      bub.vy = 0.71 * Math.sqrt(GRAV * (2 * bub.r)) * (0.95 + uExcess * 0.25);
       if (bub.y > bedTopY || uExcess <= 0.01) {
         bubbles.splice(b, 1);
       }
@@ -266,6 +272,15 @@
     const uRatio = isFluidized ? Math.min(1.0, (state.U0 - Umf) / Math.max(0.1, Umf)) : 0;
     const fricCoeff = isFluidized ? 0.04 : 0.25; // 流動化時は固体摩擦が低下し液体のように流動
 
+    // 連続層の最上面 bedTopY（空気だまりの上に浮遊棚ができないよう下から走査）
+    let bedTopY = 0.08;
+    for (let j = 0; j < NY; j++) {
+      let rowSolid = 0;
+      for (let i = 0; i < NX; i++) rowSolid += (1.0 - epsG[j * NX + i]);
+      if (rowSolid / NX >= 0.22) bedTopY = (j + 1) * DY;
+      else if (j >= 3) break;
+    }
+
     for (let step = 0; step < subSteps; step++) {
       // A. CFD流体抗力係数 (Ergun/Wen-Yu 正確な間隙速度形) + サブグリッドDavidson気泡流
       for (let i = 0; i < N; i++) {
@@ -274,9 +289,9 @@
         const idx = cy * NX + cx;
         const eg = epsG[idx];
 
-        // 乳化相ベース流速（0.96 * Umf で水平層を維持、自由空間は重力で速やかに落下し浮遊粒子を残さない）
-        const inFreeboard = (eg >= 0.85);
-        const baseUgY = inFreeboard ? (state.U0 * 0.25) : (((isFluidized ? Umf * 0.96 : state.U0) / Math.max(0.42, eg)));
+        // 連続層より上(py > bedTopY + DY)または高空隙(eg >= 0.78)は自由空間として重力落下させ、空気だまり棚を防ぐ
+        const inFreeboard = (py[i] > bedTopY + DY * 0.8) || (eg >= 0.78);
+        const baseUgY = inFreeboard ? (state.U0 * 0.20) : (((isFluidized ? Umf * 0.96 : state.U0) / Math.max(0.42, eg)));
         let localUgX = 0;
         let localUgY = baseUgY;
 
@@ -293,10 +308,12 @@
             const dist = Math.sqrt(r2);
             if (dist < R * 1.02) {
               // 気泡内部の粒子を確実に外周へ押し出し、明瞭な閉じた円形気泡空隙を作る
-              const push = (1.0 - dist / (R * 1.02)) * 1.65;
+              const push = (1.0 - dist / (R * 1.02)) * 1.45;
               const sideDir = (Math.abs(dxB) < 0.0015) ? ((i % 2 === 0) ? 1 : -1) : Math.sign(dxB);
-              bubPushX += sideDir * push * 0.75;
-              bubPushY += (dyB >= 0 ? 0.35 : -0.40) * push * 0.55;
+              bubPushX += sideDir * push * 0.80;
+              if (bub.y > 0.035) {
+                bubPushY += (dyB >= 0 ? 0.30 : -0.35) * push * 0.45;
+              }
             } else {
               // 気泡周囲：2D双極子流（屋根で押し広げ、側面で下へ回り込み、背後で内側へ閉じる）
               const invR4 = R2 / (r2 * r2);
