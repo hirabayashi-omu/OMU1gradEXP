@@ -488,22 +488,25 @@
             ctx.fillText('空気', 474, 78);
 
             // 発電機（中央丸）
-            drawGenerator(538, 187, 26, `${m.wNet.toFixed(1)} MW`);
+            drawGenerator(538, 178, 26, `${m.wNet.toFixed(1)} MW`);
 
-            // 蒸気タービン + 復水器（一体型）
+            // 蒸気タービン（上に配置し復水器と重ならないように分離）＋ 排気ダクト ＋ 復水器
+            ctx.fillStyle = '#93c5fd';
+            ctx.fillRect(622, 194, 26, 30);
             ctx.fillStyle = '#bae6fd';
             ctx.strokeStyle = '#0284c7';
             ctx.lineWidth = 1.6;
-            ctx.fillRect(584, 214, 102, 68);
-            ctx.strokeRect(584, 214, 102, 68);
-            drawBladedRotor(635, 187, 74, 68, 1, '#fce7f3', '#db2777');
-            drawTag(642, 134, '蒸気タービン', '#0284c7', '#0369a1', '#ffffff');
+            ctx.fillRect(584, 222, 102, 68);
+            ctx.strokeRect(584, 222, 102, 68);
+            drawBladedRotor(635, 168, 74, 60, 1, '#fce7f3', '#db2777');
+            drawTag(642, 120, '蒸気タービン', '#0284c7', '#0369a1', '#ffffff');
             ctx.fillStyle = '#1e3a8a';
             ctx.font = 'bold 10.5px "Noto Sans JP", sans-serif';
-            ctx.fillText('復水器', 610, 234);
+            ctx.textAlign = 'center';
+            ctx.fillText('復水器', 635, 236);
 
             // 6. 蒸気ライン（HRSG過熱器上 -> 本館上部 -> 蒸気タービン入口）
-            drawPipe([[286, 146], [286, 86], [608, 86], [608, 155]], '#ec4899', 4, 1.3, '#ffffff');
+            drawPipe([[286, 146], [286, 86], [608, 86], [608, 138]], '#ec4899', 4, 1.3, '#ffffff');
             ctx.fillStyle = '#1a2118';
             ctx.fillText('蒸気', 435, 78);
             drawTag(510, 102, `${state.stTempC}℃ / ${state.steamP}MPa`, '#fce7f3', '#db2777', '#9d174d');
@@ -530,7 +533,7 @@
 
             // 9. 地下配管 & ポンプ（給水ポンプ・海水ポンプ）
             // 給水ライン（復水器左 -> 真下に降りて地下を水平に通り、給水ポンプを経てHRSG左下の(138, 228)へ）
-            drawPipe([[584, 250], [560, 250], [560, 284], [138, 284], [138, 228]], '#0284c7', 3.2, 1.0, '#bae6fd');
+            drawPipe([[584, 256], [560, 256], [560, 284], [138, 284], [138, 228]], '#0284c7', 3.2, 1.0, '#bae6fd');
             const drawPumpIcon = (px, py, dir, label, lblYOffset) => {
                 ctx.save();
                 ctx.fillStyle = '#ffffff';
@@ -552,12 +555,13 @@
                 ctx.restore();
             };
 
-            // 海水取水・復水器内冷却蛇行コイル・放水ライン（1本の連続した綺麗なループ）
+            // 海水取水・復水器内4段蛇行熱交換器コイル・放水ライン（交差なし）
             drawPipe([
-                [58, 326], [672, 326], [672, 246],
-                [604, 246], [604, 259], [672, 259], [672, 272], [604, 272],
-                [604, 356], [58, 356]
-            ], '#0284c7', 3, 1.0, '#ffffff');
+                [58, 326], [674, 326], [674, 280],
+                [598, 280], [598, 270], [674, 270], [674, 260],
+                [598, 260], [598, 250], [674, 250], [674, 240],
+                [696, 240], [696, 356], [58, 356]
+            ], '#0284c7', 2.8, 1.0, '#ffffff');
 
             drawPumpIcon(205, 284, -1, '給水ポンプ', 4);
             drawPumpIcon(228, 326, 1, '海水ポンプ', 4);
@@ -570,7 +574,7 @@
 
             // 出力・排ガス温度タグ
             drawTag(388, 254, `GT ${m.wGT.toFixed(0)}MW`, '#ffedd5', '#ea580c', '#9a3412');
-            drawTag(635, 298, `ST ${m.wST.toFixed(0)}MW`, '#fce7f3', '#db2777', '#9d174d');
+            drawTag(635, 304, `ST ${m.wST.toFixed(0)}MW`, '#fce7f3', '#db2777', '#9d174d');
             drawTag(325, 250, `排ガス ${Math.round(m.tExhaustC)}℃`, '#ffedd5', '#ea580c', '#9a3412');
         } else if (state.activeCycle === 'brayton') {
             // ─── ブレイトンサイクル (ガスタービン単体) ───
@@ -679,13 +683,20 @@
             ctx.beginPath(); ctx.moveTo(503, 145); ctx.lineTo(605, 145); ctx.stroke();
             drawGenerator(635, 145, 32, `${m.wNet.toFixed(1)} MW`);
 
-            // 復水器（海水冷却蛇行管内蔵）
-            drawBox(385, 240, 150, 72, '復水器', '', '#e0f2fe', '#0284c7');
-            drawPipe([[570, 262], [415, 262], [415, 276], [520, 276], [520, 290], [570, 290]], '#0284c7', 3.2, 1.0, '#fff');
-            drawFlowArrow(540, 262, 515, 262, '#0284c7');
-            drawFlowArrow(535, 290, 566, 290, '#e11d48');
-            drawTag(622, 260, `海水 ${state.seaTempC}℃`, '#e0f2fe', '#0284c7', '#0369a1');
-            drawTag(632, 294, `温排水 ${m.qSea.toFixed(0)}MW`, '#ffedd5', '#ea580c', '#9a3412');
+            // 復水器（ラベル上置き＋4段蛇行熱交換器コイル）
+            ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.roundRect(385, 240, 150, 74, 8); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 11px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('復水器', 460, 256);
+            drawPipe([
+                [572, 266], [404, 266], [404, 276], [516, 276],
+                [516, 286], [404, 286], [404, 296], [516, 296],
+                [516, 306], [572, 306]
+            ], '#0284c7', 2.8, 1.0, '#fff');
+            drawFlowArrow(562, 266, 538, 266, '#0284c7');
+            drawFlowArrow(542, 306, 568, 306, '#e11d48');
+            drawTag(622, 264, `海水 ${state.seaTempC}℃`, '#e0f2fe', '#0284c7', '#0369a1');
+            drawTag(632, 304, `温排水 ${m.qSea.toFixed(0)}MW`, '#ffedd5', '#ea580c', '#9a3412');
 
             // 主配管 ①→②→③→④
             drawPipe([[188, 98], [188, 62], [460, 62], [460, 107]], '#ec4899', 5.5, 1.3, '#fff');
@@ -760,12 +771,19 @@
             drawFlowArrow(460, 68, 490, 68, '#ea580c');
             drawTag(468, 52, `再熱蒸気 ${state.stTempC}℃`, '#ffedd5', '#ea580c', '#9a3412');
 
-            // 復水器
-            drawBox(475, 232, 130, 66, '復水器', '', '#e0f2fe', '#0284c7');
-            drawPipe([[635, 252], [500, 252], [500, 266], [585, 266], [585, 280], [635, 280]], '#0284c7', 3, 1.0, '#fff');
-            drawFlowArrow(605, 252, 580, 252, '#0284c7');
-            drawFlowArrow(600, 280, 632, 280, '#e11d48');
-            drawTag(690, 264, `温排水 ${m.qSea.toFixed(0)}MW`, '#e0f2fe', '#0284c7', '#0369a1');
+            // 復水器（ラベル上置き＋4段蛇行熱交換器コイル）
+            ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.roundRect(475, 232, 130, 72, 8); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#1e3a8a'; ctx.font = 'bold 10.5px "Noto Sans JP", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('復水器', 540, 247);
+            drawPipe([
+                [638, 256], [492, 256], [492, 266], [588, 266],
+                [588, 276], [492, 276], [492, 286], [588, 286],
+                [588, 296], [638, 296]
+            ], '#0284c7', 2.6, 1.0, '#fff');
+            drawFlowArrow(628, 256, 608, 256, '#0284c7');
+            drawFlowArrow(612, 296, 634, 296, '#e11d48');
+            drawTag(690, 276, `温排水 ${m.qSea.toFixed(0)}MW`, '#e0f2fe', '#0284c7', '#0369a1');
 
             // 低圧タービン排気 -> 復水器
             drawPipe([[538, 165], [538, 232]], '#93c5fd', 5, 1.0, '#fff');
