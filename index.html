@@ -357,10 +357,10 @@
 
                             <!-- 分野フィルターバー -->
                             <div class="sim-hub-filter-bar">
-                                <button class="sim-hub-tab-btn active" data-filter="all" onclick="if(window.filterSimHub)window.filterSimHub('all', this)">🌟 すべて (29)</button>
+                                <button class="sim-hub-tab-btn active" data-filter="all" onclick="if(window.filterSimHub)window.filterSimHub('all', this)">🌟 すべて (30)</button>
                                 <button class="sim-hub-tab-btn" data-filter="thermal" onclick="if(window.filterSimHub)window.filterSimHub('thermal', this)">🔥 熱/流体×機械 (9)</button>
                                 <button class="sim-hub-tab-btn" data-filter="power" onclick="if(window.filterSimHub)window.filterSimHub('power', this)">⚡ 機械×動力 (12)</button>
-                                <button class="sim-hub-tab-btn" data-filter="water" onclick="if(window.filterSimHub)window.filterSimHub('water', this)">💧 化学/バイオ×機械 (8)</button>
+                                <button class="sim-hub-tab-btn" data-filter="water" onclick="if(window.filterSimHub)window.filterSimHub('water', this)">💧 化学/バイオ×機械 (9)</button>
                             </div>
                         </div>
 
@@ -1303,6 +1303,38 @@
                                 </div>
                             </div>
 
+                            <!-- 30. 流動層造粒・乾燥（DEM-CFD連成解析） -->
+                            <div class="sim-hub-card" data-category="water" onclick="switchView('sim-fluidized-bed')">
+                                <div class="sim-hub-card-thumb">
+                                    <img src="simulators/thumbnails/sim_fluidized_bed.png?v=1" alt="流動層造粒・乾燥（DEM-CFD連成解析）" loading="lazy">
+                                    <span class="sim-hub-thumb-cat">化学/バイオ×機械</span>
+                                    <div class="sim-hub-thumb-hover">
+                                        <span class="sim-hub-hover-launch">起動する 🚀</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="sim-hub-card-header">
+                                        <div class="sim-hub-card-icon">💊</div>
+                                        <div class="sim-hub-card-title-area">
+                                            <h3 class="sim-hub-card-title">㉚ 流動層造粒・乾燥（DEM-CFD連成解析）</h3>
+                                            <span class="sim-hub-card-subject">化学工学 / 粉体工学 / 製剤工学 / 流体工学 / 伝熱工学</span>
+                                        </div>
+                                    </div>
+                                    <p class="sim-hub-card-desc">
+                                        離散要素法（DEM）による粒子間接触・混合とEuler型CFD格子によるGidaspow流体抗力・気泡発生をリアルタイム連成。医薬品の流動層乾燥や2色顆粒のLacey混合度・Ergun流動化曲線を体験できます。
+                                    </p>
+                                    <div class="sim-hub-card-tags">
+                                        <span class="sim-hub-tag">#DEM-CFD</span>
+                                        <span class="sim-hub-tag">#流動層</span>
+                                        <span class="sim-hub-tag">#医薬品乾燥</span>
+                                    </div>
+                                </div>
+                                <div class="sim-hub-card-footer">
+                                    <span class="sim-hub-category-badge">化学/バイオ×機械</span>
+                                    <button class="sim-hub-launch-btn">起動する 🚀</button>
+                                </div>
+                            </div>
+
 
                         </div>
                     </div>
@@ -1427,6 +1459,9 @@
                 </section>
                 <section id="sim-heat-sink-view" class="view-section" style="padding: 0; overflow: hidden; height: calc(100vh - 60px);">
                     <iframe data-src="./simulators/heat_sink_simulator/index.html?v=20261213v20" src="" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
+                </section>
+                <section id="sim-fluidized-bed-view" class="view-section" style="padding: 0; overflow: hidden; height: calc(100vh - 60px);">
+                    <iframe data-src="./simulators/fluidized_bed_dem_cfd/index.html?v=20261213" src="" style="width: 100%; height: 100%; border: none; display: block;"></iframe>
                 </section>
 
 

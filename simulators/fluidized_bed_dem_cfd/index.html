@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>㉚ 流動層造粒・乾燥（DEM-CFD連成解析）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <link rel="stylesheet" href="style.css?v=20261213">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>💊 ㉚ 流動層造粒・乾燥（DEM-CFD連成解析）</h1>
+        <p>離散要素法（DEM）による粒子接触・混合と、Euler型CFD格子による気相流体抗力・空隙率・気泡発生・乾燥工程をリアルタイム連成</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnPlayPause" class="btn btn-primary">⏸ 停止</button>
+        <button id="btnReset" class="btn">🔄 初期層リセット</button>
+        <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <div class="left-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🫧 DEM-CFD 流動層リアルタイム断面（粒子運動・気泡・乾燥）</span>
+            <span id="regimeBadge" class="badge-pill ok">気泡流動層</span>
+          </div>
+
+          <div class="mode-bar">
+            <button class="mode-btn active" data-mode="mixing">2色トレーサー混合（上黄/下青）</button>
+            <button class="mode-btn" data-mode="drying">医薬品乾燥工程（含水率・温度）</button>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="bedCanvas" width="520" height="560"></canvas>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.78rem; color:var(--text-sub); flex-wrap:wrap; gap:8px;">
+            <label style="display:flex; align-items:center; gap:5px; cursor:pointer; font-weight:700;">
+              <input id="chkShowCfd" type="checkbox" checked style="accent-color:#0284c7;">
+              CFD気相空隙率・速度ベクトル表示
+            </label>
+            <span>※下部多孔板から温風ガスを一様噴出</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🎛️ 流動層運転・粒子物性パラメータ</span>
+            <span id="umfBadge" class="badge-pill">U_mf = -- m/s</span>
+          </div>
+
+          <div class="control-grid">
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>空塔ガス流速 $U_0$</span>
+                <span id="valU0" class="slider-val">0.95 m/s</span>
+              </div>
+              <input id="sliderU0" type="range" min="0.10" max="2.40" step="0.05" value="0.95">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>医薬品顆粒 粒子径 $d_p$</span>
+                <span id="valDp" class="slider-val">1.4 mm</span>
+              </div>
+              <input id="sliderDp" type="range" min="0.6" max="2.8" step="0.1" value="1.4">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>粒子密度 $\rho_p$</span>
+                <span id="valRhop" class="slider-val">1500 kg/m³</span>
+              </div>
+              <input id="sliderRhop" type="range" min="800" max="2800" step="50" value="1500">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>乾燥熱風温度 $T_{\mathrm{in}}$</span>
+                <span id="valTin" class="slider-val">65 ℃</span>
+              </div>
+              <input id="sliderTin" type="range" min="25" max="95" step="1" value="65">
+            </div>
+            <div class="slider-item" style="grid-column: 1 / -1;">
+              <div class="slider-head">
+                <span>充填粒子数 $N_p$</span>
+                <span id="valNp" class="slider-val">560 個</span>
+              </div>
+              <input id="sliderNp" type="range" min="300" max="800" step="20" value="560">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📊 DEM-CFD 流動化・混合・乾燥指標</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">流動化状態 ($U_0 / U_{mf}$)</div>
+              <div id="kpiUratio" class="kpi-value">--</div>
+              <div id="kpiBedH" class="kpi-sub">平均層膨張率：--</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">流動層圧力損失 $\Delta P$</div>
+              <div id="kpiDeltaP" class="kpi-value">-- Pa</div>
+              <div id="kpiVoid" class="kpi-sub">平均空隙率 ε_g：--</div>
+            </div>
+            <div class="kpi-box">
+              <div id="kpiMetricLabel" class="kpi-label">Lacey 混合度 $M$</div>
+              <div id="kpiMetricVal" class="kpi-value">-- %</div>
+              <div id="kpiMetricSub" class="kpi-sub">上下2層の均一混合度</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">平均粒子温度 / 含水率</div>
+              <div id="kpiDryVal" class="kpi-value">-- ℃ / -- %</div>
+              <div id="kpiDrySub" class="kpi-sub">ガス–粒子間熱・物質移動</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📈 Ergun 流動化曲線（$\Delta P$ vs 空塔速度 $U_0$）＆ 時系列推移</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="chartCanvas" width="560" height="230"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 基礎理論モーダル -->
+  <div id="theoryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📖 DEM-CFD 流動層・医薬品乾燥の基礎理論</h2>
+        <button id="btnCloseTheory" class="btn">✕ 閉じる</button>
+      </div>
+
+      <div class="theory-sec">
+        <h3>1. DEM-CFD 連成方程式（Euler–Lagrange モデル）</h3>
+        <p>各医薬品顆粒（離散要素 DEM）の並進運動は、重力・浮力・接触力（バネ-ダッシュポットモデル）および流体抗力 $\mathbf{F}_{\mathrm{drag},i}$ から求解します：</p>
+        <p>$$m_p \frac{d\mathbf{v}_i}{dt} = m_p\left(1 - \frac{\rho_g}{\rho_p}\right)\mathbf{g} + \sum_j \mathbf{F}_{c,ij} + \mathbf{F}_{\mathrm{drag},i}$$</p>
+        <p>流体側（Euler CFD 格子）では、各セルの局所空隙率 $\varepsilon_g$ を用いて Gidaspow 抗力モデル（密な領域では Ergun 式、希薄領域では Wen-Yu 式）で運動量交換係数 $\beta$ を算出します：</p>
+        <p>$$\beta_{\mathrm{Ergun}} = 150\frac{(1-\varepsilon_g)^2 \mu_g}{\varepsilon_g d_p^2} + 1.75\frac{(1-\varepsilon_g)\rho_g |\mathbf{u}_g - \mathbf{v}_p|}{d_p}$$</p>
+      </div>
+
+      <div class="theory-sec">
+        <h3>2. 最小流動化速度 $U_{mf}$ と圧力損失 $\Delta P$</h3>
+        <p>重力と流体抵抗が釣り合う最小流動化速度 $U_{mf}$ は、アルキメデス数 $Ar$ と Ergun 式から求まります。$U_0 \ge U_{mf}$ になると圧力損失は粒子層の自重（$\Delta P \approx (1-\varepsilon_{mf})(\rho_p - \rho_g) g H_{mf}$）で一定となり、気泡が上昇して激しい混合・伝熱が促進されます。</p>
+      </div>
+
+      <div class="theory-sec">
+        <h3>3. 医薬品流動層乾燥（熱・物質移動）</h3>
+        <p>顆粒周囲の境膜伝熱・物質移動（Ranz–Marshall 相関 $Nu = 2 + 0.6\,Re_p^{1/2}Pr^{1/3}$）により、湿潤顆粒の水分が熱風へ蒸発し、均一かつ低温ダメージを抑えた乾燥が実現します。</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="fluidized_bed.js?v=20261213"></script>
+</body>
+</html>
