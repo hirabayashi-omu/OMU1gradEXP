@@ -2277,7 +2277,19 @@ window.removePhoto = (day, key, dzId) => {
 
 };
 
-function switchView(vid) {
+function switchView(vid, skipHistory = false) {
+    if (!skipHistory && typeof window !== 'undefined' && window.history) {
+        if (vid.startsWith('sim-') && vid !== 'sim-hub') {
+            if (!window.history.state || window.history.state.view !== 'sim-hub') {
+                window.history.replaceState({ view: 'sim-hub' }, '', '#sim-hub');
+            }
+            window.history.pushState({ view: vid }, '', `#${vid}`);
+        } else if (vid === 'sim-hub') {
+            if (!window.history.state || window.history.state.view !== 'sim-hub') {
+                window.history.pushState({ view: 'sim-hub' }, '', '#sim-hub');
+            }
+        }
+    }
 
     appState.activeView = vid;
 
@@ -2403,6 +2415,16 @@ function switchView(vid) {
 
     if (vid === 'eval-aggregator') initEvalAggregatorListeners();
 
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('popstate', (e) => {
+        if (e.state && e.state.view) {
+            switchView(e.state.view, true);
+        } else if (window.location.hash === '#sim-hub' || (appState.activeView && appState.activeView.startsWith('sim-') && appState.activeView !== 'sim-hub')) {
+            switchView('sim-hub', true);
+        }
+    });
 }
 
 function updateScores(day) {

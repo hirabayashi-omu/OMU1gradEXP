@@ -214,20 +214,7 @@
                 ctx.lineTo(cx + w / 2, cy - h * 0.52);
                 ctx.lineTo(cx + w / 2, cy + h * 0.52);
                 ctx.lineTo(cx - w / 2, cy + h * 0.32);
-            } else if (state.activeCycle === 'carnot') {
-            drawLoop(
-                carnotPts,
-                activeMeta.color,
-                true,
-                [
-                    [0, '1', -10, 12],
-                    [1, '2', -10, -6],
-                    [2, '3', 10, -6],
-                    [3, '4', 10, 12]
-                ],
-                [0, 1, 2, 3]
-            );
-        } else {
+            } else {
                 ctx.moveTo(cx - w / 2, cy - h * 0.52);
                 ctx.lineTo(cx + w / 2, cy - h * 0.32);
                 ctx.lineTo(cx + w / 2, cy + h * 0.32);
@@ -450,20 +437,7 @@
                     ctx.lineTo(cx + w / 2, cy - h * 0.50);
                     ctx.lineTo(cx + w / 2, cy + h * 0.50);
                     ctx.lineTo(cx - w / 2, cy + h * 0.30);
-                } else if (state.activeCycle === 'carnot') {
-            drawLoop(
-                carnotPts,
-                activeMeta.color,
-                true,
-                [
-                    [0, '1', -10, 12],
-                    [1, '2', -10, -6],
-                    [2, '3', 10, -6],
-                    [3, '4', 10, 12]
-                ],
-                [0, 1, 2, 3]
-            );
-        } else {
+                } else {
                     ctx.moveTo(cx - w / 2, cy - h * 0.50);
                     ctx.lineTo(cx + w / 2, cy - h * 0.30);
                     ctx.lineTo(cx + w / 2, cy + h * 0.30);
@@ -570,20 +544,7 @@
                 ctx.beginPath();
                 if (dir < 0) {
                     ctx.moveTo(px - 6, py); ctx.lineTo(px + 4, py - 5); ctx.lineTo(px + 4, py + 5);
-                } else if (state.activeCycle === 'carnot') {
-            drawLoop(
-                carnotPts,
-                activeMeta.color,
-                true,
-                [
-                    [0, '1', -10, 12],
-                    [1, '2', -10, -6],
-                    [2, '3', 10, -6],
-                    [3, '4', 10, 12]
-                ],
-                [0, 1, 2, 3]
-            );
-        } else {
+                } else {
                     ctx.moveTo(px + 6, py); ctx.lineTo(px - 4, py - 5); ctx.lineTo(px - 4, py + 5);
                 }
                 ctx.closePath();
@@ -883,19 +844,6 @@
             drawRRBadge(302, 192, '4', '#d97706');
             drawRRBadge(390, 68, '5', '#ea580c');
             drawRRBadge(538, 196, '6', '#0284c7');
-        } else if (state.activeCycle === 'carnot') {
-            drawLoop(
-                carnotPts,
-                activeMeta.color,
-                true,
-                [
-                    [0, '1', -10, 12],
-                    [1, '2', -10, -6],
-                    [2, '3', 10, -6],
-                    [3, '4', 10, 12]
-                ],
-                [0, 1, 2, 3]
-            );
         } else {
             // ─── カルノーサイクル (理想機関) ───
             drawBox(160, 105, 140, 100, '高温熱源 T_H', `${state.gtTitC} ℃`, '#fee2e2', '#dc2626');
@@ -1230,20 +1178,7 @@
                     if (c.id === 'combined') {
                         drawLoop(braytonPts, '#ea580c', false);
                         drawLoop(rankinePts, '#0284c7', false);
-                    } else if (state.activeCycle === 'carnot') {
-            drawLoop(
-                carnotPts,
-                activeMeta.color,
-                true,
-                [
-                    [0, '1', -10, 12],
-                    [1, '2', -10, -6],
-                    [2, '3', 10, -6],
-                    [3, '4', 10, 12]
-                ],
-                [0, 1, 2, 3]
-            );
-        } else {
+                    } else {
                         drawLoop(singleLoops[c.id], c.color, false);
                     }
                 }
