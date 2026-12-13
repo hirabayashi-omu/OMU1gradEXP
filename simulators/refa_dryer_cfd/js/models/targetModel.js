@@ -362,10 +362,10 @@ class TargetModel {
         const isFront = dirX < -0.18;
         if (isFront && dirY < 0.50) continue;
 
-        const rootRaw = new THREE.Vector3(dirX * 0.87, dirY * 0.87, dirZ * 0.87);
+        const rootRaw = new THREE.Vector3(dirX * 0.86, dirY * 0.86, dirZ * 0.86);
         const rootPos = this._sculptHeadPoint(rootRaw.x, rootRaw.y, rootRaw.z);
-        // 多層ボリューム感のためのわずかな厚みレイヤー
-        rootPos.multiplyScalar(1.010 + rand2 * 0.025);
+        // 頭皮ベースキャップ(1.012)より外側に毛根を配置し、めり込みを防止
+        rootPos.multiplyScalar(1.035 + rand2 * 0.025);
 
         // 部位に応じた毛の長さ（サロンマネキン風のロング〜セミロング）
         const isBangs = isFront && dirY >= 0.50;
@@ -463,27 +463,22 @@ class TargetModel {
     this._syncHairRibbonGeometry();
   }
 
-  // 頭部・首表面との衝突押し出し（顔や頭蓋に毛髪がめり込まないようにする）
-  _constrainToHeadSurface(p, margin = 0.025) {
-    // 人間頭蓋比率に合わせた楕円体中心 (0, 0.02, 0), 半径 (0.74, 0.87, 0.64)
-    const rx = 0.74 + margin;
-    const ry = 0.87 + margin;
-    const rz = 0.64 + margin;
-    const nx = p.x / rx;
-    const ny = (p.y - 0.02) / ry;
-    const nz = p.z / rz;
-    const d2 = nx * nx + ny * ny + nz * nz;
-    if (d2 < 1.0 && d2 > 1e-6) {
-      const inv = 1.0 / Math.sqrt(d2);
-      p.x = nx * inv * rx;
-      p.y = 0.02 + ny * inv * ry;
-      p.z = nz * inv * rz;
+  // 頭部・首表面との衝突押し出し（正確なスカルプト頭蓋形状＋マージンでめり込みを完全防止）
+  _constrainToHeadSurface(p, margin = 0.045) {
+    const pLen = p.length();
+    if (pLen > 1e-5 && p.y > -0.78) {
+      const scale = 0.86 / pLen;
+      const surf = this._sculptHeadPoint(p.x * scale, p.y * scale, p.z * scale);
+      const minR = surf.length() + margin;
+      if (pLen < minR) {
+        p.multiplyScalar(minR / pLen);
+      }
     }
 
-    // 首・肩円柱との衝突 (y < -0.62)
-    if (p.y < -0.62 && p.y > -1.72) {
-      const t = Math.min(1, (-0.62 - p.y) / 1.02);
-      const neckR = 0.24 + t * 0.36 + margin;
+    // 首・肩円柱との衝突 (y < -0.58)
+    if (p.y < -0.58 && p.y > -1.72) {
+      const t = Math.min(1, (-0.58 - p.y) / 1.04);
+      const neckR = 0.25 + t * 0.39 + margin;
       const dx = p.x - 0.11;
       const dz = p.z;
       const r2 = dx * dx + dz * dz;
@@ -628,7 +623,7 @@ class TargetModel {
             b.y -= dy * diff * 0.65;
             b.z -= dz * diff * 0.65;
           }
-          this._constrainToHeadSurface(b, 0.025);
+          this._constrainToHeadSurface(b, 0.045);
         }
       }
     }
