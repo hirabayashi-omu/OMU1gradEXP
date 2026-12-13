@@ -50,7 +50,7 @@
     mode: 'mixing', // 'mixing' | 'drying'
     playing: true,
     showCfd: true,
-    U0: 0.95,       // m/s
+    U0: 0.78,       // m/s
     dp_mm: 1.4,     // mm
     rhop: 1500,     // kg/m3
     T_in: 65,       // ℃
@@ -137,22 +137,40 @@
       epsG[k] = Math.max(0.38, Math.min(1.0, epsG[k]));
     }
 
-    // 2. 気相流速場 u_g（密な層内の気泡チャネル集中＋フリーボードでは一様空塔速度へ緩和）
+    // 2. 2D 圧力抵抗バランスに基づく横方向ガス再分配（気泡流路へガスがバイパスし、周囲の濃厚相が下降循環する）
     const U0 = state.U0;
+    const colWeight = new Float32Array(NX);
+    let sumWeight = 0;
+    for (let i = 0; i < NX; i++) {
+      let sumEg = 0;
+      for (let j = 0; j < NY; j++) sumEg += epsG[j * NX + i];
+      const avgEg = sumEg / NY;
+      // 空隙が多い列ほど抵抗が小さくガスが集中する（バイパス効果）
+      const w = Math.pow(Math.max(0.35, avgEg), 2.4) * (1.0 + 0.22 * Math.sin(state.time * 3.8 + i * 0.9));
+      colWeight[i] = w;
+      sumWeight += w;
+    }
+    const avgW = sumWeight / NX;
+
     for (let j = 0; j < NY; j++) {
       for (let i = 0; i < NX; i++) {
         const idx = j * NX + i;
         const eg = epsG[idx];
         const egL = (i > 0) ? epsG[j * NX + (i - 1)] : eg;
         const egR = (i < NX - 1) ? epsG[j * NX + (i + 1)] : eg;
-        // 気泡部 (0.55 < eg < 0.92) で局所的にガスが集中し、フリーボード (eg >= 0.95) では U0 に戻る
-        const inBedBoost = (eg < 0.94) ? (1.0 + Math.max(0, eg - 0.48) * 0.85) : 1.0;
-        // 底部多孔分散板のノズルジェット脈動（気泡核の自発的形成）
+
+        // 列ごとのガス流量配分（壁際・濃厚相は減速して粒子が下降循環、中央・気泡列は加速して気泡上昇）
+        const wallDamp = (i === 0 || i === NX - 1) ? 0.76 : 1.05;
+        const localU0 = U0 * (colWeight[i] / Math.max(1e-4, avgW)) * wallDamp;
+
+        // 気泡核の形成：局所空隙率が高いセルは抵抗減で局所上昇流が強く、ピストン状の密層(eg<0.46)は過剰上昇を抑える
+        const voidFactor = (eg < 0.94) ? (0.86 + Math.max(0, eg - 0.44) * 1.15) : 1.0;
         const jetWave = (j <= 3)
-          ? (0.18 * Math.sin(state.time * 6.5 + i * 1.45) + 0.12 * Math.cos(state.time * 4.1 - i * 0.95)) * U0
+          ? (0.24 * Math.sin(state.time * 7.0 + i * 1.3) + 0.14 * Math.cos(state.time * 4.5 - i * 0.85)) * U0
           : 0;
-        ugY[idx] = Math.max(0.05 * U0, (U0 / eg) * inBedBoost + jetWave);
-        ugX[idx] = (egR - egL) * U0 * 1.6;
+        ugY[idx] = Math.max(0.05 * U0, (localU0 / Math.max(0.42, eg)) * voidFactor + jetWave);
+        // 気泡中心から周囲へ押し出す横方向速度（気泡の屋根から粒子が左右へ滑り落ちる）
+        ugX[idx] = (eg - egL) * U0 * 1.1 - (egR - eg) * U0 * 1.1;
       }
     }
 
