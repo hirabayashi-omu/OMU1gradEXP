@@ -1001,6 +1001,34 @@
                 ],
                 [0, 9, 14, 18, 19]
             );
+        } else if (state.activeCycle === 'reheat_regen') {
+            drawLoop(
+                reheatRegenPts,
+                activeMeta.color,
+                true,
+                [
+                    [0, '1', -10, 12],
+                    [1, '2(予熱)', -22, -4],
+                    [16, '3', -4, -8],
+                    [17, '4(再熱前)', 24, 10],
+                    [23, '5(再熱後)', 12, -8],
+                    [24, '6', 10, 12]
+                ],
+                [0, 8, 12, 16, 20, 23, 24]
+            );
+        } else if (state.activeCycle === 'brayton') {
+            drawLoop(
+                braytonPts,
+                activeMeta.color,
+                true,
+                [
+                    [0, '1', -10, 14],
+                    [1, '2', -11, -5],
+                    [13, '3', 10, -5],
+                    [14, '4', 11, 14]
+                ],
+                [0, 6, 13, 20]
+            );
         } else {
             drawLoop(singleLoops[state.activeCycle], activeMeta.color, true, null, [0, Math.floor(singleLoops[state.activeCycle].length / 2)]);
         }
