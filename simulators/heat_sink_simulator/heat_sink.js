@@ -139,8 +139,28 @@
       const Gz = Re_final * Pr * (Dh / L);
       const Nu = Math.pow(Math.pow(7.54, 3) + Math.pow(1.841 * Math.pow(Gz, 1 / 3), 3), 1 / 3);
       h_conv = Math.min(180, (Nu * k_a) / Math.max(2e-3, Dh));
-    } else if (cfg.layout === 'tree') {
-      // 樹木曲線（マレーの法則・一般化フラクタル分岐）
+    } else if (cfg.layout === 'tree_plate') {
+      // 枝分かれ板状フィン（樹木曲線を気流X方向に押し出した平板分岐流路）
+      const nTreeZ = Math.max(2, Math.min(8, Math.round(Nz * 0.45)));
+      const pitchT = W / nTreeZ;
+      const beta = cfg.branchRatio ?? state.branchRatio;
+      const depth = cfg.fractalDepth ?? state.fractalDepth;
+      const avgGap = Math.max(0.8e-3, pitchT / Math.pow(2, depth - 1) - tFin * Math.pow(beta, depth - 1));
+      const openTree = Math.max(0.18, Math.min(0.85, avgGap / (avgGap + tFin)));
+      const Dh = (2 * avgGap * H) / (avgGap + H);
+      for (let it = 0; it < 5; it++) {
+        const Re = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
+        const f_app = (Re < 2300) ? (24 / Re + 0.72 / Math.sqrt(Re * (Dh / L))) : (0.085 / Math.pow(Re, 0.25));
+        dP = (f_app * (L / Dh) + 0.55) * 0.5 * rho_a * u_ch * u_ch;
+        const ratio = Math.min(0.92, dP / (P_fan_max + dP + 1e-6));
+        u_ch = Math.max(0.16, (U_inf / Math.max(0.25, openTree)) * (1 - ratio * 0.75));
+      }
+      const Re_final = Math.max(10, (rho_a * u_ch * Dh) / mu_a);
+      const Gz = Re_final * Pr * (Dh / L);
+      const Nu = Math.pow(Math.pow(7.54, 3) + Math.pow(1.95 * Math.pow(Gz, 1 / 3), 3), 1 / 3);
+      h_conv = Math.min(220, (Nu * k_a) / Math.max(1.5e-3, Dh));
+    } else if (cfg.layout === 'tree_wire') {
+      // 線状樹木フィン（マレーの法則・3D樹枝状フラクタル分岐）
       const nTreeAxis = Math.max(2, Math.min(6, Math.round(Nz * 0.36)));
       Nx_pins = nTreeAxis;
       const pitchT = W / nTreeAxis;
@@ -196,14 +216,16 @@
     const A_frontal = W * H;
     const A_proj_fins = (cfg.layout === 'pin_staggered')
       ? Math.min(A_frontal, Nz * 1.65 * tFin * H)
-      : Math.min(A_frontal, Nz * tFin * H);
+      : (cfg.layout === 'tree_plate')
+        ? Math.min(A_frontal, Math.max(2, Math.round(Nz * 0.45)) * tFin * H * 1.35)
+        : Math.min(A_frontal, Nz * tFin * H);
     const A_proj = Math.max(1e-5, A_proj_fins + W * tBase);
     // 圧力抗力 (ΔP * 投影流路断面積) + 表面摩擦抗力 (τ_w * 濡れ面積)
     const q_dyn_inf = Math.max(0.01, 0.5 * rho_a * U_inf * U_inf);
     const q_dyn_ch = 0.5 * rho_a * u_ch * u_ch;
     const Re_L = Math.max(50, (rho_a * u_ch * L) / mu_a);
     const Cf_lam = 1.328 / Math.sqrt(Re_L);
-    const F_friction = Cf_lam * q_dyn_ch * (cfg.layout === 'plate' ? (Nz * 2 * L * H) : (Nz * Nx_pins * Math.PI * tFin * H * 0.35));
+    const F_friction = Cf_lam * q_dyn_ch * ((cfg.layout === 'plate' || cfg.layout === 'tree_plate') ? (Nz * 2 * L * H) : (Nz * Nx_pins * Math.PI * tFin * H * 0.35));
     const F_pressure = dP * (W * H * 0.85);
     const F_drag = F_pressure + F_friction;
     const C_D = Math.min(25.0, F_drag / (q_dyn_inf * A_proj));
@@ -232,7 +254,17 @@
     if (cfg.layout === 'plate') {
       totalFinArea = Nz * (2 * L * H + tFin * L);
       baseOccupied = Nz * tFin * L;
-    } else if (cfg.layout === 'tree') {
+    } else if (cfg.layout === 'tree_plate') {
+      const nTreeZ = Math.max(2, Math.min(8, Math.round(Nz * 0.45)));
+      let singlePlateBranchArea = 0;
+      const lenScale = H / depthTree;
+      for (let k = 0; k < depthTree; k++) {
+        const Lk = lenScale * (1.2 - k * 0.12);
+        singlePlateBranchArea += Math.pow(2, k) * (2 * L * Lk);
+      }
+      totalFinArea = nTreeZ * singlePlateBranchArea;
+      baseOccupied = nTreeZ * tFin * L;
+    } else if (cfg.layout === 'tree_wire') {
       const nTreeAxis = Math.max(2, Math.min(6, Math.round(Nz * 0.36)));
       const nTrees = nTreeAxis * nTreeAxis;
       const d0 = tFin * 1.15;
@@ -252,10 +284,13 @@
     const baseExposedArea = Math.max(0, W * L - baseOccupied);
     const totalArea = totalFinArea + baseExposedArea;
 
-    // フィン効率（解析比較用 + FVMセル毎計算用）
-    const m_fin = (cfg.layout === 'plate')
-      ? Math.sqrt((2 * h_conv) / (mat.k * tFin))
-      : Math.sqrt((4 * h_conv) / (mat.k * tFin));
+    // フィン効率（枝分かれごとの太さ変化 β による実効厚さを反映）
+    const tEffFin = (cfg.layout === 'tree_plate' || cfg.layout === 'tree_wire')
+      ? tFin * Math.pow(betaTree, (depthTree - 1) * 0.45)
+      : tFin;
+    const m_fin = (cfg.layout === 'plate' || cfg.layout === 'tree_plate')
+      ? Math.sqrt((2 * h_conv) / (mat.k * tEffFin))
+      : Math.sqrt((4 * h_conv) / (mat.k * tEffFin));
     const mH = m_fin * H;
     const eta_fin = (mH < 1e-4) ? 1.0 : (Math.tanh(mH) / mH);
 
@@ -328,7 +363,17 @@
     let vFins = 0;
     if (layout === 'plate') {
       vFins = Nz * tFin * L * H;
-    } else if (layout === 'tree') {
+    } else if (layout === 'tree_plate') {
+      const nTreeZ = Math.max(2, Math.min(8, Math.round(Nz * 0.45)));
+      let singleVol = 0;
+      const lenScale = H / depthTree;
+      for (let k = 0; k < depthTree; k++) {
+        const tk = tFin * Math.pow(betaTree, k);
+        const Lk = lenScale * (1.2 - k * 0.12);
+        singleVol += Math.pow(2, k) * tk * L * Lk;
+      }
+      vFins = nTreeZ * singleVol;
+    } else if (layout === 'tree_wire') {
       const nTreeAxis = Math.max(2, Math.min(6, Math.round(Nz * 0.36)));
       const d0 = tFin * 1.15;
       let singleTreeVol = 0;
@@ -431,10 +476,10 @@
         state.gaRunning = false;
         btnRunGA.disabled = false;
         btnStartGA2.disabled = false;
-        const lName = { plate: '板状フィン', pin_inline: '剣山状(並列)', pin_staggered: '剣山状(千鳥)', tree: '樹木曲線(フラクタル)' }[best.gene.layout];
+        const lName = { plate: '板状フィン', pin_inline: '剣山状(並列)', pin_staggered: '剣山状(千鳥)', tree_plate: '枝分かれ板状(樹木投影)', tree_wire: '線状樹木(3Dフラクタル)' }[best.gene.layout];
         gaStatusBadge.textContent = `✅ 最適解収束 (${lName})`;
-        const fracNote = (best.gene.layout === 'tree')
-          ? `, フラクタル(β=${best.gene.branchRatio.toFixed(2)}, α=${best.gene.branchSpread.toFixed(2)}, ${best.gene.fractalDepth}段)`
+        const fracNote = (best.gene.layout === 'tree_plate' || best.gene.layout === 'tree_wire')
+          ? `, フラクタル(太さ比β=${best.gene.branchRatio.toFixed(2)}, α=${best.gene.branchSpread.toFixed(2)}, ${best.gene.fractalDepth}段)`
           : '';
         gaResultNote.innerHTML = `<strong>🏆 GA最適解：</strong>配置=<strong>${lName}</strong>, 厚さ/径=<strong>${best.gene.thick.toFixed(1)}mm</strong>, 長さ=<strong>${Math.round(best.gene.height)}mm</strong>, 密度=<strong>${Math.round(best.gene.density)}列</strong>${fracNote}（放熱量 <strong>${best.res.Q_total.toFixed(1)}W</strong>, 熱抵抗 <strong>${best.res.R_th.toFixed(2)}K/W</strong>, 圧損 <strong>${best.res.dP.toFixed(1)}Pa</strong>, 抗力係数 <strong>C_D=${best.res.C_D.toFixed(2)}</strong>）`;
         return;
@@ -493,7 +538,7 @@
     if (typeof g.fractalDepth === 'number') state.fractalDepth = g.fractalDepth;
 
     document.querySelectorAll('.layout-btn').forEach(b => b.classList.toggle('active', b.dataset.layout === state.layout));
-    if (fractalControls) fractalControls.style.display = (state.layout === 'tree') ? 'block' : 'none';
+    if (fractalControls) fractalControls.style.display = (state.layout === 'tree_plate' || state.layout === 'tree_wire') ? 'block' : 'none';
     sliderThick.value = state.thick;
     valThick.textContent = `${state.thick.toFixed(1)} mm`;
     sliderHeight.value = Math.round(state.height);
@@ -684,7 +729,45 @@
         grp.add(mesh);
         threeState.finMeshes.push({ mesh, xNorm: null, zNorm: (iz + 0.5) / Nz, isPlate: true, H3 });
       }
-    } else if (state.layout === 'tree') {
+    } else if (state.layout === 'tree_plate') {
+      // 枝分かれ板状フィン（樹木曲線を気流X方向に押し出した平板Y字分岐フィン・段ごとに太さ変化）
+      const nTreeZ = Math.max(2, Math.min(8, Math.round(Nz * 0.45)));
+      const pitch = W3 / nTreeZ;
+      const beta = state.branchRatio;
+      const spreadFrac = state.branchSpread;
+      const maxDepth = state.fractalDepth;
+
+      function addPlateBranch(y0, z0, y1, z1, thick, zNorm) {
+        const dy = y1 - y0, dz = z1 - z0;
+        const len = Math.hypot(dy, dz);
+        const angle = Math.atan2(dz, dy);
+        const pGeo = new THREE.BoxGeometry(L3, len, Math.max(0.012, thick), 11, 3, 1);
+        pGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pGeo.attributes.position.count * 3), 3));
+        const mesh = new THREE.Mesh(pGeo, finMat);
+        mesh.position.set(0, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
+        mesh.rotation.x = angle;
+        grp.add(mesh);
+        threeState.finMeshes.push({ mesh, xNorm: null, zNorm, isPlate: true, H3, isTiltedPlate: true, cy: (y0 + y1) * 0.5 });
+      }
+
+      function growPlateBranch(y0, z0, level, thick, dy, dzBase, zNorm) {
+        const y1 = y0 + dy, z1 = z0 + dzBase;
+        addPlateBranch(y0, z0, y1, z1, thick, zNorm);
+        if (level >= maxDepth - 1) return;
+        const nextThick = thick * beta;
+        const nextDy = dy * 0.84;
+        const sp = Math.min(pitch * 0.24, H3 * spreadFrac * Math.pow(0.66, level));
+        for (const s of [-1, 1]) {
+          growPlateBranch(y1, z1, level + 1, nextThick, nextDy, s * sp, zNorm);
+        }
+      }
+
+      const baseDy = (H3 / maxDepth) * 1.18;
+      for (let iz = 0; iz < nTreeZ; iz++) {
+        const zPos = -W3 / 2 + (iz + 0.5) * pitch;
+        growPlateBranch(0, zPos, 0, tF3, baseDy, 0, (iz + 0.5) / nTreeZ);
+      }
+    } else if (state.layout === 'tree_wire') {
       // 樹木曲線アルゴリズム（再帰的フラクタル分岐：段数・細り比・広がりをGA最適化可能）
       const nTreeAxis = Math.max(2, Math.min(6, Math.round(Nz * 0.36)));
       const pitch = W3 / nTreeAxis;
@@ -789,7 +872,9 @@
       const col = f.mesh.geometry.attributes.color;
       const iz = Math.min(NZ - 1, Math.max(0, Math.floor(f.zNorm * NZ)));
       for (let i = 0; i < pos.count; i++) {
-        const yVal = (state.layout === 'tree') ? pos.getY(i) : (pos.getY(i) + H3 / 2);
+        const yVal = (state.layout === 'tree_wire')
+          ? pos.getY(i)
+          : (f.isTiltedPlate ? (f.cy + pos.getY(i)) : (pos.getY(i) + H3 / 2));
         const yFrac = Math.max(0, Math.min(1, yVal / Math.max(0.01, H3)));
         const u = f.isPlate ? Math.max(0, Math.min(0.999, (pos.getX(i) + L3 / 2) / L3)) : f.xNorm;
         const ix = Math.min(NX - 1, Math.max(0, Math.floor(u * NX)));
@@ -1011,14 +1096,19 @@
     }
 
     // フィン/ピン断面と後流(Wake)描画
-    if (state.layout === 'plate') {
-      const pitchY = fyH / Nz;
-      for (let iz = 0; iz < Nz; iz++) {
+    if (state.layout === 'plate' || state.layout === 'tree_plate') {
+      const countZ = (state.layout === 'tree_plate') ? Math.max(2, Math.min(8, Math.round(Nz * 0.45))) : Nz;
+      const pitchY = fyH / countZ;
+      for (let iz = 0; iz < countZ; iz++) {
         const y = fy0 + (iz + 0.5) * pitchY - tPx / 2;
-        pCtx.fillStyle = '#475569';
+        pCtx.fillStyle = (state.layout === 'tree_plate') ? '#1e40af' : '#475569';
         pCtx.fillRect(fx0 + padX, y, coreW, tPx);
+        if (state.layout === 'tree_plate') {
+          pCtx.fillStyle = 'rgba(59, 130, 246, 0.35)';
+          pCtx.fillRect(fx0 + padX, y - pitchY * 0.22, coreW, pitchY * 0.44 + tPx);
+        }
       }
-    } else if (state.layout === 'tree') {
+    } else if (state.layout === 'tree_wire') {
       const nTreeAxis = Math.max(2, Math.min(6, Math.round(Nz * 0.36)));
       const pitchY = fyH / nTreeAxis;
       const pitchX = coreW / nTreeAxis;
@@ -1151,7 +1241,7 @@
       document.querySelectorAll('.layout-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       state.layout = btn.dataset.layout;
-      if (fractalControls) fractalControls.style.display = (state.layout === 'tree') ? 'block' : 'none';
+      if (fractalControls) fractalControls.style.display = (state.layout === 'tree_plate' || state.layout === 'tree_wire') ? 'block' : 'none';
       updateAllUI();
     });
   });

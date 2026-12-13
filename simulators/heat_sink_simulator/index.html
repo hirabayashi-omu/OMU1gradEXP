@@ -38,10 +38,11 @@
           </div>
 
           <div class="layout-bar">
-            <button class="layout-btn active" data-layout="plate">板状フィン（Plate Fin）</button>
-            <button class="layout-btn" data-layout="pin_inline">剣山状（並列 Inline）</button>
-            <button class="layout-btn" data-layout="pin_staggered">剣山状（千鳥 Staggered）</button>
-            <button class="layout-btn" data-layout="tree">樹木曲線（樹枝状フラクタル）</button>
+            <button class="layout-btn active" data-layout="plate">板状フィン</button>
+            <button class="layout-btn" data-layout="pin_inline">剣山状（並列）</button>
+            <button class="layout-btn" data-layout="pin_staggered">剣山状（千鳥）</button>
+            <button class="layout-btn" data-layout="tree_plate">枝分かれ板状（樹木投影）</button>
+            <button class="layout-btn" data-layout="tree_wire">線状樹木（3Dフラクタル）</button>
           </div>
 
           <div class="canvas-wrap" style="position:relative;">
@@ -93,7 +94,7 @@
             <canvas id="gaCanvas" width="820" height="205"></canvas>
           </div>
           <p id="gaResultNote" style="margin:8px 0 0; font-size:0.80rem; color:var(--text-sub);">
-            現在選択中の形状（板状 / 剣山並列 / 剣山千鳥 / 樹木曲線）に対して、厚さ・長さ・密度の32個体×40世代のGA進化計算でFVM最適解を探索します。
+            現在選択中の形状（板状 / 剣山並列 / 剣山千鳥 / 枝分かれ板状 / 線状樹木）に対して、厚さ・長さ・密度（およびフラクタル分岐）を32個体×40世代のGA進化計算でFVM最適解を探索します。
           </p>
         </div>
       </div>
@@ -252,6 +253,6 @@
     </div>
   </div>
 
-  <script src="heat_sink.js?v=20261213v8"></script>
+  <script src="heat_sink.js?v=20261213v9"></script>
 </body>
 </html>
