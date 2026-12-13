@@ -69,55 +69,81 @@ class TargetModel {
 
   // 1. ヘッド＆毛髪モデル
   // 頭部スカルプト補助（顔面: -X, 頭頂: +Y, 左右: ±Z）
+  // 人間の頭蓋比率（横幅スリム・後頭部の膨らみ・うなじのくびれ・額と顎のライン）を再現
   _sculptHeadPoint(x, y, z) {
-    // 基本比率: 前後(X)やや長め、横幅(Z)スリム、縦(Y)卵型
-    let sx = x * 0.85;
-    let sy = y * 1.07;
-    let sz = z * 0.88;
+    const nx = x / 0.86;
+    const ny = y / 0.86;
+    const nz = z / 0.86;
 
-    // 顎・フェイスラインの引き締め（下半分の前面側）
-    if (y < -0.05) {
-      const jawT = Math.min(1, (-0.05 - y) / 0.85);
-      const frontMask = Math.max(0, Math.min(1, (-x + 0.35) / 1.1));
-      sz *= 1.0 - 0.34 * jawT * frontMask;
-      if (x < 0) {
-        sx *= 1.0 - 0.14 * jawT;
-      }
-      // 顎先（オトガイ）のわずかな前方突出
-      const chinDist = Math.hypot((y + 0.68) * 1.6, z * 2.2);
-      if (x < -0.25 && chinDist < 0.45) {
-        sx -= (0.45 - chinDist) * 0.14;
+    // 人間の頭蓋基本比率: 前後(X)長め、左右(Z)スリム (頭長幅示数 ~0.82)
+    let sx = nx * 0.78;
+    let sy = ny * 0.90;
+    let sz = nz * 0.66;
+
+    // 1. 後頭部の丸み（上半分）とうなじの切れ込み（下半分）
+    if (nx > 0) {
+      const occip = Math.exp(-Math.pow((ny - 0.18) * 1.9, 2));
+      sx += 0.11 * nx * occip;
+
+      if (ny < -0.10) {
+        const napeT = Math.min(1, (-0.10 - ny) / 0.85) * Math.min(1, nx / 0.85);
+        sx -= napeT * 0.44;
+        sy += napeT * 0.18;
+        sz *= 1.0 - napeT * 0.32;
       }
     }
 
-    // 頬骨の自然な膨らみ
-    if (x < -0.15) {
-      const cheekL = Math.hypot((y + 0.08) * 2.2, (z - 0.33) * 2.2);
-      const cheekR = Math.hypot((y + 0.08) * 2.2, (z + 0.33) * 2.2);
-      const cheekAmt = Math.max(0, 0.35 - Math.min(cheekL, cheekR));
-      sx -= cheekAmt * 0.12;
-      sz += Math.sign(z) * cheekAmt * 0.08;
+    // 2. 額の自然な傾斜と顔面平面の整理（球面的な膨らみを抑える）
+    if (nx < -0.25) {
+      const frontT = Math.min(1, (-0.25 - nx) / 0.75);
+      if (ny > 0.28) {
+        sx += frontT * Math.min(1, (ny - 0.28) / 0.7) * 0.15;
+      }
+      // 顔下半分の輪郭を卵型に引き締め
+      const lowerMask = Math.max(0, Math.min(1, (0.15 - ny) / 1.05));
+      sz *= 1.0 - frontT * lowerMask * 0.36;
     }
 
-    // 眼窩（まぶた周辺）のくぼみ
-    if (x < -0.40) {
-      const eyeL = Math.hypot((y - 0.12) * 3.2, (z - 0.22) * 3.0);
-      const eyeR = Math.hypot((y - 0.12) * 3.2, (z + 0.22) * 3.0);
+    // 3. エラ〜顎先（オトガイ）のフェイスライン
+    if (ny < -0.12) {
+      const jawT = Math.min(1, (-0.12 - ny) / 0.85);
+      const frontMask = Math.max(0, Math.min(1, (-nx + 0.30) / 1.1));
+      sz *= 1.0 - 0.38 * jawT * frontMask;
+      if (nx < 0.1) {
+        sx *= 1.0 - 0.10 * jawT;
+      }
+      // 顎先の輪郭
+      const chinDist = Math.hypot((ny + 0.78) * 1.6, nz * 2.4);
+      if (nx < -0.15 && chinDist < 0.48) {
+        const cAmt = 0.48 - chinDist;
+        sx -= cAmt * 0.16;
+        sy -= cAmt * 0.08;
+      }
+    }
+
+    // 4. 頬骨の自然な膨らみ
+    if (nx < -0.15) {
+      const cheekL = Math.hypot((ny + 0.10) * 2.2, (nz - 0.42) * 2.2);
+      const cheekR = Math.hypot((ny + 0.10) * 2.2, (nz + 0.42) * 2.2);
+      const cheekAmt = Math.max(0, 0.36 - Math.min(cheekL, cheekR));
+      sx -= cheekAmt * 0.11;
+      sz += Math.sign(nz) * cheekAmt * 0.06;
+    }
+
+    // 5. 眼窩（まぶた周辺）のくぼみ
+    if (nx < -0.40) {
+      const eyeL = Math.hypot((ny - 0.13) * 3.0, (nz - 0.30) * 2.8);
+      const eyeR = Math.hypot((ny - 0.13) * 3.0, (nz + 0.30) * 2.8);
       const eyeRecess = Math.max(0, 0.36 - Math.min(eyeL, eyeR));
-      sx += eyeRecess * 0.16;
+      sx += eyeRecess * 0.15;
     }
 
-    // 眉弓（額下部のわずかな隆起）
-    if (x < -0.40) {
-      const browDist = Math.abs(y - 0.26) * 4.0 + Math.max(0, Math.abs(z) - 0.32) * 2.5;
+    // 6. 眉弓（額下部のわずかな隆起）
+    if (nx < -0.40) {
+      const browDist = Math.abs(ny - 0.30) * 3.8 + Math.max(0, Math.abs(nz) - 0.38) * 2.4;
       if (browDist < 0.45) {
         sx -= (0.45 - browDist) * 0.07;
       }
-    }
-
-    // 後頭部の自然な丸み
-    if (x > 0.25 && y > -0.25 && y < 0.55) {
-      sx += 0.04 * (1 - Math.abs(y - 0.15) / 0.45);
     }
 
     return new THREE.Vector3(sx, sy, sz);
@@ -158,90 +184,90 @@ class TargetModel {
 
     // --- B. 解剖学的フェイスディテール (-X向き) ---
     // 鼻筋（滑らかなテーパー形状） + 鼻先 + 小鼻
-    const noseBridgeGeo = new THREE.CylinderGeometry(0.028, 0.052, 0.30, 16);
+    const noseBridgeGeo = new THREE.CylinderGeometry(0.025, 0.046, 0.28, 16);
     const noseBridge = new THREE.Mesh(noseBridgeGeo, skinMat);
-    noseBridge.position.set(-0.74, 0.02, 0);
-    noseBridge.rotation.z = -0.34;
-    noseBridge.scale.set(1.1, 1.0, 0.85);
+    noseBridge.position.set(-0.71, 0.02, 0);
+    noseBridge.rotation.z = -0.36;
+    noseBridge.scale.set(1.05, 1.0, 0.80);
     noseBridge.castShadow = true;
     this.headMeshGroup.add(noseBridge);
 
-    const noseTipGeo = new THREE.SphereGeometry(0.056, 16, 12);
+    const noseTipGeo = new THREE.SphereGeometry(0.048, 16, 12);
     const noseTip = new THREE.Mesh(noseTipGeo, skinMat);
-    noseTip.position.set(-0.81, -0.10, 0);
-    noseTip.scale.set(1.1, 0.88, 0.95);
+    noseTip.position.set(-0.78, -0.09, 0);
+    noseTip.scale.set(1.05, 0.85, 0.90);
     noseTip.castShadow = true;
     this.headMeshGroup.add(noseTip);
 
     for (const side of [-1, 1]) {
-      const nostrilWing = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), skinMat);
-      nostrilWing.position.set(-0.74, -0.115, side * 0.052);
+      const nostrilWing = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), skinMat);
+      nostrilWing.position.set(-0.71, -0.105, side * 0.046);
       nostrilWing.scale.set(0.95, 0.8, 0.9);
       this.headMeshGroup.add(nostrilWing);
 
       // 閉じた上まぶた & まつ毛ライン（サロンマネキン風）
-      const eyelid = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), skinMat);
-      eyelid.position.set(-0.62, 0.115, side * 0.22);
-      eyelid.scale.set(0.55, 0.65, 1.08);
+      const eyelid = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 12), skinMat);
+      eyelid.position.set(-0.59, 0.11, side * 0.185);
+      eyelid.scale.set(0.55, 0.65, 1.05);
       this.headMeshGroup.add(eyelid);
 
-      const lashGeo = new THREE.TorusGeometry(0.092, 0.009, 8, 18, Math.PI * 0.72);
+      const lashGeo = new THREE.TorusGeometry(0.080, 0.008, 8, 18, Math.PI * 0.72);
       const lash = new THREE.Mesh(lashGeo, browLashMat);
-      lash.position.set(-0.665, 0.105, side * 0.22);
+      lash.position.set(-0.635, 0.10, side * 0.185);
       lash.rotation.y = Math.PI / 2;
       lash.rotation.z = Math.PI + 0.36;
       lash.rotation.x = side * 0.12;
       this.headMeshGroup.add(lash);
 
       // 眉毛（自然なアーチ）
-      const browGeo = new THREE.TorusGeometry(0.145, 0.013, 8, 18, Math.PI * 0.56);
+      const browGeo = new THREE.TorusGeometry(0.125, 0.011, 8, 18, Math.PI * 0.56);
       const brow = new THREE.Mesh(browGeo, browLashMat);
-      brow.position.set(-0.64, 0.14, side * 0.22);
+      brow.position.set(-0.61, 0.145, side * 0.185);
       brow.rotation.y = Math.PI / 2 + side * 0.18;
       brow.rotation.z = 0.68;
       this.headMeshGroup.add(brow);
 
       // 耳（外耳・耳たぶ）
-      const earHelix = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.028, 10, 20, Math.PI * 1.45), skinMat);
-      earHelix.position.set(0.06, -0.02, side * 0.75);
+      const earHelix = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.024, 10, 20, Math.PI * 1.45), skinMat);
+      earHelix.position.set(0.06, -0.02, side * 0.61);
       earHelix.rotation.y = side * 0.15;
       earHelix.rotation.z = -0.35;
       earHelix.scale.set(0.75, 1.15, 0.7);
       this.headMeshGroup.add(earHelix);
 
-      const earLobe = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), skinMat);
-      earLobe.position.set(0.07, -0.14, side * 0.75);
+      const earLobe = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), skinMat);
+      earLobe.position.set(0.07, -0.12, side * 0.61);
       earLobe.scale.set(0.7, 1.1, 0.65);
       this.headMeshGroup.add(earLobe);
     }
 
     // 唇（上唇のキューピッドボウ + ふっくらした下唇）
     for (const side of [-1, 1]) {
-      const upperLobe = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 10), lipMat);
-      upperLobe.position.set(-0.68, -0.34, side * 0.046);
+      const upperLobe = new THREE.Mesh(new THREE.SphereGeometry(0.038, 14, 10), lipMat);
+      upperLobe.position.set(-0.64, -0.32, side * 0.040);
       upperLobe.scale.set(0.75, 0.55, 1.35);
       upperLobe.rotation.y = -side * 0.22;
       this.headMeshGroup.add(upperLobe);
     }
-    const lowerLip = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 12), lipMat);
-    lowerLip.position.set(-0.668, -0.388, 0);
+    const lowerLip = new THREE.Mesh(new THREE.SphereGeometry(0.048, 16, 12), lipMat);
+    lowerLip.position.set(-0.63, -0.365, 0);
     lowerLip.scale.set(0.78, 0.58, 1.65);
     this.headMeshGroup.add(lowerLip);
 
     // --- C. 首・鎖骨・肩バスト & サロンスタンド ---
     const neckPoints = [
-      new THREE.Vector2(0.27, 0.0),
-      new THREE.Vector2(0.255, -0.22),
-      new THREE.Vector2(0.28, -0.46),
-      new THREE.Vector2(0.39, -0.68),
-      new THREE.Vector2(0.66, -0.88),
-      new THREE.Vector2(0.70, -1.04),
-      new THREE.Vector2(0.0, -1.04)
+      new THREE.Vector2(0.24, 0.0),
+      new THREE.Vector2(0.225, -0.22),
+      new THREE.Vector2(0.25, -0.48),
+      new THREE.Vector2(0.36, -0.70),
+      new THREE.Vector2(0.64, -0.92),
+      new THREE.Vector2(0.68, -1.08),
+      new THREE.Vector2(0.0, -1.08)
     ];
     const neckGeo = new THREE.LatheGeometry(neckPoints, 32);
     const neckMesh = new THREE.Mesh(neckGeo, skinMat);
-    neckMesh.position.set(0.06, -0.70, 0);
-    neckMesh.scale.set(0.86, 1.0, 1.12);
+    neckMesh.position.set(0.11, -0.64, 0);
+    neckMesh.scale.set(0.84, 1.0, 1.10);
     neckMesh.castShadow = true;
     neckMesh.receiveShadow = true;
     this.headMeshGroup.add(neckMesh);
@@ -439,31 +465,31 @@ class TargetModel {
 
   // 頭部・首表面との衝突押し出し（顔や頭蓋に毛髪がめり込まないようにする）
   _constrainToHeadSurface(p, margin = 0.025) {
-    // 頭部楕円体中心 (0, 0.01, 0), 半径 (0.74, 0.94, 0.78)
+    // 人間頭蓋比率に合わせた楕円体中心 (0, 0.02, 0), 半径 (0.74, 0.87, 0.64)
     const rx = 0.74 + margin;
-    const ry = 0.94 + margin;
-    const rz = 0.78 + margin;
+    const ry = 0.87 + margin;
+    const rz = 0.64 + margin;
     const nx = p.x / rx;
-    const ny = (p.y - 0.01) / ry;
+    const ny = (p.y - 0.02) / ry;
     const nz = p.z / rz;
     const d2 = nx * nx + ny * ny + nz * nz;
     if (d2 < 1.0 && d2 > 1e-6) {
       const inv = 1.0 / Math.sqrt(d2);
       p.x = nx * inv * rx;
-      p.y = 0.01 + ny * inv * ry;
+      p.y = 0.02 + ny * inv * ry;
       p.z = nz * inv * rz;
     }
 
-    // 首・肩円柱との衝突 (y < -0.68)
-    if (p.y < -0.68 && p.y > -1.75) {
-      const t = Math.min(1, (-0.68 - p.y) / 1.0);
-      const neckR = 0.27 + t * 0.32 + margin;
-      const dx = p.x - 0.06;
+    // 首・肩円柱との衝突 (y < -0.62)
+    if (p.y < -0.62 && p.y > -1.72) {
+      const t = Math.min(1, (-0.62 - p.y) / 1.02);
+      const neckR = 0.24 + t * 0.36 + margin;
+      const dx = p.x - 0.11;
       const dz = p.z;
       const r2 = dx * dx + dz * dz;
       if (r2 < neckR * neckR && r2 > 1e-6) {
         const inv = neckR / Math.sqrt(r2);
-        p.x = 0.06 + dx * inv;
+        p.x = 0.11 + dx * inv;
         p.z = dz * inv;
       }
     }
