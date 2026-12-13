@@ -306,7 +306,8 @@
     function stepGen() {
       const scored = pop.map(g => {
         const ev = evaluateFitness(g, goal);
-        return { gene: g, fit: ev.fit, res: ev.res };
+        const fit = Number.isFinite(ev.fit) ? ev.fit : -1e9;
+        return { gene: g, fit, res: ev.r };
       }).sort((a, b) => b.fit - a.fit);
 
       const best = scored[0];
