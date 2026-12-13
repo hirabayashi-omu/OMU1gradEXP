@@ -29,11 +29,14 @@
   const sliderDensity = document.getElementById('sliderDensity');
   const fractalControls = document.getElementById('fractalControls');
   const sliderBeta = document.getElementById('sliderBeta');
+  const sliderTipTaper = document.getElementById('sliderTipTaper');
   const sliderSpread = document.getElementById('sliderSpread');
   const sliderDepth = document.getElementById('sliderDepth');
   const valBeta = document.getElementById('valBeta');
+  const valTipTaper = document.getElementById('valTipTaper');
   const valSpread = document.getElementById('valSpread');
   const valDepth = document.getElementById('valDepth');
+  const fractalThickSummary = document.getElementById('fractalThickSummary');
 
   const valTsrc = document.getElementById('valTsrc');
   const valTamb = document.getElementById('valTamb');
@@ -72,7 +75,8 @@
     thick: 1.6,   // mm
     height: 28,   // mm
     density: 11,  // count along Z
-    branchRatio: 0.76,  // フラクタル細り比 β
+    branchRatio: 0.76,  // 分岐ごとの太さ変化比 β
+    branchTipTaper: 0.75, // 枝内テーパー率 γ_tip
     branchSpread: 0.34, // フラクタル広がり α
     fractalDepth: 3,    // フラクタル段数 (2..4)
     gaGoal: 'balanced',
@@ -248,8 +252,9 @@
     // 1制御体積あたりのフィン表面積と有効伝熱面積
     let totalFinArea = 0;
     const betaTree = cfg.branchRatio ?? state.branchRatio;
+    const tipTaper = cfg.branchTipTaper ?? state.branchTipTaper;
     const depthTree = cfg.fractalDepth ?? state.fractalDepth;
-    let totalMass = rho_mat_vol(mat.rho, W, L, tBase, H, tFin, Nz, Nx_pins, cfg.layout, betaTree, depthTree);
+    let totalMass = rho_mat_vol(mat.rho, W, L, tBase, H, tFin, Nz, Nx_pins, cfg.layout, betaTree, depthTree, tipTaper);
     let baseOccupied = 0;
     if (cfg.layout === 'plate') {
       totalFinArea = Nz * (2 * L * H + tFin * L);
@@ -284,9 +289,9 @@
     const baseExposedArea = Math.max(0, W * L - baseOccupied);
     const totalArea = totalFinArea + baseExposedArea;
 
-    // フィン効率（枝分かれごとの太さ変化 β による実効厚さを反映）
+    // フィン効率（枝分かれごとの太さ変化 β・枝内テーパー γ_tip による実効厚さを反映）
     const tEffFin = (cfg.layout === 'tree_plate' || cfg.layout === 'tree_wire')
-      ? tFin * Math.pow(betaTree, (depthTree - 1) * 0.45)
+      ? tFin * Math.pow(betaTree, (depthTree - 1) * 0.45) * (0.5 + 0.5 * tipTaper)
       : tFin;
     const m_fin = (cfg.layout === 'plate' || cfg.layout === 'tree_plate')
       ? Math.sqrt((2 * h_conv) / (mat.k * tEffFin))
@@ -358,9 +363,10 @@
     };
   }
 
-  function rho_mat_vol(rho, W, L, tBase, H, tFin, Nz, Nx_pins, layout, betaTree = 0.76, depthTree = 3) {
+  function rho_mat_vol(rho, W, L, tBase, H, tFin, Nz, Nx_pins, layout, betaTree = 0.76, depthTree = 3, tipTaper = 0.75) {
     const vBase = W * L * tBase;
     let vFins = 0;
+    const taperAvg = 0.5 * (1 + tipTaper);
     if (layout === 'plate') {
       vFins = Nz * tFin * L * H;
     } else if (layout === 'tree_plate') {
@@ -368,7 +374,7 @@
       let singleVol = 0;
       const lenScale = H / depthTree;
       for (let k = 0; k < depthTree; k++) {
-        const tk = tFin * Math.pow(betaTree, k);
+        const tk = tFin * Math.pow(betaTree, k) * taperAvg;
         const Lk = lenScale * (1.2 - k * 0.12);
         singleVol += Math.pow(2, k) * tk * L * Lk;
       }
@@ -379,7 +385,7 @@
       let singleTreeVol = 0;
       const lenScale = H / depthTree;
       for (let k = 0; k < depthTree; k++) {
-        const dk = d0 * Math.pow(betaTree, k);
+        const dk = d0 * Math.pow(betaTree, k) * taperAvg;
         const Lk = lenScale * (1.2 - k * 0.12);
         singleTreeVol += Math.pow(2, k) * 0.25 * Math.PI * dk * dk * Lk;
       }
@@ -403,6 +409,7 @@
       height: gene.height,
       density: gene.density,
       branchRatio: gene.branchRatio ?? state.branchRatio,
+      branchTipTaper: gene.branchTipTaper ?? state.branchTipTaper,
       branchSpread: gene.branchSpread ?? state.branchSpread,
       fractalDepth: gene.fractalDepth ?? state.fractalDepth
     };
@@ -445,7 +452,8 @@
         thick: 0.6 + Math.random() * (maxThick - 0.6),
         height: 10 + Math.random() * 50,
         density,
-        branchRatio: 0.55 + Math.random() * 0.35,
+        branchRatio: 0.45 + Math.random() * 0.60,
+        branchTipTaper: 0.45 + Math.random() * 0.55,
         branchSpread: 0.15 + Math.random() * 0.40,
         fractalDepth: 2 + Math.floor(Math.random() * 3)
       };
@@ -479,7 +487,7 @@
         const lName = { plate: '板状フィン', pin_inline: '剣山状(並列)', pin_staggered: '剣山状(千鳥)', tree_plate: '枝分かれ板状(樹木投影)', tree_wire: '線状樹木(3Dフラクタル)' }[best.gene.layout];
         gaStatusBadge.textContent = `✅ 最適解収束 (${lName})`;
         const fracNote = (best.gene.layout === 'tree_plate' || best.gene.layout === 'tree_wire')
-          ? `, フラクタル(太さ比β=${best.gene.branchRatio.toFixed(2)}, α=${best.gene.branchSpread.toFixed(2)}, ${best.gene.fractalDepth}段)`
+          ? `, フラクタル(太さ比β=${best.gene.branchRatio.toFixed(2)}, テーパーγ=${best.gene.branchTipTaper.toFixed(2)}, α=${best.gene.branchSpread.toFixed(2)}, ${best.gene.fractalDepth}段)`
           : '';
         gaResultNote.innerHTML = `<strong>🏆 GA最適解：</strong>配置=<strong>${lName}</strong>, 厚さ/径=<strong>${best.gene.thick.toFixed(1)}mm</strong>, 長さ=<strong>${Math.round(best.gene.height)}mm</strong>, 密度=<strong>${Math.round(best.gene.density)}列</strong>${fracNote}（放熱量 <strong>${best.res.Q_total.toFixed(1)}W</strong>, 熱抵抗 <strong>${best.res.R_th.toFixed(2)}K/W</strong>, 圧損 <strong>${best.res.dP.toFixed(1)}Pa</strong>, 抗力係数 <strong>C_D=${best.res.C_D.toFixed(2)}</strong>）`;
         return;
@@ -502,13 +510,15 @@
           height: alpha * p1.height + (1 - alpha) * p2.height,
           density: Math.round(alpha * p1.density + (1 - alpha) * p2.density),
           branchRatio: alpha * p1.branchRatio + (1 - alpha) * p2.branchRatio,
+          branchTipTaper: alpha * p1.branchTipTaper + (1 - alpha) * p2.branchTipTaper,
           branchSpread: alpha * p1.branchSpread + (1 - alpha) * p2.branchSpread,
           fractalDepth: (Math.random() < 0.5) ? p1.fractalDepth : p2.fractalDepth
         };
         if (Math.random() < 0.25) child.thick += (Math.random() - 0.5) * 1.1;
         if (Math.random() < 0.25) child.height += (Math.random() - 0.5) * 12;
         if (Math.random() < 0.25) child.density += Math.round((Math.random() - 0.5) * 5);
-        if (Math.random() < 0.25) child.branchRatio += (Math.random() - 0.5) * 0.12;
+        if (Math.random() < 0.25) child.branchRatio += (Math.random() - 0.5) * 0.16;
+        if (Math.random() < 0.25) child.branchTipTaper += (Math.random() - 0.5) * 0.14;
         if (Math.random() < 0.25) child.branchSpread += (Math.random() - 0.5) * 0.14;
         if (Math.random() < 0.18) child.fractalDepth = 2 + Math.floor(Math.random() * 3);
 
@@ -516,7 +526,8 @@
         const maxT = Math.max(0.6, Math.min(5.0, (60 / child.density) - 1.3));
         child.thick = Math.max(0.6, Math.min(maxT, child.thick));
         child.height = Math.max(10, Math.min(60, child.height));
-        child.branchRatio = Math.max(0.55, Math.min(0.90, child.branchRatio));
+        child.branchRatio = Math.max(0.40, Math.min(1.10, child.branchRatio));
+        child.branchTipTaper = Math.max(0.45, Math.min(1.00, child.branchTipTaper));
         child.branchSpread = Math.max(0.15, Math.min(0.55, child.branchSpread));
         child.fractalDepth = Math.max(2, Math.min(4, child.fractalDepth));
         nextPop.push(child);
@@ -534,6 +545,7 @@
     state.height = g.height;
     state.density = Math.round(g.density);
     if (typeof g.branchRatio === 'number') state.branchRatio = g.branchRatio;
+    if (typeof g.branchTipTaper === 'number') state.branchTipTaper = g.branchTipTaper;
     if (typeof g.branchSpread === 'number') state.branchSpread = g.branchSpread;
     if (typeof g.fractalDepth === 'number') state.fractalDepth = g.fractalDepth;
 
@@ -546,8 +558,20 @@
     sliderDensity.value = state.density;
     valDensity.textContent = `${state.density} 列`;
     if (sliderBeta) { sliderBeta.value = state.branchRatio; valBeta.textContent = state.branchRatio.toFixed(2); }
+    if (sliderTipTaper) { sliderTipTaper.value = state.branchTipTaper; valTipTaper.textContent = state.branchTipTaper.toFixed(2); }
     if (sliderSpread) { sliderSpread.value = state.branchSpread; valSpread.textContent = state.branchSpread.toFixed(2); }
     if (sliderDepth) { sliderDepth.value = state.fractalDepth; valDepth.textContent = `${state.fractalDepth} 段`; }
+    updateFractalSummary();
+  }
+
+  function updateFractalSummary() {
+    if (!fractalThickSummary) return;
+    const parts = [];
+    for (let k = 0; k < state.fractalDepth; k++) {
+      const tk = state.thick * Math.pow(state.branchRatio, k);
+      parts.push(`t${k}=${tk.toFixed(2)}`);
+    }
+    fractalThickSummary.textContent = `各段の根元太さ：${parts.join(' → ')} mm（先端テーパー ×${state.branchTipTaper.toFixed(2)}）`;
   }
 
   // --- 熱カラーマップ (青 -> 緑 -> 黄 -> 赤) ---
@@ -653,7 +677,7 @@
 
   function rebuild3DHeatsink() {
     if (!threeState.initialized) return;
-    const geoKey = `${state.layout}|${state.thick.toFixed(1)}|${Math.round(state.height)}|${Math.round(state.density)}|${state.branchRatio.toFixed(2)}|${state.branchSpread.toFixed(2)}|${state.fractalDepth}`;
+    const geoKey = `${state.layout}|${state.thick.toFixed(1)}|${Math.round(state.height)}|${Math.round(state.density)}|${state.branchRatio.toFixed(2)}|${state.branchTipTaper.toFixed(2)}|${state.branchSpread.toFixed(2)}|${state.fractalDepth}`;
     if (threeState.lastGeoKey === geoKey) return;
     threeState.lastGeoKey = geoKey;
 
@@ -742,7 +766,14 @@
         const len = Math.hypot(dy, dz);
         const angle = Math.atan2(dz, dy);
         const pGeo = new THREE.BoxGeometry(L3, len, Math.max(0.012, thick), 11, 3, 1);
-        pGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pGeo.attributes.position.count * 3), 3));
+        const pPos = pGeo.attributes.position;
+        for (let i = 0; i < pPos.count; i++) {
+          const yf = (pPos.getY(i) + len * 0.5) / Math.max(0.001, len);
+          const taper = 1.0 - (1.0 - state.branchTipTaper) * yf;
+          pPos.setZ(i, pPos.getZ(i) * taper);
+        }
+        pGeo.computeVertexNormals();
+        pGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(pPos.count * 3), 3));
         const mesh = new THREE.Mesh(pGeo, finMat);
         mesh.position.set(0, (y0 + y1) * 0.5, (z0 + z1) * 0.5);
         mesh.rotation.x = angle;
@@ -1230,6 +1261,7 @@
     kpiUch.textContent = `抗力 F_D：${res.F_drag.toFixed(3)} N / 風速：${res.u_ch.toFixed(2)} m/s`;
     kpiArea.textContent = `${(res.totalArea * 1e4).toFixed(1)} cm²`;
     kpiMass.textContent = `質量：${Math.round(res.totalMass)} g`;
+    updateFractalSummary();
 
     drawFVMProfile(res);
     update3DScene(res);
@@ -1277,6 +1309,7 @@
   bindSlider(sliderHeight, valHeight, 'height', v => `${Math.round(v)} mm`);
   bindSlider(sliderDensity, valDensity, 'density', v => `${Math.round(v)} 列`);
   if (sliderBeta) bindSlider(sliderBeta, valBeta, 'branchRatio', v => v.toFixed(2));
+  if (sliderTipTaper) bindSlider(sliderTipTaper, valTipTaper, 'branchTipTaper', v => v.toFixed(2));
   if (sliderSpread) bindSlider(sliderSpread, valSpread, 'branchSpread', v => v.toFixed(2));
   if (sliderDepth) bindSlider(sliderDepth, valDepth, 'fractalDepth', v => `${Math.round(v)} 段`);
 

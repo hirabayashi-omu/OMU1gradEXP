@@ -168,14 +168,21 @@
           </div>
 
           <div id="fractalControls" style="display:none; margin-top:10px; padding:10px; background:#f0fdf4; border:1px solid #86efac; border-radius:10px;">
-            <div style="font-size:0.80rem; font-weight:700; color:#166534; margin-bottom:6px;">🌿 樹木曲線（フラクタル）分岐遺伝子パラメータ</div>
+            <div style="font-size:0.80rem; font-weight:700; color:#166534; margin-bottom:6px;">🌿 樹木曲線（フラクタル）分岐・太さ変化パラメータ</div>
             <div class="control-grid">
               <div class="slider-item">
                 <div class="slider-head">
-                  <span>分岐細り比 $\beta = d_{k+1}/d_k$</span>
+                  <span>分岐ごとの太さ変化比 $\beta = t_{k+1}/t_k$</span>
                   <span id="valBeta" class="slider-val">0.76</span>
                 </div>
-                <input id="sliderBeta" type="range" min="0.55" max="0.90" step="0.01" value="0.76">
+                <input id="sliderBeta" type="range" min="0.40" max="1.10" step="0.01" value="0.76">
+              </div>
+              <div class="slider-item">
+                <div class="slider-head">
+                  <span>枝内テーパー率 $\gamma_{\mathrm{tip}}$（根元→先端）</span>
+                  <span id="valTipTaper" class="slider-val">0.75</span>
+                </div>
+                <input id="sliderTipTaper" type="range" min="0.45" max="1.00" step="0.01" value="0.75">
               </div>
               <div class="slider-item">
                 <div class="slider-head">
@@ -184,13 +191,16 @@
                 </div>
                 <input id="sliderSpread" type="range" min="0.15" max="0.55" step="0.01" value="0.34">
               </div>
-              <div class="slider-item" style="grid-column: 1 / -1;">
+              <div class="slider-item">
                 <div class="slider-head">
                   <span>フラクタル分岐段数 $D_f$</span>
-                  <span id="valDepth" class="slider-val">3 段（幹＋1次＋2次枝）</span>
+                  <span id="valDepth" class="slider-val">3 段</span>
                 </div>
                 <input id="sliderDepth" type="range" min="2" max="4" step="1" value="3">
               </div>
+            </div>
+            <div id="fractalThickSummary" style="margin-top:6px; padding:4px 8px; background:#ffffff; border:1px solid #bbf7d0; border-radius:6px; font-size:0.74rem; color:#166534; font-weight:700;">
+              各段の太さ：t₀=1.60 → t₁=1.22 → t₂=0.92 mm
             </div>
           </div>
         </div>
@@ -253,6 +263,6 @@
     </div>
   </div>
 
-  <script src="heat_sink.js?v=20261213v9"></script>
+  <script src="heat_sink.js?v=20261213v10"></script>
 </body>
 </html>
