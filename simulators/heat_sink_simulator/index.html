@@ -39,8 +39,9 @@
 
           <div class="layout-bar">
             <button class="layout-btn active" data-layout="plate">板状フィン（Plate Fin）</button>
-            <button class="layout-btn" data-layout="pin_inline">剣山状（並列配置 Inline）</button>
-            <button class="layout-btn" data-layout="pin_staggered">剣山状（千鳥配置 Staggered）</button>
+            <button class="layout-btn" data-layout="pin_inline">剣山状（並列 Inline）</button>
+            <button class="layout-btn" data-layout="pin_staggered">剣山状（千鳥 Staggered）</button>
+            <button class="layout-btn" data-layout="tree">樹木曲線（樹枝状フラクタル）</button>
           </div>
 
           <div class="canvas-wrap" style="position:relative;">
@@ -92,7 +93,7 @@
             <canvas id="gaCanvas" width="820" height="205"></canvas>
           </div>
           <p id="gaResultNote" style="margin:8px 0 0; font-size:0.80rem; color:var(--text-sub);">
-            現在選択中の形状（板状 / 剣山並列 / 剣山千鳥）に対して、厚さ・長さ・密度の32個体×40世代のGA進化計算でFVM最適解を探索します。
+            現在選択中の形状（板状 / 剣山並列 / 剣山千鳥 / 樹木曲線）に対して、厚さ・長さ・密度の32個体×40世代のGA進化計算でFVM最適解を探索します。
           </p>
         </div>
       </div>
@@ -224,6 +225,6 @@
     </div>
   </div>
 
-  <script src="heat_sink.js?v=20261213v6"></script>
+  <script src="heat_sink.js?v=20261213v7"></script>
 </body>
 </html>
