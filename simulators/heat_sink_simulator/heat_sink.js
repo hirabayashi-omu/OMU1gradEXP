@@ -669,6 +669,8 @@
     airParticles: null,
     clipPlane: null,
     cutSliceMesh: null,
+    cutOutline: null,
+    cutCapsGroup: null,
     clipMaterials: [],
     lastGeoKey: ''
   };
@@ -729,7 +731,7 @@
     threeState.airParticles = airPts;
     threeState.clipPlane = new THREE.Plane(new THREE.Vector3(0, 0, -1), 10);
 
-    // 断面カット位置のFVM温度コンター平面
+    // 断面カット位置のガイド枠線（空間を塞がずカット位置のみを示す）＋ 金属実体断面キャップグループ
     const sliceGeo = new THREE.PlaneGeometry(3.4, 3.4, 20, 20);
     sliceGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(sliceGeo.attributes.position.count * 3), 3));
     const sliceMat = new THREE.MeshBasicMaterial({
@@ -739,6 +741,20 @@
     cutSliceMesh.visible = false;
     scene.add(cutSliceMesh);
     threeState.cutSliceMesh = cutSliceMesh;
+
+    const outlineGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(3.2, 3.2));
+    const cutOutline = new THREE.LineSegments(
+      outlineGeo,
+      new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.55 })
+    );
+    cutOutline.visible = false;
+    scene.add(cutOutline);
+    threeState.cutOutline = cutOutline;
+
+    const cutCapsGroup = new THREE.Group();
+    scene.add(cutCapsGroup);
+    threeState.cutCapsGroup = cutCapsGroup;
+
     threeState.initialized = true;
 
     window.addEventListener('resize', () => {
@@ -1022,17 +1038,22 @@
       col.needsUpdate = true;
     }
 
-    // フィンFVM温度マッピング (根元=T_base -> 先端=T_finTip)
+    // フィンFVM温度マッピング (各ピン・各フラクタル枝のワールドY位置に基づく連続温度勾配)
+    const _vTmp = new THREE.Vector3();
     for (const f of threeState.finMeshes) {
       const pos = f.mesh.geometry.attributes.position;
       const col = f.mesh.geometry.attributes.color;
       const iz = Math.min(NZ - 1, Math.max(0, Math.floor(f.zNorm * NZ)));
       for (let i = 0; i < pos.count; i++) {
-        const yVal = (state.layout === 'tree_wire')
-          ? (f.yMin !== undefined ? (f.yMin + (f.yMax - f.yMin) * 0.5) : pos.getY(i))
-          : (f.isTiltedPlate ? (f.cy + pos.getY(i)) : (pos.getY(i) + H3 / 2));
-        const yFrac = Math.max(0, Math.min(1, yVal / Math.max(0.01, H3)));
-        const u = f.isPlate ? Math.max(0, Math.min(0.999, (pos.getX(i) + L3 / 2) / L3)) : f.xNorm;
+        _vTmp.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+        if (state.layout === 'tree_wire' || f.isTiltedPlate) {
+          _vTmp.applyQuaternion(f.mesh.quaternion).add(f.mesh.position);
+        } else {
+          _vTmp.y += f.mesh.position.y;
+          _vTmp.x += f.mesh.position.x;
+        }
+        const yFrac = Math.max(0, Math.min(1, _vTmp.y / Math.max(0.01, H3)));
+        const u = f.isPlate ? Math.max(0, Math.min(0.999, (_vTmp.x + L3 / 2) / L3)) : f.xNorm;
         const ix = Math.min(NX - 1, Math.max(0, Math.floor(u * NX)));
         const Tb = T_base[ix * NZ + iz];
         const Tt = T_finTip[ix * NZ + iz];
@@ -1083,11 +1104,29 @@
     }
 
     const slice = threeState.cutSliceMesh;
+    const outline = threeState.cutOutline;
+    const capsGrp = threeState.cutCapsGroup;
+    if (capsGrp) {
+      while (capsGrp.children.length > 0) {
+        const ch = capsGrp.children[0];
+        capsGrp.remove(ch);
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+      }
+    }
+
     if (axis === 'off') {
       slice.visible = false;
+      if (outline) outline.visible = false;
       return;
     }
-    slice.visible = true;
+
+    // 針状(pin)や3Dフラクタル(tree_wire)の場合は空間を塞ぐ半透明面を出さず、
+    // ベースプレート断面と切断された各針・各枝の実体断面キャップ上にのみ温度分布を表示する
+    const isSparse3D = (state.layout === 'pin_inline' || state.layout === 'pin_staggered' || state.layout === 'tree_wire');
+    slice.visible = !isSparse3D;
+    if (outline) outline.visible = true;
+
     const { NX, NZ, T_base, T_finTip, T_air } = res;
     const tMin = state.T_amb, tMax = state.T_src;
     const pos = slice.geometry.attributes.position;
@@ -1099,15 +1138,37 @@
       slice.rotation.set(0, 0, 0);
       slice.position.set(0, (H3 - tB3) * 0.5, zCut);
       slice.scale.set(L3 / 3.4, (H3 + tB3) / 3.4, 1);
+      if (outline) {
+        outline.rotation.set(0, 0, 0);
+        outline.position.set(0, (H3 - tB3) * 0.5, zCut);
+        outline.scale.set(L3 / 3.2, (H3 + tB3) / 3.2, 1);
+      }
       const iz = Math.min(NZ - 1, Math.max(0, Math.floor(frac * NZ)));
-      for (let i = 0; i < pos.count; i++) {
-        const u = Math.max(0, Math.min(0.999, (pos.getX(i) + 1.7) / 3.4));
-        const v = Math.max(0, Math.min(1, (pos.getY(i) + 1.7) / 3.4));
-        const ix = Math.floor(u * NX);
-        const Tb = T_base[ix * NZ + iz], Tt = T_finTip[ix * NZ + iz];
-        const Tloc = (v < 0.15) ? Tb : (Tb * (1 - v) + Tt * v * 0.65 + T_air[ix] * v * 0.35);
-        const rgb = getThermalRGB(Tloc, tMin, tMax);
-        col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+      if (isSparse3D && capsGrp) {
+        // ベースプレート切断面の温度分布キャップ
+        const bCapGeo = new THREE.PlaneGeometry(L3, tB3, 11, 1);
+        const bp = bCapGeo.attributes.position;
+        const bc = new Float32Array(bp.count * 3);
+        for (let i = 0; i < bp.count; i++) {
+          const u = Math.max(0, Math.min(0.999, (bp.getX(i) + L3 / 2) / L3));
+          const ix = Math.floor(u * NX);
+          const rgb = getThermalRGB(T_base[ix * NZ + iz], tMin, tMax);
+          bc[i * 3] = rgb.r; bc[i * 3 + 1] = rgb.g; bc[i * 3 + 2] = rgb.b;
+        }
+        bCapGeo.setAttribute('color', new THREE.BufferAttribute(bc, 3));
+        const bCap = new THREE.Mesh(bCapGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+        bCap.position.set(0, -tB3 / 2, zCut + 0.002);
+        capsGrp.add(bCap);
+      } else {
+        for (let i = 0; i < pos.count; i++) {
+          const u = Math.max(0, Math.min(0.999, (pos.getX(i) + 1.7) / 3.4));
+          const v = Math.max(0, Math.min(1, (pos.getY(i) + 1.7) / 3.4));
+          const ix = Math.floor(u * NX);
+          const Tb = T_base[ix * NZ + iz], Tt = T_finTip[ix * NZ + iz];
+          const Tloc = (v < 0.15) ? Tb : (Tb * (1 - v) + Tt * v * 0.65 + T_air[ix] * v * 0.35);
+          const rgb = getThermalRGB(Tloc, tMin, tMax);
+          col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+        }
       }
     } else if (axis === 'x') {
       const xCut = (frac - 0.5) * L3;
@@ -1115,15 +1176,37 @@
       slice.rotation.set(0, Math.PI / 2, 0);
       slice.position.set(xCut, (H3 - tB3) * 0.5, 0);
       slice.scale.set(W3 / 3.4, (H3 + tB3) / 3.4, 1);
+      if (outline) {
+        outline.rotation.set(0, Math.PI / 2, 0);
+        outline.position.set(xCut, (H3 - tB3) * 0.5, 0);
+        outline.scale.set(W3 / 3.2, (H3 + tB3) / 3.2, 1);
+      }
       const ix = Math.min(NX - 1, Math.max(0, Math.floor(frac * NX)));
-      for (let i = 0; i < pos.count; i++) {
-        const u = Math.max(0, Math.min(0.999, (pos.getX(i) + 1.7) / 3.4));
-        const v = Math.max(0, Math.min(1, (pos.getY(i) + 1.7) / 3.4));
-        const iz = Math.floor(u * NZ);
-        const Tb = T_base[ix * NZ + iz], Tt = T_finTip[ix * NZ + iz];
-        const Tloc = (v < 0.15) ? Tb : (Tb * (1 - v) + Tt * v * 0.65 + T_air[ix] * v * 0.35);
-        const rgb = getThermalRGB(Tloc, tMin, tMax);
-        col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+      if (isSparse3D && capsGrp) {
+        const bCapGeo = new THREE.PlaneGeometry(W3, tB3, 11, 1);
+        const bp = bCapGeo.attributes.position;
+        const bc = new Float32Array(bp.count * 3);
+        for (let i = 0; i < bp.count; i++) {
+          const u = Math.max(0, Math.min(0.999, (bp.getX(i) + W3 / 2) / W3));
+          const iz = Math.floor(u * NZ);
+          const rgb = getThermalRGB(T_base[ix * NZ + iz], tMin, tMax);
+          bc[i * 3] = rgb.r; bc[i * 3 + 1] = rgb.g; bc[i * 3 + 2] = rgb.b;
+        }
+        bCapGeo.setAttribute('color', new THREE.BufferAttribute(bc, 3));
+        const bCap = new THREE.Mesh(bCapGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+        bCap.rotation.y = Math.PI / 2;
+        bCap.position.set(xCut + 0.002, -tB3 / 2, 0);
+        capsGrp.add(bCap);
+      } else {
+        for (let i = 0; i < pos.count; i++) {
+          const u = Math.max(0, Math.min(0.999, (pos.getX(i) + 1.7) / 3.4));
+          const v = Math.max(0, Math.min(1, (pos.getY(i) + 1.7) / 3.4));
+          const iz = Math.floor(u * NZ);
+          const Tb = T_base[ix * NZ + iz], Tt = T_finTip[ix * NZ + iz];
+          const Tloc = (v < 0.15) ? Tb : (Tb * (1 - v) + Tt * v * 0.65 + T_air[ix] * v * 0.35);
+          const rgb = getThermalRGB(Tloc, tMin, tMax);
+          col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+        }
       }
     } else {
       const yCut = -tB3 + frac * (H3 + tB3);
@@ -1131,15 +1214,62 @@
       slice.rotation.set(-Math.PI / 2, 0, 0);
       slice.position.set(0, yCut, 0);
       slice.scale.set(L3 / 3.4, W3 / 3.4, 1);
+      if (outline) {
+        outline.rotation.set(-Math.PI / 2, 0, 0);
+        outline.position.set(0, yCut, 0);
+        outline.scale.set(L3 / 3.2, W3 / 3.2, 1);
+      }
       const yFinFrac = Math.max(0, Math.min(1, yCut / Math.max(0.01, H3)));
-      for (let i = 0; i < pos.count; i++) {
-        const u = Math.max(0, Math.min(0.999, (pos.getX(i) + 1.7) / 3.4));
-        const v = Math.max(0, Math.min(0.999, (pos.getY(i) + 1.7) / 3.4));
-        const ix = Math.floor(u * NX), iz = Math.floor(v * NZ);
-        const Tb = T_base[ix * NZ + iz], Tt = T_finTip[ix * NZ + iz];
-        const Tloc = Tb * (1 - yFinFrac) + Tt * yFinFrac;
-        const rgb = getThermalRGB(Tloc, tMin, tMax);
-        col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+      if (isSparse3D && capsGrp) {
+        if (yCut <= 0) {
+          // ベースプレート水平断面
+          const bCapGeo = new THREE.PlaneGeometry(L3, W3, 11, 11);
+          const bp = bCapGeo.attributes.position;
+          const bc = new Float32Array(bp.count * 3);
+          for (let i = 0; i < bp.count; i++) {
+            const u = Math.max(0, Math.min(0.999, (bp.getX(i) + L3 / 2) / L3));
+            const v = Math.max(0, Math.min(0.999, (bp.getY(i) + W3 / 2) / W3));
+            const ix = Math.floor(u * NX), iz = Math.floor(v * NZ);
+            const rgb = getThermalRGB(T_base[ix * NZ + iz], tMin, tMax);
+            bc[i * 3] = rgb.r; bc[i * 3 + 1] = rgb.g; bc[i * 3 + 2] = rgb.b;
+          }
+          bCapGeo.setAttribute('color', new THREE.BufferAttribute(bc, 3));
+          const bCap = new THREE.Mesh(bCapGeo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+          bCap.rotation.x = -Math.PI / 2;
+          bCap.position.set(0, yCut + 0.002, 0);
+          capsGrp.add(bCap);
+        } else {
+          // 各針・各フラクタル枝の切断面円形キャップ（その針・枝固有の温度で着色）
+          const diskR = Math.max(0.014, state.thick * 0.025);
+          for (const f of threeState.finMeshes) {
+            const yMinF = (f.yMin !== undefined) ? f.yMin : 0;
+            const yMaxF = (f.yMax !== undefined) ? f.yMax : H3;
+            if (yCut < yMinF || yCut > yMaxF) continue;
+            const tSeg = (yMaxF > yMinF + 1e-4) ? ((yCut - yMinF) / (yMaxF - yMinF)) : 0.5;
+            const px = f.mesh.position.x;
+            const pz = f.mesh.position.z;
+            const ix = Math.min(NX - 1, Math.max(0, Math.floor(f.xNorm * NX)));
+            const iz = Math.min(NZ - 1, Math.max(0, Math.floor(f.zNorm * NZ)));
+            const Tloc = T_base[ix * NZ + iz] * (1 - yFinFrac) + T_finTip[ix * NZ + iz] * yFinFrac;
+            const rgb = getThermalRGB(Tloc, tMin, tMax);
+            const dGeo = new THREE.CircleGeometry(diskR * (1 - 0.15 * tSeg), 10);
+            const dMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(rgb.r, rgb.g, rgb.b), side: THREE.DoubleSide });
+            const disk = new THREE.Mesh(dGeo, dMat);
+            disk.rotation.x = -Math.PI / 2;
+            disk.position.set(px, yCut + 0.002, pz);
+            capsGrp.add(disk);
+          }
+        }
+      } else {
+        for (let i = 0; i < pos.count; i++) {
+          const u = Math.max(0, Math.min(0.999, (pos.getX(i) + 1.7) / 3.4));
+          const v = Math.max(0, Math.min(0.999, (pos.getY(i) + 1.7) / 3.4));
+          const ix = Math.floor(u * NX), iz = Math.floor(v * NZ);
+          const Tb = T_base[ix * NZ + iz], Tt = T_finTip[ix * NZ + iz];
+          const Tloc = Tb * (1 - yFinFrac) + Tt * yFinFrac;
+          const rgb = getThermalRGB(Tloc, tMin, tMax);
+          col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+        }
       }
     }
     col.needsUpdate = true;
