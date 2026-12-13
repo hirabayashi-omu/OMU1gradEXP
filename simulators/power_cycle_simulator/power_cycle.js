@@ -662,19 +662,37 @@
             ctx.fillText(`${t}℃`, padL - 5, y + 3);
         }
 
-        // 水蒸気 飽和ドーム（左側のランキン・再熱再生系に対応）
-        ctx.strokeStyle = 'rgba(100, 116, 139, 0.38)';
+        // 水蒸気 飽和ドーム（非対称な実在曲線：臨界点 Tc = 374℃）
+        const TcSteam = 374;
+        const sCrit = 0.295;
+        const satLiquidS = tC => 0.13 + (sCrit - 0.13) * Math.pow(Math.max(0, Math.min(1, tC / TcSteam)), 0.85);
+        const satVaporS = tC => sCrit + (0.435 - sCrit) * Math.pow(Math.max(0, 1 - Math.max(0, tC) / TcSteam), 0.55);
+
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
         ctx.setLineDash([4, 3]);
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.6;
         ctx.beginPath();
-        for (let k = 0; k <= 40; k++) {
-            const s = 0.11 + (k / 40) * 0.42;
-            const domeT = 374 * Math.sin((k / 40) * Math.PI);
-            const x = mapX(s), y = mapY(domeT);
+        for (let k = 0; k <= 30; k++) {
+            const tC = (k / 30) * TcSteam;
+            const x = mapX(satLiquidS(tC)), y = mapY(tC);
             k === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        for (let k = 30; k >= 0; k--) {
+            const tC = (k / 30) * TcSteam;
+            const x = mapX(satVaporS(tC)), y = mapY(tC);
+            ctx.lineTo(x, y);
         }
         ctx.stroke();
         ctx.setLineDash([]);
+
+        // 臨界点ラベル
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        ctx.arc(mapX(sCrit), mapY(TcSteam), 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '600 9px "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('臨界点(374℃)', mapX(sCrit), mapY(TcSteam) - 7);
 
         const drawArrowHead = (x1, y1, x2, y2, color) => {
             const ang = Math.atan2(y2 - y1, x2 - x1);
@@ -690,7 +708,21 @@
             ctx.restore();
         };
 
-        const drawLoop = (pts, color, isPrimary, labels = null, withArrows = false) => {
+        // 指数関数的等圧加熱/冷却曲線 T(s) = T_ref * exp((s - s_ref)/cp) をサンプル点列で生成
+        const sampleIsobar = (sStart, tStartC, sEnd, tEndC, steps = 12) => {
+            const pts = [];
+            const T1K = tStartC + 273.15;
+            const T2K = Math.max(T1K + 1, tEndC + 273.15);
+            for (let i = 0; i <= steps; i++) {
+                const u = i / steps;
+                const s = sStart + u * (sEnd - sStart);
+                const TK = T1K * Math.pow(T2K / T1K, u);
+                pts.push([s, TK - 273.15]);
+            }
+            return pts;
+        };
+
+        const drawLoop = (pts, color, isPrimary, badgePts = null, arrowIndices = null) => {
             ctx.save();
             if (isPrimary) {
                 ctx.fillStyle = color + '20';
@@ -707,18 +739,18 @@
             ctx.closePath();
             ctx.stroke();
 
-            if (withArrows && isPrimary) {
+            if (isPrimary && arrowIndices) {
                 ctx.setLineDash([]);
-                for (let i = 0; i < pts.length; i++) {
-                    const p1 = pts[i];
-                    const p2 = pts[(i + 1) % pts.length];
-                    drawArrowHead(mapX(p1[0]), mapY(p1[1]), mapX(p2[0]), mapY(p2[1]), color);
-                }
+                arrowIndices.forEach(idx => {
+                    const p1 = pts[idx];
+                    const p2 = pts[(idx + 1) % pts.length];
+                    if (p1 && p2) drawArrowHead(mapX(p1[0]), mapY(p1[1]), mapX(p2[0]), mapY(p2[1]), color);
+                });
             }
 
-            if (isPrimary && labels) {
+            if (isPrimary && badgePts) {
                 ctx.setLineDash([]);
-                labels.forEach(([ptIdx, txt, dx, dy]) => {
+                badgePts.forEach(([ptIdx, txt, dx, dy]) => {
                     const p = pts[ptIdx];
                     if (!p) return;
                     const x = mapX(p[0]);
@@ -739,45 +771,72 @@
         const T0 = state.seaTempC;
         const mB = calcCycleMetrics('brayton');
 
-        // ランキン系（水蒸気）の飽和温度（約300℃）とポンプ出口温度
+        // ランキン系（水蒸気）の飽和温度（約300℃）：圧縮液線は飽和液線にほぼ重なる
         const tBoil = 305;
-        const tPumpOut = T0 + 18;
+        const s5 = satLiquidS(T0);
+        const sBoilL = satLiquidS(tBoil);
+        const sBoilV = satVaporS(tBoil);
+        const s7 = sBoilV + 0.085;
+        const s8 = s7 + 0.015; // タービン不可逆性によるわずかなエントロピー増大
 
-        // 1) ランキンサイクル（5→6→飽和水→飽和蒸気→7→8）※コンバインド下段と完全一致
+        // 1) ランキンサイクル（飽和液線に沿って予熱 → 水平蒸発 → 等圧過熱曲線 → タービン膨張 → 水平凝縮）
+        const rankineLiquidCurve = [];
+        for (let k = 1; k <= 8; k++) {
+            const tC = T0 + 4 + (k / 8) * (tBoil - T0 - 4);
+            rankineLiquidCurve.push([satLiquidS(tC), tC]);
+        }
+        const rankineSuperheat = sampleIsobar(sBoilV, tBoil, s7, state.stTempC, 8).slice(1);
         const rankinePts = [
-            [0.15, T0],
-            [0.155, tPumpOut],
-            [0.21, tBoil],
-            [0.44, tBoil],
-            [0.49, state.stTempC],
-            [0.495, T0]
+            [s5, T0],
+            [s5, T0 + 4], // ポンプ断熱圧縮（温度上昇はごくわずか）
+            ...rankineLiquidCurve,
+            [sBoilV, tBoil],
+            ...rankineSuperheat,
+            [s8, T0]
         ];
 
-        // 2) 再熱・再生サイクル（ランキンと同一の飽和ドーム・主蒸気温度を基準に、抽気予熱と再熱を追加）
+        // 2) 再熱・再生サイクル（ランキンと同じ飽和ドーム・同一主蒸気温度を共有し、抽気予熱＋再熱段を追加）
+        const tRegen = 175;
+        const sRegen = satLiquidS(tRegen);
+        const regenLiquidCurve = [];
+        for (let k = 1; k <= 6; k++) {
+            const tC = tRegen + (k / 6) * (tBoil - tRegen);
+            regenLiquidCurve.push([satLiquidS(tC), tC]);
+        }
+        const tReheatIn = 340;
+        const sReheatIn = s7 + 0.008;
+        const sReheatOut = s7 + 0.068;
+        const sReheatEnd = sReheatOut + 0.012;
+        const reheatCurve = sampleIsobar(sReheatIn, tReheatIn, sReheatOut, state.stTempC, 6).slice(1);
         const reheatRegenPts = [
-            [0.15, T0 + 95],
-            [0.21, tBoil],
-            [0.44, tBoil],
-            [0.48, state.stTempC],
-            [0.49, 345],
-            [0.54, state.stTempC],
-            [0.545, T0]
+            [sRegen - 0.004, T0],
+            [sRegen, tRegen],
+            ...regenLiquidCurve,
+            [sBoilV, tBoil],
+            ...rankineSuperheat,
+            [sReheatIn, tReheatIn],
+            ...reheatCurve,
+            [sReheatEnd, T0]
         ];
 
-        // 3) ブレイトンサイクル（1→2→3→4）※コンバインド上段と完全一致（実温度 T0, tCompOutC, gtTitC, tExhaustC）
+        // 3) ブレイトンサイクル（理想気体の指数関数的等圧曲線 2→3, 4→1）※コンバインド上段と完全一致
+        const sB1 = 0.56, sB2 = 0.58, sB3 = 0.86, sB4 = 0.88;
+        const brayton23 = sampleIsobar(sB2, mB.tCompOutC, sB3, state.gtTitC, 12).slice(1);
+        const brayton41 = sampleIsobar(sB4, mB.tExhaustC, sB1, T0, 12).slice(1);
         const braytonPts = [
-            [0.56, T0],
-            [0.575, mB.tCompOutC],
-            [0.86, state.gtTitC],
-            [0.88, mB.tExhaustC]
+            [sB1, T0],
+            [sB2, mB.tCompOutC],
+            ...brayton23,
+            [sB4, mB.tExhaustC],
+            ...brayton41.slice(0, -1)
         ];
 
         // 4) カルノーサイクル（全サイクルを包含する最高温度 gtTitC・最低温度 T0 の理想長方形）
         const carnotPts = [
-            [0.15, T0],
-            [0.15, state.gtTitC],
-            [0.88, state.gtTitC],
-            [0.88, T0]
+            [s5, T0],
+            [s5, state.gtTitC],
+            [sB4, state.gtTitC],
+            [sB4, T0]
         ];
 
         const singleLoops = {
@@ -803,29 +862,41 @@
         const activeMeta = CYCLES.find(c => c.id === state.activeCycle);
         if (state.activeCycle === 'combined') {
             // ガスタービン（ブレイトンサイクル 1→2→3→4）
-            drawLoop(braytonPts, '#ea580c', true, [
-                [0, '1', -10, 14],
-                [1, '2', -11, -5],
-                [2, '3', 10, -5],
-                [3, '4', 11, 14]
-            ], true);
+            drawLoop(
+                braytonPts,
+                '#ea580c',
+                true,
+                [
+                    [0, '1', -10, 14],
+                    [1, '2', -11, -5],
+                    [13, '3', 10, -5],
+                    [14, '4', 11, 14]
+                ],
+                [0, 6, 13, 20]
+            );
             // 蒸気タービン（ランキンサイクル 5→6→過熱7→8）
-            drawLoop(rankinePts, '#0284c7', true, [
-                [0, '5', -10, 12],
-                [1, '6', -10, -4],
-                [4, '7', 8, -8],
-                [5, '8', 10, 12]
-            ], true);
+            drawLoop(
+                rankinePts,
+                '#0284c7',
+                true,
+                [
+                    [0, '5', -10, 12],
+                    [1, '6', -11, -4],
+                    [18, '7', 9, -8],
+                    [19, '8', 10, 12]
+                ],
+                [0, 9, 14, 18, 19]
+            );
 
             // 排熱回収の熱移動（4 の高温排ガスが 7 の過熱蒸気を作る関係）
             ctx.save();
             ctx.strokeStyle = '#3a833d';
             ctx.lineWidth = 1.6;
             ctx.setLineDash([4, 3]);
-            drawArrowHead(mapX(0.84), mapY(mB.tExhaustC), mapX(0.51), mapY(state.stTempC), '#3a833d');
+            drawArrowHead(mapX(0.84), mapY(mB.tExhaustC), mapX(s7 + 0.02), mapY(state.stTempC), '#3a833d');
             ctx.beginPath();
             ctx.moveTo(mapX(0.84), mapY(mB.tExhaustC));
-            ctx.lineTo(mapX(0.51), mapY(state.stTempC));
+            ctx.lineTo(mapX(s7 + 0.02), mapY(state.stTempC));
             ctx.stroke();
             ctx.setLineDash([]);
             ctx.font = '700 10px "Noto Sans JP", sans-serif';
@@ -838,7 +909,7 @@
             ctx.fillText('排熱回収 (4→7)', mapX(0.67), mapY(state.stTempC) - 8);
             ctx.restore();
         } else {
-            drawLoop(singleLoops[state.activeCycle], activeMeta.color, true, null, true);
+            drawLoop(singleLoops[state.activeCycle], activeMeta.color, true, null, [0, Math.floor(singleLoops[state.activeCycle].length / 2)]);
         }
 
         ctx.fillStyle = '#4a5748';
