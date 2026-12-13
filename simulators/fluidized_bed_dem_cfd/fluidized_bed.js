@@ -168,7 +168,8 @@
         const jetWave = (j <= 3)
           ? (0.24 * Math.sin(state.time * 7.0 + i * 1.3) + 0.14 * Math.cos(state.time * 4.5 - i * 0.85)) * U0
           : 0;
-        ugY[idx] = Math.max(0.05 * U0, (localU0 / Math.max(0.42, eg)) * voidFactor + jetWave);
+        const topDamp = (j >= NY - 6) ? 0.65 : 1.0;
+        ugY[idx] = Math.max(0.05 * U0, ((localU0 / Math.max(0.42, eg)) * voidFactor + jetWave) * topDamp);
         // 気泡中心から周囲へ押し出す横方向速度（気泡の屋根から粒子が左右へ滑り落ちる）
         ugX[idx] = (eg - egL) * U0 * 1.1 - (egR - eg) * U0 * 1.1;
       }
@@ -269,8 +270,8 @@
         py[i] += vy[i] * subDt;
       }
 
-      // B. 剛体球DEM接触解決（位置ベースPBD射影＋反発・摩擦インパルス：重なり潰れ・発散ゼロ）
-      for (let iter = 0; iter < 3; iter++) {
+      // B. 剛体球DEM接触解決（位置ベースPBD射影 5反復＋反発・摩擦インパルス：重なり潰れ・発散ゼロ）
+      for (let iter = 0; iter < 5; iter++) {
         hashHeads.fill(-1);
         for (let i = 0; i < N; i++) {
           px[i] = Math.max(r, Math.min(W_BED - r, px[i]));
