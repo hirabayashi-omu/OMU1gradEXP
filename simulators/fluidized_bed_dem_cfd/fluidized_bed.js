@@ -272,13 +272,23 @@
     const uRatio = isFluidized ? Math.min(1.0, (state.U0 - Umf) / Math.max(0.1, Umf)) : 0;
     const fricCoeff = isFluidized ? 0.04 : 0.25; // 流動化時は固体摩擦が低下し液体のように流動
 
-    // 連続層の最上面 bedTopY（空気だまりの上に浮遊棚ができないよう下から走査）
+    // 連続層の最上面（全体 bedTopY と各列 colTopY[i] を下から上へ走査し、局所的な空気だまりの上の保持を防ぐ）
     let bedTopY = 0.08;
-    for (let j = 0; j < NY; j++) {
-      let rowSolid = 0;
-      for (let i = 0; i < NX; i++) rowSolid += (1.0 - epsG[j * NX + i]);
-      if (rowSolid / NX >= 0.22) bedTopY = (j + 1) * DY;
-      else if (j >= 3) break;
+    const colTopY = new Float32Array(NX);
+    for (let i = 0; i < NX; i++) {
+      let top = 0.04;
+      for (let j = 0; j < NY; j++) {
+        const solid = 1.0 - epsG[j * NX + i];
+        if (solid >= 0.22) {
+          top = (j + 1) * DY;
+        } else {
+          // 1セル分の小気泡は許容し、2セル連続の空隙があればそこで連続層終了とみなす
+          const nextSolid = (j + 1 < NY) ? (1.0 - epsG[(j + 1) * NX + i]) : 0;
+          if (nextSolid < 0.22 && j >= 2) break;
+        }
+      }
+      colTopY[i] = top;
+      if (top > bedTopY) bedTopY = top;
     }
 
     for (let step = 0; step < subSteps; step++) {
@@ -289,9 +299,9 @@
         const idx = cy * NX + cx;
         const eg = epsG[idx];
 
-        // 連続層より上(py > bedTopY + DY)または高空隙(eg >= 0.78)は自由空間として重力落下させ、空気だまり棚を防ぐ
-        const inFreeboard = (py[i] > bedTopY + DY * 0.8) || (eg >= 0.78);
-        const baseUgY = inFreeboard ? (state.U0 * 0.20) : (((isFluidized ? Umf * 0.96 : state.U0) / Math.max(0.42, eg)));
+        // 各列の連続層上面より上、または高空隙(eg >= 0.75)は自由空間として速やかに落下させ保持を防ぐ
+        const inFreeboard = (py[i] > colTopY[cx] + DY * 0.4) || (eg >= 0.75);
+        const baseUgY = inFreeboard ? (state.U0 * 0.15) : (((isFluidized ? Umf * 0.96 : state.U0) / Math.max(0.42, eg)));
         let localUgX = 0;
         let localUgY = baseUgY;
 
