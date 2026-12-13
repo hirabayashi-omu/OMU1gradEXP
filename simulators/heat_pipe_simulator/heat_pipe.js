@@ -39,6 +39,7 @@
   const opStatusBadge = document.getElementById('opStatusBadge');
   const bottleneckBadge = document.getElementById('bottleneckBadge');
   const meritBadge = document.getElementById('meritBadge');
+  const envelopeInterpret = document.getElementById('envelopeInterpret');
   const kpiQmax = document.getElementById('kpiQmax');
   const kpiMargin = document.getElementById('kpiMargin');
   const kpiRth = document.getElementById('kpiRth');
@@ -574,7 +575,7 @@
     scene.background = new THREE.Color(0xfaf8f3);
 
     const camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 60);
-    camera.position.set(0.6, 3.2, 6.8);
+    camera.position.set(0.2, 1.4, 6.3);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(w, h);
@@ -825,13 +826,16 @@
       grp.add(wickMesh);
       threeState.wickMesh = wickMesh;
     } else {
-      // 円筒型 / 扁平型：前面上側をカットアウェイして多孔質ウィック厚肉層と蒸気コアを明瞭表示
+      // 円筒型 / 扁平型：切断面を正面(+Zカメラ側)に向けて多孔質ウィック層と蒸気コアを正面から見せる
+      // rotateZ(-π/2) 後の角度対応: θ=0 が +Z(正面), θ=π/2 が -Y(下), θ=π が -Z(奥), θ=3π/2 が +Y(上)
       const segX = 48;
-      const wallGeo = new THREE.CylinderGeometry(rOuter, rOuter, scaleL, 28, segX, true, Math.PI * 0.65, Math.PI * 1.28);
+      const thetaStart = Math.PI * 0.36;
+      const thetaLen = Math.PI * 1.28; // θ ∈ [-0.36π, +0.36π] の正面(+Z)側を開口
+      const wallGeo = new THREE.CylinderGeometry(rOuter, rOuter, scaleL, 28, segX, true, thetaStart, thetaLen);
       wallGeo.rotateZ(-Math.PI / 2);
-      const wickGeo = new THREE.CylinderGeometry(rWickOuter, rWickOuter, scaleL - 0.04, 28, segX, true, Math.PI * 0.62, Math.PI * 1.32);
+      const wickGeo = new THREE.CylinderGeometry(rWickOuter, rWickOuter, scaleL - 0.04, 28, segX, true, thetaStart, thetaLen);
       wickGeo.rotateZ(-Math.PI / 2);
-      const wickInnerGeo = new THREE.CylinderGeometry(rWickInner, rWickInner, scaleL - 0.04, 28, segX, true, Math.PI * 0.62, Math.PI * 1.32);
+      const wickInnerGeo = new THREE.CylinderGeometry(rWickInner, rWickInner, scaleL - 0.04, 28, segX, true, thetaStart, thetaLen);
       wickInnerGeo.rotateZ(-Math.PI / 2);
 
       // 多孔質層の断面端面（カット縁に多孔質体の厚みを見せる）
@@ -854,16 +858,16 @@
       grp.add(wickMesh);
       threeState.wickMesh = wickMesh;
 
-      // カット断面沿いの焼結/多孔質粒子ビーズ（多孔質体であることを直感的に表現）
+      // カット断面沿いの焼結/多孔質粒子ビーズ（正面切断縁に配置）
       const poreBeadMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6, metalness: 0.35 });
       const beadR = (rWickOuter - rWickInner) * 0.42;
       const beadGeo = new THREE.SphereGeometry(Math.max(0.015, beadR), 8, 6);
       const scaleY = (state.shape === 'flat') ? 0.56 : 1.0;
       const scaleZ = (state.shape === 'flat') ? 1.55 : 1.0;
       const midR = (rWickOuter + rWickInner) * 0.5;
-      for (const edgeAng of [Math.PI * 0.62, Math.PI * 1.94]) {
-        const ey = Math.cos(edgeAng) * midR * scaleY;
-        const ez = Math.sin(edgeAng) * midR * scaleZ;
+      for (const edgeAng of [thetaStart, thetaStart + thetaLen]) {
+        const ey = -Math.sin(edgeAng) * midR * scaleY;
+        const ez = Math.cos(edgeAng) * midR * scaleZ;
         for (let bx = x0 + 0.1; bx <= x1 - 0.1; bx += Math.max(0.08, beadR * 2.1)) {
           const bead = new THREE.Mesh(beadGeo, poreBeadMat);
           bead.position.set(bx, ey, ez);
@@ -1166,16 +1170,42 @@
       eCtx.stroke();
     }
 
-    // 現在の設計点
+    // 領域の解釈ラベル（プロット内）
+    eCtx.font = 'bold 12px "Zen Maru Gothic", sans-serif';
+    eCtx.fillStyle = 'rgba(22, 101, 52, 0.88)';
+    eCtx.fillText('✅ 安全動作領域（安定循環）', padL + 14, padT + ph - 14);
+
+    eCtx.fillStyle = 'rgba(153, 27, 27, 0.82)';
+    eCtx.fillText('⚠️ 動作限界超過領域（熱輸送破綻）', padL + pw - 230, padT + 22);
+
+    // 現在の設計点＋解釈コールアウト
     const curX = tToX(state.T_op);
     const curY = qToY(state.Q);
+    const isOk = state.Q <= res.Q_max;
     eCtx.beginPath();
     eCtx.arc(curX, curY, 7, 0, Math.PI * 2);
-    eCtx.fillStyle = (state.Q <= res.Q_max) ? '#16a34a' : '#dc2626';
+    eCtx.fillStyle = isOk ? '#16a34a' : '#dc2626';
     eCtx.fill();
     eCtx.strokeStyle = '#ffffff';
     eCtx.lineWidth = 2;
     eCtx.stroke();
+
+    const dotLabel = isOk
+      ? `現在 (${Math.round(state.T_op)}℃, ${state.Q}W): 正常`
+      : `現在 (${Math.round(state.T_op)}℃, ${state.Q}W): ${res.bottleneck.name}超過`;
+    eCtx.font = 'bold 11px "Zen Maru Gothic", sans-serif';
+    const tw = eCtx.measureText(dotLabel).width + 14;
+    const lxBox = Math.min(padL + pw - tw - 4, Math.max(padL + 4, curX + 10));
+    const lyBox = Math.max(padT + 28, curY - 22);
+    eCtx.fillStyle = isOk ? 'rgba(220, 252, 231, 0.94)' : 'rgba(254, 226, 226, 0.94)';
+    eCtx.strokeStyle = isOk ? '#16a34a' : '#dc2626';
+    eCtx.lineWidth = 1.2;
+    eCtx.beginPath();
+    eCtx.roundRect(lxBox, lyBox, tw, 20, 6);
+    eCtx.fill();
+    eCtx.stroke();
+    eCtx.fillStyle = isOk ? '#166534' : '#991b1b';
+    eCtx.fillText(dotLabel, lxBox + 7, lyBox + 14);
 
     eCtx.restore(); // クリップ解除
 
@@ -1193,6 +1223,21 @@
       eCtx.fillText(label, 14, y + 3);
     }
     eCtx.fillText(`動作温度 T_op [℃] (${tMin}〜${tMax}℃)`, padL + pw / 2 - 75, H - 10);
+
+    // 動的解釈メッセージの更新
+    if (envelopeInterpret) {
+      const tips = {
+        cap: 'パイプ径 D_o を太くする・断熱長 L_a を短くする・焼結粉末ウィックを選ぶと毛細管限界が向上します。',
+        boil: '蒸発部長 L_e を長くして熱流束を下げる、または動作温度 T_op を下げると沸騰限界が上がります。',
+        ent: '蒸気コア断面積（外径 D_o）を広げて蒸気流速を下げると飛散限界が改善します。',
+        sonic: '低温起動域のため動作温度 T_op を上げるか、低沸点作動流体（メタノール等）を検討してください。',
+        visc: '極低蒸気圧域です。動作温度 T_op を上げることで蒸気圧・輸送限界が急増します。'
+      };
+      envelopeInterpret.innerHTML = isOk
+        ? `<strong>✅ 設計解釈：</strong>現在の動作点 (${Math.round(state.T_op)}℃, ${state.Q}W) は緑色の安全動作領域内にあり、支配限界は<strong>${res.bottleneck.name} (${res.Q_max.toFixed(1)}W)</strong>です。`
+        : `<strong>⚠️ 設計解釈（${res.bottleneck.name}超過）：</strong>${tips[res.bottleneck.key]}`;
+      envelopeInterpret.style.borderLeftColor = isOk ? '#16a34a' : '#dc2626';
+    }
 
     // 凡例（プロット枠の上部に配置して曲線と重ならないようにする）
     let lx = padL + 6;
