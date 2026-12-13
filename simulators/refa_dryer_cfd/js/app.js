@@ -251,8 +251,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // (B) パーティクル描画更新 (温度・風速の両方を渡す)
     particleRenderer.update(cfd.positions, cfd.temperatures, cfd.speeds, cfd.alive, cfd.maxParticles);
 
-    // (C) ターゲット受熱計算＆3D曲面ヒートマップ更新
-    const thermalResult = target.updateThermalImpact(cfdResult.hits, dt);
+    // (C) ターゲット受熱計算＆3D曲面ヒートマップ・毛髪物理更新
+    const thermalResult = target.updateThermalImpact(cfdResult.hits, dt, cfdResult.avgSpeed);
     targetSurfaceMaxTemp = thermalResult.maxTemp;
 
     // (D) 空間断面スライスサンプリング (温度・風速・流速ベクトル)

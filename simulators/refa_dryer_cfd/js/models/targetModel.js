@@ -15,6 +15,7 @@ class TargetModel {
     this.gridRes = 24;
     this.temperatures = new Float32Array(this.gridRes * this.gridRes);
     this.ambientTemp = 25.0; // ℃
+    this.simTime = 0;
     this.resetTemperatures();
 
     // 頂点カラーマテリアル
@@ -22,6 +23,13 @@ class TargetModel {
       vertexColors: true,
       roughness: 0.6,
       metalness: 0.1,
+      side: THREE.DoubleSide
+    });
+
+    this.hairStrandMaterial = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.38,
+      metalness: 0.14,
       side: THREE.DoubleSide
     });
 
@@ -34,6 +42,14 @@ class TargetModel {
   resetTemperatures() {
     for (let i = 0; i < this.temperatures.length; i++) {
       this.temperatures[i] = this.ambientTemp;
+    }
+    if (this.hairStrands) {
+      for (let s = 0; s < this.hairStrands.length; s++) {
+        const st = this.hairStrands[s];
+        for (let k = 0; k < st.nodeTemps.length; k++) {
+          st.nodeTemps[k] = this.ambientTemp;
+        }
+      }
     }
   }
 
@@ -52,40 +68,218 @@ class TargetModel {
   }
 
   // 1. ヘッド＆毛髪モデル
-  // 1. ヘッド＆毛髪モデル (美容サロンマネキン)
+  // 頭部スカルプト補助（顔面: -X, 頭頂: +Y, 左右: ±Z）
+  _sculptHeadPoint(x, y, z) {
+    // 基本比率: 前後(X)やや長め、横幅(Z)スリム、縦(Y)卵型
+    let sx = x * 0.85;
+    let sy = y * 1.07;
+    let sz = z * 0.88;
+
+    // 顎・フェイスラインの引き締め（下半分の前面側）
+    if (y < -0.05) {
+      const jawT = Math.min(1, (-0.05 - y) / 0.85);
+      const frontMask = Math.max(0, Math.min(1, (-x + 0.35) / 1.1));
+      sz *= 1.0 - 0.34 * jawT * frontMask;
+      if (x < 0) {
+        sx *= 1.0 - 0.14 * jawT;
+      }
+      // 顎先（オトガイ）のわずかな前方突出
+      const chinDist = Math.hypot((y + 0.68) * 1.6, z * 2.2);
+      if (x < -0.25 && chinDist < 0.45) {
+        sx -= (0.45 - chinDist) * 0.14;
+      }
+    }
+
+    // 頬骨の自然な膨らみ
+    if (x < -0.15) {
+      const cheekL = Math.hypot((y + 0.08) * 2.2, (z - 0.33) * 2.2);
+      const cheekR = Math.hypot((y + 0.08) * 2.2, (z + 0.33) * 2.2);
+      const cheekAmt = Math.max(0, 0.35 - Math.min(cheekL, cheekR));
+      sx -= cheekAmt * 0.12;
+      sz += Math.sign(z) * cheekAmt * 0.08;
+    }
+
+    // 眼窩（まぶた周辺）のくぼみ
+    if (x < -0.40) {
+      const eyeL = Math.hypot((y - 0.12) * 3.2, (z - 0.22) * 3.0);
+      const eyeR = Math.hypot((y - 0.12) * 3.2, (z + 0.22) * 3.0);
+      const eyeRecess = Math.max(0, 0.36 - Math.min(eyeL, eyeR));
+      sx += eyeRecess * 0.16;
+    }
+
+    // 眉弓（額下部のわずかな隆起）
+    if (x < -0.40) {
+      const browDist = Math.abs(y - 0.26) * 4.0 + Math.max(0, Math.abs(z) - 0.32) * 2.5;
+      if (browDist < 0.45) {
+        sx -= (0.45 - browDist) * 0.07;
+      }
+    }
+
+    // 後頭部の自然な丸み
+    if (x > 0.25 && y > -0.25 && y < 0.55) {
+      sx += 0.04 * (1 - Math.abs(y - 0.15) / 0.45);
+    }
+
+    return new THREE.Vector3(sx, sy, sz);
+  }
+
+  // 1. ヘッド＆毛髪モデル (リアルな美容サロンマネキン + 物理シミュレーション毛髪)
   _buildHeadModel() {
     this.headMeshGroup = new THREE.Group();
 
-    // 頭部本体（スキンカラーの頭骨・顔）
-    const headGeo = new THREE.SphereGeometry(0.88, 32, 24);
-    headGeo.scale(0.85, 1.08, 0.95);
     const skinMat = new THREE.MeshStandardMaterial({
-      color: 0xf3d2c1,
-      roughness: 0.65,
+      color: 0xf4d5c4,
+      roughness: 0.48,
+      metalness: 0.04
+    });
+    const lipMat = new THREE.MeshStandardMaterial({
+      color: 0xd98f88,
+      roughness: 0.42,
       metalness: 0.05
     });
+    const browLashMat = new THREE.MeshStandardMaterial({
+      color: 0x3b2419,
+      roughness: 0.55,
+      metalness: 0.05
+    });
+
+    // --- A. スカルプト頭部（顔・頭蓋） ---
+    const headGeo = new THREE.SphereGeometry(0.86, 48, 36);
+    const hPos = headGeo.attributes.position;
+    for (let i = 0; i < hPos.count; i++) {
+      const p = this._sculptHeadPoint(hPos.getX(i), hPos.getY(i), hPos.getZ(i));
+      hPos.setXYZ(i, p.x, p.y, p.z);
+    }
+    headGeo.computeVertexNormals();
     const headMesh = new THREE.Mesh(headGeo, skinMat);
     headMesh.castShadow = true;
     headMesh.receiveShadow = true;
     this.headMeshGroup.add(headMesh);
 
-    // 鼻・フェイスディテール (ドライヤーの風向き -X に対面)
-    const noseGeo = new THREE.ConeGeometry(0.08, 0.22, 16);
-    noseGeo.rotateZ(Math.PI / 2);
-    const noseMesh = new THREE.Mesh(noseGeo, skinMat);
-    noseMesh.position.set(-0.76, 0.0, 0);
-    this.headMeshGroup.add(noseMesh);
+    // --- B. 解剖学的フェイスディテール (-X向き) ---
+    // 鼻筋（滑らかなテーパー形状） + 鼻先 + 小鼻
+    const noseBridgeGeo = new THREE.CylinderGeometry(0.028, 0.052, 0.30, 16);
+    const noseBridge = new THREE.Mesh(noseBridgeGeo, skinMat);
+    noseBridge.position.set(-0.74, 0.02, 0);
+    noseBridge.rotation.z = -0.34;
+    noseBridge.scale.set(1.1, 1.0, 0.85);
+    noseBridge.castShadow = true;
+    this.headMeshGroup.add(noseBridge);
 
-    // 毛髪受熱メッシュ（頭頂部から頭部全体にフィットするクリーンなショートヘア）
-    // theta: 0(頭頂部) から Math.PI * 0.58 (耳上・側頭部) まで頭部にぴったり沿う
-    const hairGeo = new THREE.SphereGeometry(0.90, this.gridRes, this.gridRes, 0, Math.PI * 2, 0, Math.PI * 0.58);
-    hairGeo.scale(0.86, 1.09, 0.96);
-    hairGeo.translate(0.01, 0.02, 0);
+    const noseTipGeo = new THREE.SphereGeometry(0.056, 16, 12);
+    const noseTip = new THREE.Mesh(noseTipGeo, skinMat);
+    noseTip.position.set(-0.81, -0.10, 0);
+    noseTip.scale.set(1.1, 0.88, 0.95);
+    noseTip.castShadow = true;
+    this.headMeshGroup.add(noseTip);
 
-    // 頂点カラーの初期化
+    for (const side of [-1, 1]) {
+      const nostrilWing = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), skinMat);
+      nostrilWing.position.set(-0.74, -0.115, side * 0.052);
+      nostrilWing.scale.set(0.95, 0.8, 0.9);
+      this.headMeshGroup.add(nostrilWing);
+
+      // 閉じた上まぶた & まつ毛ライン（サロンマネキン風）
+      const eyelid = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 12), skinMat);
+      eyelid.position.set(-0.62, 0.115, side * 0.22);
+      eyelid.scale.set(0.55, 0.65, 1.08);
+      this.headMeshGroup.add(eyelid);
+
+      const lashGeo = new THREE.TorusGeometry(0.092, 0.009, 8, 18, Math.PI * 0.72);
+      const lash = new THREE.Mesh(lashGeo, browLashMat);
+      lash.position.set(-0.665, 0.105, side * 0.22);
+      lash.rotation.y = Math.PI / 2;
+      lash.rotation.z = Math.PI + 0.36;
+      lash.rotation.x = side * 0.12;
+      this.headMeshGroup.add(lash);
+
+      // 眉毛（自然なアーチ）
+      const browGeo = new THREE.TorusGeometry(0.145, 0.013, 8, 18, Math.PI * 0.56);
+      const brow = new THREE.Mesh(browGeo, browLashMat);
+      brow.position.set(-0.64, 0.14, side * 0.22);
+      brow.rotation.y = Math.PI / 2 + side * 0.18;
+      brow.rotation.z = 0.68;
+      this.headMeshGroup.add(brow);
+
+      // 耳（外耳・耳たぶ）
+      const earHelix = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.028, 10, 20, Math.PI * 1.45), skinMat);
+      earHelix.position.set(0.06, -0.02, side * 0.75);
+      earHelix.rotation.y = side * 0.15;
+      earHelix.rotation.z = -0.35;
+      earHelix.scale.set(0.75, 1.15, 0.7);
+      this.headMeshGroup.add(earHelix);
+
+      const earLobe = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), skinMat);
+      earLobe.position.set(0.07, -0.14, side * 0.75);
+      earLobe.scale.set(0.7, 1.1, 0.65);
+      this.headMeshGroup.add(earLobe);
+    }
+
+    // 唇（上唇のキューピッドボウ + ふっくらした下唇）
+    for (const side of [-1, 1]) {
+      const upperLobe = new THREE.Mesh(new THREE.SphereGeometry(0.044, 14, 10), lipMat);
+      upperLobe.position.set(-0.68, -0.34, side * 0.046);
+      upperLobe.scale.set(0.75, 0.55, 1.35);
+      upperLobe.rotation.y = -side * 0.22;
+      this.headMeshGroup.add(upperLobe);
+    }
+    const lowerLip = new THREE.Mesh(new THREE.SphereGeometry(0.056, 16, 12), lipMat);
+    lowerLip.position.set(-0.668, -0.388, 0);
+    lowerLip.scale.set(0.78, 0.58, 1.65);
+    this.headMeshGroup.add(lowerLip);
+
+    // --- C. 首・鎖骨・肩バスト & サロンスタンド ---
+    const neckPoints = [
+      new THREE.Vector2(0.27, 0.0),
+      new THREE.Vector2(0.255, -0.22),
+      new THREE.Vector2(0.28, -0.46),
+      new THREE.Vector2(0.39, -0.68),
+      new THREE.Vector2(0.66, -0.88),
+      new THREE.Vector2(0.70, -1.04),
+      new THREE.Vector2(0.0, -1.04)
+    ];
+    const neckGeo = new THREE.LatheGeometry(neckPoints, 32);
+    const neckMesh = new THREE.Mesh(neckGeo, skinMat);
+    neckMesh.position.set(0.06, -0.70, 0);
+    neckMesh.scale.set(0.86, 1.0, 1.12);
+    neckMesh.castShadow = true;
+    neckMesh.receiveShadow = true;
+    this.headMeshGroup.add(neckMesh);
+
+    const collarRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.58, 0.62, 0.08, 32),
+      new THREE.MeshStandardMaterial({ color: 0xc0c6d0, metalness: 0.78, roughness: 0.25 })
+    );
+    collarRing.position.set(0.06, -1.75, 0);
+    this.headMeshGroup.add(collarRing);
+
+    const baseGeo = new THREE.CylinderGeometry(0.76, 0.82, 0.14, 32);
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x22252a, metalness: 0.75, roughness: 0.32 });
+    const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+    baseMesh.position.set(0.06, -1.85, 0);
+    baseMesh.receiveShadow = true;
+    this.headMeshGroup.add(baseMesh);
+
+    // --- D. 頭皮ベースキャップ（物理毛髪の下地・受熱ヒートマップ兼用） ---
+    const hairGeo = new THREE.SphereGeometry(0.875, this.gridRes, this.gridRes, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    const cPos = hairGeo.attributes.position;
+    for (let i = 0; i < cPos.count; i++) {
+      const vx = cPos.getX(i);
+      const vy = cPos.getY(i);
+      const vz = cPos.getZ(i);
+      const p = this._sculptHeadPoint(vx, vy, vz);
+      // 顔面(-X)側の生え際を自然に上げる（おでこを出す）
+      let liftY = 0.015;
+      if (vx < -0.18) {
+        liftY += (-vx - 0.18) * 0.26;
+      }
+      cPos.setXYZ(i, p.x * 1.015 + 0.01, p.y * 1.015 + liftY, p.z * 1.015);
+    }
+    hairGeo.computeVertexNormals();
+
     const count = hairGeo.attributes.position.count;
     const colors = new Float32Array(count * 3);
-    const baseColor = new THREE.Color(0x382218); // ダークブラウンのナチュラルヘア
+    const baseColor = new THREE.Color(0x382218);
     for (let i = 0; i < count; i++) {
       colors[i * 3] = baseColor.r;
       colors[i * 3 + 1] = baseColor.g;
@@ -98,19 +292,356 @@ class TargetModel {
     this.hairMesh.receiveShadow = true;
     this.headMeshGroup.add(this.hairMesh);
 
-    // 首・スタンド
-    const neckGeo = new THREE.CylinderGeometry(0.28, 0.36, 0.8, 24);
-    const neckMesh = new THREE.Mesh(neckGeo, skinMat);
-    neckMesh.position.set(0, -1.2, 0);
-    this.headMeshGroup.add(neckMesh);
-
-    const baseGeo = new THREE.CylinderGeometry(0.8, 0.85, 0.15, 32);
-    const baseMat = new THREE.MeshStandardMaterial({ color: 0x22252a, metalness: 0.8, roughness: 0.3 });
-    const baseMesh = new THREE.Mesh(baseGeo, baseMat);
-    baseMesh.position.set(0, -1.65, 0);
-    this.headMeshGroup.add(baseMesh);
+    // --- E. 3D物理シミュレーション毛髪ストランド ---
+    this._buildHairStrands();
 
     this.root.add(this.headMeshGroup);
+  }
+
+  // 毛髪ストランド（リボンメッシュ＋Verlet物理ノード）の構築
+  _buildHairStrands() {
+    const N_NODES = 8;
+    const strands = [];
+
+    // 頭皮上に自然な毛束を配置（頭頂・側頭部・後頭部・前髪フリンジ）
+    const numRows = 13;
+    for (let r = 0; r < numRows; r++) {
+      const phiFrac = (r + 0.4) / numRows; // 0.03..0.95
+      const phi = 0.08 + phiFrac * (Math.PI * 0.50);
+      const ringCount = Math.max(8, Math.round(Math.sin(phi) * 30));
+
+      for (let c = 0; c < ringCount; c++) {
+        const theta = (c / ringCount) * Math.PI * 2 + (r % 2) * (Math.PI / ringCount);
+        const dirX = Math.sin(phi) * Math.cos(theta);
+        const dirY = Math.cos(phi);
+        const dirZ = Math.sin(phi) * Math.sin(theta);
+
+        // 顔正面（-X側かつ低い位置）は毛を生やさず、おでこ・目・鼻・口を露出
+        const isFront = dirX < -0.22;
+        if (isFront && dirY < 0.56) continue;
+
+        const rootRaw = new THREE.Vector3(dirX * 0.87, dirY * 0.87, dirZ * 0.87);
+        const rootPos = this._sculptHeadPoint(rootRaw.x, rootRaw.y, rootRaw.z);
+        rootPos.multiplyScalar(1.018);
+
+        // 部位に応じた毛の長さ（前髪は短め、サイド・バックは肩にかかるミディアム）
+        const isBangs = isFront && dirY >= 0.56;
+        const jitter = ((r * 37 + c * 13) % 11) / 11;
+        const totalLen = isBangs
+          ? 0.34 + jitter * 0.10
+          : 0.78 + (1 - phiFrac * 0.45) * 0.42 + jitter * 0.14;
+        const segLen = totalLen / (N_NODES - 1);
+
+        // 外向き法線・自然な垂れ下がり（レストポーズ）
+        const outDir = new THREE.Vector3(dirX, Math.max(0.05, dirY * 0.6), dirZ).normalize();
+        const nodes = [];
+        const prevNodes = [];
+        const restNodes = [];
+        const nodeTemps = new Float32Array(N_NODES);
+
+        let cur = rootPos.clone();
+        for (let k = 0; k < N_NODES; k++) {
+          nodeTemps[k] = this.ambientTemp;
+          if (k === 0) {
+            nodes.push(cur.clone());
+            prevNodes.push(cur.clone());
+            restNodes.push(cur.clone());
+          } else {
+            const t = k / (N_NODES - 1);
+            // 根元はふんわり外へ出て、毛先に向けて重力で垂れ下がる
+            const outwardWeight = isBangs ? 0.42 * (1 - t) : 0.48 * Math.pow(1 - t, 1.3);
+            const downWeight = isBangs ? 0.72 + t * 0.3 : 0.65 + t * 0.65;
+            // 前髪はわずかに左右へ流す
+            const sideFlow = isBangs ? Math.sign(dirZ || 1) * 0.25 : 0;
+            const stepDir = new THREE.Vector3(
+              outDir.x * outwardWeight + (isFront ? -0.10 : 0.08 * t),
+              outDir.y * outwardWeight - downWeight,
+              outDir.z * outwardWeight + sideFlow
+            ).normalize();
+            cur = cur.clone().addScaledVector(stepDir, segLen);
+
+            // レストポーズ自体も頭部と干渉しないよう押し出す
+            this._constrainToHeadSurface(cur, 0.02);
+
+            nodes.push(cur.clone());
+            prevNodes.push(cur.clone());
+            restNodes.push(cur.clone());
+          }
+        }
+
+        // 自然なツヤのある栗色〜ダークブラウンの微差
+        const shade = 0.88 + jitter * 0.28;
+        strands.push({
+          nodes,
+          prevNodes,
+          restNodes,
+          nodeTemps,
+          segLen,
+          phase: (r * 1.7 + c * 2.3) % (Math.PI * 2),
+          baseWidth: isBangs ? 0.024 : 0.032,
+          baseR: Math.min(1, 0.24 * shade),
+          baseG: Math.min(1, 0.14 * shade),
+          baseB: Math.min(1, 0.095 * shade)
+        });
+      }
+    }
+
+    this.hairStrands = strands;
+    this.hairNodesPerStrand = N_NODES;
+
+    // リボンジオメトリの構築 (各ノードにつき左右2頂点)
+    const numStrands = strands.length;
+    const vertsPerStrand = N_NODES * 2;
+    const totalVerts = numStrands * vertsPerStrand;
+    const positions = new Float32Array(totalVerts * 3);
+    const normals = new Float32Array(totalVerts * 3);
+    const colors = new Float32Array(totalVerts * 3);
+    const indices = [];
+
+    for (let s = 0; s < numStrands; s++) {
+      const baseV = s * vertsPerStrand;
+      for (let k = 0; k < N_NODES - 1; k++) {
+        const a = baseV + k * 2;
+        const b = a + 1;
+        const c = a + 2;
+        const d = a + 3;
+        indices.push(a, c, b);
+        indices.push(b, c, d);
+      }
+    }
+
+    const strandGeo = new THREE.BufferGeometry();
+    strandGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    strandGeo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+    strandGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    strandGeo.setIndex(indices);
+
+    this.hairStrandsMesh = new THREE.Mesh(strandGeo, this.hairStrandMaterial);
+    this.hairStrandsMesh.castShadow = true;
+    this.hairStrandsMesh.receiveShadow = true;
+    this.headMeshGroup.add(this.hairStrandsMesh);
+
+    // 初期姿勢をバッファへ反映
+    this._syncHairRibbonGeometry();
+  }
+
+  // 頭部・首表面との衝突押し出し（顔や頭蓋に毛髪がめり込まないようにする）
+  _constrainToHeadSurface(p, margin = 0.025) {
+    // 頭部楕円体中心 (0, 0.01, 0), 半径 (0.74, 0.94, 0.78)
+    const rx = 0.74 + margin;
+    const ry = 0.94 + margin;
+    const rz = 0.78 + margin;
+    const nx = p.x / rx;
+    const ny = (p.y - 0.01) / ry;
+    const nz = p.z / rz;
+    const d2 = nx * nx + ny * ny + nz * nz;
+    if (d2 < 1.0 && d2 > 1e-6) {
+      const inv = 1.0 / Math.sqrt(d2);
+      p.x = nx * inv * rx;
+      p.y = 0.01 + ny * inv * ry;
+      p.z = nz * inv * rz;
+    }
+
+    // 首・肩円柱との衝突 (y < -0.68)
+    if (p.y < -0.68 && p.y > -1.75) {
+      const t = Math.min(1, (-0.68 - p.y) / 1.0);
+      const neckR = 0.27 + t * 0.32 + margin;
+      const dx = p.x - 0.06;
+      const dz = p.z;
+      const r2 = dx * dx + dz * dz;
+      if (r2 < neckR * neckR && r2 > 1e-6) {
+        const inv = neckR / Math.sqrt(r2);
+        p.x = 0.06 + dx * inv;
+        p.z = dz * inv;
+      }
+    }
+  }
+
+  // 3D毛髪物理演算（Verlet積分 + CFD風力場 + 乱流揺らぎ + 剛性復元 + 衝突）
+  _updateHairPhysics(hits, dt, windSpeed) {
+    if (!this.hairStrands || this.hairStrands.length === 0) return;
+
+    const clampedDt = Math.min(dt, 0.033);
+    this.simTime += clampedDt;
+    const tNow = this.simTime;
+
+    // ドライヤー風速の推定（未指定時は衝突粒子数から算出）
+    const effectiveSpeed = (typeof windSpeed === 'number')
+      ? windSpeed
+      : Math.min(18.0, (hits ? hits.length : 0) * 0.45);
+
+    // 距離減衰と全体風力係数
+    const distScale = 1.0 / (1.0 + Math.max(0, this.distance - 10) * 0.025);
+    const jetPower = effectiveSpeed * distScale;
+
+    // 衝突粒子から平均温度・重心偏りを簡易取得
+    let avgHitTemp = this.ambientTemp;
+    if (hits && hits.length > 0) {
+      let sumT = 0;
+      for (let i = 0; i < hits.length; i++) sumT += hits[i].temp;
+      avgHitTemp = sumT / hits.length;
+    }
+
+    const halfSpan = 1.2;
+    const N = this.hairNodesPerStrand;
+    const damping = 0.86;
+    const dt2 = clampedDt * clampedDt;
+
+    for (let s = 0; s < this.hairStrands.length; s++) {
+      const st = this.hairStrands[s];
+      const nodes = st.nodes;
+      const prev = st.prevNodes;
+      const rest = st.restNodes;
+
+      for (let k = 1; k < N; k++) {
+        const p = nodes[k];
+        const pp = prev[k];
+
+        // 1. 慣性（Verlet）
+        const vx = (p.x - pp.x) * damping;
+        const vy = (p.y - pp.y) * damping;
+        const vz = (p.z - pp.z) * damping;
+        pp.copy(p);
+
+        // 2. 重力 (-Y) + 毛髪の弾性復元力（根元ほど強く、毛先ほどしなやか）
+        const frac = k / (N - 1);
+        const stiff = 26.0 * (1.0 - frac * 0.72);
+        let ax = (rest[k].x - p.x) * stiff;
+        let ay = -4.2 + (rest[k].y - p.y) * stiff;
+        let az = (rest[k].z - p.z) * stiff;
+
+        // 3. CFD空力ドラッグ（ドライヤー噴流 + 頭部回り込み剥離流 + 高周波乱流）
+        if (jetPower > 0.05) {
+          // ノズル中心軸 (y=0, z=0) からの距離に応じた噴流プロファイル
+          const radialDist = Math.hypot(p.y, p.z);
+          const coneRadius = 0.72 + this.distance * 0.022;
+          const coneProfile = Math.exp(-(radialDist * radialDist) / (coneRadius * coneRadius));
+
+          // 頭部前面(-X)は直風を受け、側面・後頭部も回り込み気流でなびく
+          const frontExposure = Math.max(0.28, Math.min(1.15, 0.78 - p.x * 0.55));
+          const localWind = jetPower * coneProfile * frontExposure;
+
+          // 主流(+X) + 頭部側面への放射状拡散(±Z, +Y)
+          const radialLen = Math.max(0.15, radialDist);
+          const deflectY = (p.y / radialLen) * 0.45 + 0.18;
+          const deflectZ = (p.z / radialLen) * 0.65;
+
+          // 乱流フラッタリング（毛束ごとに異なる位相の多周波揺らぎ）
+          const flutter1 = Math.sin(tNow * (11.0 + jetPower * 0.4) + st.phase + k * 0.65);
+          const flutter2 = Math.cos(tNow * 19.3 + st.phase * 1.7 - k * 0.9);
+          const turbAmp = localWind * (0.35 + frac * 0.85);
+
+          ax += localWind * 2.1 + flutter2 * turbAmp * 0.35;
+          ay += localWind * deflectY * 0.95 + flutter1 * turbAmp * 0.75;
+          az += localWind * deflectZ * 1.15 + (flutter1 * 0.6 + flutter2 * 0.4) * turbAmp * 0.9;
+        }
+
+        p.x += vx + ax * dt2;
+        p.y += vy + ay * dt2;
+        p.z += vz + az * dt2;
+
+        // 局所温度のサンプリング（グリッドから取得＋緩やかに追従）
+        const gx = Math.floor(((p.z + halfSpan) / (halfSpan * 2)) * this.gridRes);
+        const gy = Math.floor(((p.y + halfSpan) / (halfSpan * 2)) * this.gridRes);
+        let targetT = this.ambientTemp;
+        if (gx >= 0 && gx < this.gridRes && gy >= 0 && gy < this.gridRes) {
+          const gridT = this.temperatures[gy * this.gridRes + gx];
+          const exp = Math.max(0.18, Math.min(1.0, -p.x * 0.95 + 0.38));
+          targetT = this.ambientTemp + (Math.max(gridT, avgHitTemp * 0.85) - this.ambientTemp) * exp;
+        }
+        st.nodeTemps[k] += (targetT - st.nodeTemps[k]) * Math.min(1, clampedDt * 5.0);
+      }
+
+      // 4. セグメント長拘束（3反復）＋頭部表面との衝突解決
+      for (let iter = 0; iter < 3; iter++) {
+        for (let k = 1; k < N; k++) {
+          const a = nodes[k - 1];
+          const b = nodes[k];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dz = b.z - a.z;
+          const dist = Math.hypot(dx, dy, dz) || 1e-5;
+          const diff = (dist - st.segLen) / dist;
+          if (k === 1) {
+            b.x -= dx * diff;
+            b.y -= dy * diff;
+            b.z -= dz * diff;
+          } else {
+            a.x += dx * diff * 0.35;
+            a.y += dy * diff * 0.35;
+            a.z += dz * diff * 0.35;
+            b.x -= dx * diff * 0.65;
+            b.y -= dy * diff * 0.65;
+            b.z -= dz * diff * 0.65;
+          }
+          this._constrainToHeadSurface(b, 0.025);
+        }
+      }
+    }
+
+    this._syncHairRibbonGeometry();
+  }
+
+  // 物理ノード位置と温度をリボンメッシュ頂点バッファへ同期
+  _syncHairRibbonGeometry() {
+    if (!this.hairStrandsMesh || !this.hairStrands) return;
+    const geo = this.hairStrandsMesh.geometry;
+    const posAttr = geo.attributes.position;
+    const normAttr = geo.attributes.normal;
+    const colAttr = geo.attributes.color;
+    const N = this.hairNodesPerStrand;
+
+    const tan = new THREE.Vector3();
+    const out = new THREE.Vector3();
+    const side = new THREE.Vector3();
+
+    for (let s = 0; s < this.hairStrands.length; s++) {
+      const st = this.hairStrands[s];
+      const nodes = st.nodes;
+      const baseV = s * N * 2;
+
+      for (let k = 0; k < N; k++) {
+        const p = nodes[k];
+        const pPrev = nodes[Math.max(0, k - 1)];
+        const pNext = nodes[Math.min(N - 1, k + 1)];
+        tan.subVectors(pNext, pPrev).normalize();
+
+        out.set(p.x, p.y * 0.5, p.z).normalize();
+        if (out.lengthSq() < 1e-4) out.set(0, 1, 0);
+
+        side.crossVectors(tan, out);
+        if (side.lengthSq() < 1e-5) side.set(0, 0, 1);
+        side.normalize();
+
+        // 根元から毛先にかけて細くなるテーパー幅
+        const taper = 1.0 - (k / (N - 1)) * 0.78;
+        const hw = st.baseWidth * taper;
+
+        const vL = baseV + k * 2;
+        const vR = vL + 1;
+        posAttr.setXYZ(vL, p.x - side.x * hw, p.y - side.y * hw, p.z - side.z * hw);
+        posAttr.setXYZ(vR, p.x + side.x * hw, p.y + side.y * hw, p.z + side.z * hw);
+
+        normAttr.setXYZ(vL, out.x, out.y, out.z);
+        normAttr.setXYZ(vR, out.x, out.y, out.z);
+
+        // 毛髪固有色と熱画像のブレンド
+        const temp = st.nodeTemps[k];
+        const rgb = TargetModel.getThermalColor(temp);
+        const blend = Math.min(0.92, Math.max(0.0, (temp - 28.0) / 42.0));
+        // 毛先に向けてわずかなツヤのハイライト
+        const tipGlow = 1.0 + (k / (N - 1)) * 0.14;
+        const r = Math.min(1, st.baseR * tipGlow * (1 - blend) + rgb.r * blend);
+        const g = Math.min(1, st.baseG * tipGlow * (1 - blend) + rgb.g * blend);
+        const b = Math.min(1, st.baseB * tipGlow * (1 - blend) + rgb.b * blend);
+        colAttr.setXYZ(vL, r, g, b);
+        colAttr.setXYZ(vR, r, g, b);
+      }
+    }
+
+    posAttr.needsUpdate = true;
+    normAttr.needsUpdate = true;
+    colAttr.needsUpdate = true;
   }
 
   // 2. サーモセンサープレート（平坦面での明瞭な等温ヒートマップ用）
@@ -147,11 +678,12 @@ class TargetModel {
   }
 
   /**
-   * 衝突粒子データから表面温度を更新し、頂点カラーに反映
+   * 衝突粒子データから表面温度を更新し、頂点カラーおよび3D毛髪物理に反映
    * @param {Array<{dy: number, dz: number, temp: number, weight: number}>} hits
    * @param {number} dt
+   * @param {number} [windSpeed]
    */
-  updateThermalImpact(hits, dt) {
+  updateThermalImpact(hits, dt, windSpeed) {
     const decayRate = 1.2 * dt; // 外気（25℃）への放熱係数
     let maxT = this.ambientTemp;
     let avgT = 0;
@@ -232,6 +764,10 @@ class TargetModel {
         }
       }
       colorAttr.needsUpdate = true;
+    }
+
+    if (this.targetType === 'head') {
+      this._updateHairPhysics(hits, dt, windSpeed);
     }
 
     return { maxTemp: maxT, avgTemp: avgT, hitCount };
