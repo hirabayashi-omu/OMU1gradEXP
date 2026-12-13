@@ -208,16 +208,19 @@
     const rhop = state.rhop;
     const gravEff = GRAV * (1.0 - rho_g / rhop);
 
-    const subSteps = 3;
+    const subSteps = 4;
     const subDt = dt / subSteps;
-    const kn = 2400.0;  // 質量正規化バネ定数 (1/s^2)
-    const gam = 45.0;   // 質量正規化減衰 (1/s)
+    const kn = 1600.0;  // 質量正規化バネ定数 (1/s^2)
+    const gam = 38.0;   // 質量正規化減衰 (1/s)
+    const dragAlphaArr = new Float32Array(N);
+    const cellUgX = new Float32Array(N);
+    const cellUgY = new Float32Array(N);
 
     for (let step = 0; step < subSteps; step++) {
       fx.fill(0);
       fy.fill(-gravEff);
 
-      // A. CFD流体抗力 (Gidaspow: Ergun / Wen-Yu) + 乾燥伝熱
+      // A. CFD流体抗力係数 (Gidaspow: Ergun / Wen-Yu) + 乾燥伝熱
       for (let i = 0; i < N; i++) {
         const cx = Math.min(NX - 1, Math.max(0, Math.floor(px[i] / DX)));
         const cy = Math.min(NY - 1, Math.max(0, Math.floor(py[i] / DY)));
@@ -230,19 +233,18 @@
 
         let beta;
         if (eg < 0.80) {
-          // Ergun式
           beta = (150 * (1 - eg) * (1 - eg) * mu_g) / (eg * dp_m * dp_m) +
                  (1.75 * (1 - eg) * rho_g * vRel) / dp_m;
         } else {
-          // Wen-Yu式
           const Re_p = Math.max(0.1, (eg * rho_g * vRel * dp_m) / mu_g);
           const Cd = (Re_p < 1000) ? (24 / Re_p) * (1 + 0.15 * Math.pow(Re_p, 0.687)) : 0.44;
           beta = (0.75 * Cd * eg * (1 - eg) * rho_g * vRel * Math.pow(eg, -2.65)) / dp_m;
         }
 
         const dragFactor = beta / (rhop * Math.max(0.05, 1 - eg));
-        fx[i] += dragFactor * dvx;
-        fy[i] += dragFactor * dvy;
+        dragAlphaArr[i] = Math.min(50.0, dragFactor * subDt);
+        cellUgX[i] = ugX[idx];
+        cellUgY[i] = ugY[idx];
 
         // 医薬品乾燥モード：熱・物質移動
         if (step === 0 && state.mode === 'drying') {
@@ -330,9 +332,14 @@
           fy[i] -= Math.max(0, kn * ov + gam * vy[i]);
         }
 
-        vx[i] += fx[i] * subDt;
-        vy[i] += fy[i] * subDt;
-        // 数値発散防止の速度上限
+        // 陰的（半陰的）流体抗力積分：高流速でも絶対に発散・NaN化しない
+        const da = dragAlphaArr[i];
+        vx[i] = (vx[i] + da * cellUgX[i] + fx[i] * subDt) / (1.0 + da);
+        vy[i] = (vy[i] + da * cellUgY[i] + fy[i] * subDt) / (1.0 + da);
+
+        if (!Number.isFinite(vx[i]) || !Number.isFinite(vy[i])) {
+          vx[i] = 0; vy[i] = 0;
+        }
         const spd = Math.hypot(vx[i], vy[i]);
         if (spd > 3.5) {
           vx[i] *= 3.5 / spd;
@@ -340,6 +347,9 @@
         }
         px[i] += vx[i] * subDt;
         py[i] += vy[i] * subDt;
+        if (!Number.isFinite(px[i]) || !Number.isFinite(py[i])) {
+          px[i] = W_BED * 0.5; py[i] = r * 2;
+        }
         px[i] = Math.max(r * 0.5, Math.min(W_BED - r * 0.5, px[i]));
         py[i] = Math.max(r * 0.5, Math.min(H_BED - r * 0.5, py[i]));
       }
