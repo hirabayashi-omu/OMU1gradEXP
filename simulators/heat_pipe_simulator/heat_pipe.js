@@ -1,8 +1,9 @@
 (() => {
   'use strict';
 
-  const pipeCanvas = document.getElementById('pipeCanvas');
-  const pCtx = pipeCanvas.getContext('2d');
+  const pipe3dContainer = document.getElementById('pipe3dContainer');
+  const cfdProfileCanvas = document.getElementById('cfdProfileCanvas');
+  const pCtx = cfdProfileCanvas.getContext('2d');
   const envCanvas = document.getElementById('envCanvas');
   const eCtx = envCanvas.getContext('2d');
 
@@ -462,143 +463,347 @@
       limitBarsEl.appendChild(row);
     }
 
-    drawPipeCFD(res, cfd);
+    drawCFDProfile(res, cfd);
+    update3DPipeScene(res, cfd);
     drawEnvelope(res);
   }
 
-  // --- 左キャンバス：形状別ヒートパイプ断面 + 二相流CFDベクトル + 軸方向圧力/温度グラフ ---
-  function drawPipeCFD(res, cfd) {
-    const W = pipeCanvas.width;
-    const H = pipeCanvas.height;
+  // --- Three.js 3D ヒートパイプ断面モデル＆二相流パーティクル ---
+  const threeState = {
+    initialized: false,
+    scene: null, camera: null, renderer: null, controls: null,
+    pipeGroup: null,
+    wickMesh: null, wallMesh: null, vaporParticles: null, liquidParticles: null,
+    heatBlockMat: null,
+    lastGeoKey: '',
+    curve3D: null,
+    totalLen3D: 6.0,
+    wickRadius3D: 0.35
+  };
+
+  function init3DScene() {
+    if (threeState.initialized || typeof THREE === 'undefined' || !pipe3dContainer) return;
+    const w = pipe3dContainer.clientWidth || 780;
+    const h = pipe3dContainer.clientHeight || 310;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xfaf8f3);
+
+    const camera = new THREE.PerspectiveCamera(38, w / h, 0.1, 60);
+    camera.position.set(0.6, 3.2, 6.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(w, h);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    pipe3dContainer.insertBefore(renderer.domElement, pipe3dContainer.firstChild);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.set(0, 0.1, 0);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const key = new THREE.DirectionalLight(0xfffaf0, 1.15);
+    key.position.set(4, 7, 5);
+    key.castShadow = true;
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdbeafe, 0.65);
+    fill.position.set(-4, 2, -4);
+    scene.add(fill);
+
+    const grid = new THREE.GridHelper(12, 24, 0xcbd5e1, 0xe7e2d8);
+    grid.position.y = -2.1;
+    scene.add(grid);
+
+    const pipeGroup = new THREE.Group();
+    scene.add(pipeGroup);
+
+    threeState.scene = scene;
+    threeState.camera = camera;
+    threeState.renderer = renderer;
+    threeState.controls = controls;
+    threeState.pipeGroup = pipeGroup;
+    threeState.initialized = true;
+
+    window.addEventListener('resize', () => {
+      if (!pipe3dContainer) return;
+      const nw = pipe3dContainer.clientWidth || 780;
+      const nh = pipe3dContainer.clientHeight || 310;
+      camera.aspect = nw / nh;
+      camera.updateProjectionMatrix();
+      renderer.setSize(nw, nh);
+    });
+  }
+
+  function rebuild3DPipeGeometry(res) {
+    if (!threeState.initialized) return;
+    const { g } = res;
+    const geoKey = `${state.shape}|${state.Le}|${state.La}|${state.Lc}|${state.Do}`;
+    if (threeState.lastGeoKey === geoKey) return;
+    threeState.lastGeoKey = geoKey;
+
+    const grp = threeState.pipeGroup;
+    while (grp.children.length > 0) {
+      const ch = grp.children[0];
+      grp.remove(ch);
+      if (ch.geometry) ch.geometry.dispose();
+    }
+
+    // 3Dスケール (全長230mm -> 約 5.4 units)
+    const totalMm = state.Le + state.La + state.Lc;
+    const scaleL = Math.max(3.6, Math.min(7.2, totalMm / 42));
+    threeState.totalLen3D = scaleL;
+    const fLe = state.Le / totalMm;
+    const fLa = state.La / totalMm;
+
+    const rOuter = Math.max(0.22, Math.min(0.62, state.Do * 0.045));
+    const rWick = rOuter * 0.84;
+    threeState.wickRadius3D = rWick;
+
+    const x0 = -scaleL / 2;
+    const xEvapEnd = x0 + fLe * scaleL;
+    const xAdiaEnd = xEvapEnd + fLa * scaleL;
+    const x1 = scaleL / 2;
+
+    // 形状に応じた中心線カーブ (蒸気・液粒子もこのカーブに沿って移動)
+    let curve;
+    if (state.shape === 'bent') {
+      const midX = (xEvapEnd + xAdiaEnd) * 0.5;
+      curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(x0, -0.5, 0),
+        new THREE.Vector3(midX - 0.35, -0.5, 0),
+        new THREE.Vector3(midX + 0.15, -0.15, 0),
+        new THREE.Vector3(midX + 0.35, 0.55, 0),
+        new THREE.Vector3(midX + 0.35, 1.55, 0)
+      ]);
+    } else {
+      curve = new THREE.LineCurve3(
+        new THREE.Vector3(x0, 0, 0),
+        new THREE.Vector3(x1, 0, 0)
+      );
+    }
+    threeState.curve3D = curve;
+
+    // --- 1. 銅外殻 (前面カットアウェイして内部を見せる) ---
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0xd97706, roughness: 0.32, metalness: 0.72, side: THREE.DoubleSide
+    });
+    const wickMat = new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 0.75, metalness: 0.08, side: THREE.DoubleSide
+    });
+
+    if (state.shape === 'vapor_chamber') {
+      const vcW = 2.4;
+      const vcH = rOuter * 1.15;
+      // 底板・奥側壁・左右壁
+      const baseMesh = new THREE.Mesh(new THREE.BoxGeometry(scaleL, 0.08, vcW), wallMat);
+      baseMesh.position.set(0, -vcH / 2, 0);
+      grp.add(baseMesh);
+      const backMesh = new THREE.Mesh(new THREE.BoxGeometry(scaleL, vcH, 0.08), wallMat);
+      backMesh.position.set(0, 0, -vcW / 2);
+      grp.add(backMesh);
+
+      // 多孔質ウィック層 (頂点カラー対応)
+      const wickGeo = new THREE.BoxGeometry(scaleL - 0.06, 0.10, vcW - 0.12, 40, 1, 8);
+      const wPos = wickGeo.attributes.position;
+      const wCols = new Float32Array(wPos.count * 3);
+      wickGeo.setAttribute('color', new THREE.BufferAttribute(wCols, 3));
+      const wickMesh = new THREE.Mesh(wickGeo, wickMat);
+      wickMesh.position.set(0, -vcH / 2 + 0.09, 0);
+      grp.add(wickMesh);
+      threeState.wickMesh = wickMesh;
+
+      // 内部銅ピラー
+      for (let px = x0 + 0.6; px < x1 - 0.4; px += 0.9) {
+        for (let pz = -0.6; pz <= 0.6; pz += 0.6) {
+          const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, vcH - 0.12, 10), wallMat);
+          pil.position.set(px, 0, pz);
+          grp.add(pil);
+        }
+      }
+    } else if (state.shape === 'bent') {
+      const wallGeo = new THREE.TubeGeometry(curve, 48, rOuter, 16, false);
+      const wallTransMat = new THREE.MeshStandardMaterial({
+        color: 0xd97706, roughness: 0.3, metalness: 0.68, transparent: true, opacity: 0.38, side: THREE.DoubleSide
+      });
+      const wallMesh = new THREE.Mesh(wallGeo, wallTransMat);
+      grp.add(wallMesh);
+
+      const wickGeo = new THREE.TubeGeometry(curve, 48, rWick, 16, false);
+      const wPos = wickGeo.attributes.position;
+      wickGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(wPos.count * 3), 3));
+      const wickMesh = new THREE.Mesh(wickGeo, wickMat);
+      grp.add(wickMesh);
+      threeState.wickMesh = wickMesh;
+    } else {
+      // 円筒型 / 扁平型：Z軸向きに円筒を作り、前面上側 135° をカットアウェイ！
+      const segX = 48;
+      const wallGeo = new THREE.CylinderGeometry(rOuter, rOuter, scaleL, 28, segX, true, Math.PI * 0.65, Math.PI * 1.28);
+      wallGeo.rotateZ(-Math.PI / 2);
+      const wickGeo = new THREE.CylinderGeometry(rWick, rWick, scaleL - 0.04, 24, segX, true, Math.PI * 0.62, Math.PI * 1.32);
+      wickGeo.rotateZ(-Math.PI / 2);
+
+      if (state.shape === 'flat') {
+        wallGeo.scale(1, 0.56, 1.55);
+        wickGeo.scale(1, 0.56, 1.55);
+      }
+
+      const wPos = wickGeo.attributes.position;
+      wickGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(wPos.count * 3), 3));
+
+      const wallMesh = new THREE.Mesh(wallGeo, wallMat);
+      const wickMesh = new THREE.Mesh(wickGeo, wickMat);
+      grp.add(wallMesh);
+      grp.add(wickMesh);
+      threeState.wickMesh = wickMesh;
+
+      // 両端キャップ
+      for (const endX of [x0, x1]) {
+        const capGeo = new THREE.CircleGeometry(rOuter, 24);
+        capGeo.rotateY(endX < 0 ? -Math.PI / 2 : Math.PI / 2);
+        if (state.shape === 'flat') capGeo.scale(1, 0.56, 1.55);
+        const cap = new THREE.Mesh(capGeo, wallMat);
+        cap.position.x = endX;
+        grp.add(cap);
+      }
+    }
+
+    // --- 2. 蒸発部ヒートブロック（発熱チップ） ---
+    const evapCenter = curve.getPoint(fLe * 0.5);
+    const evapLen = fLe * scaleL;
+    const heatMat = new THREE.MeshStandardMaterial({
+      color: 0xef4444, emissive: 0x991b1b, emissiveIntensity: 0.45, roughness: 0.4
+    });
+    threeState.heatBlockMat = heatMat;
+    const heatBlock = new THREE.Mesh(
+      new THREE.BoxGeometry(evapLen, 0.24, (state.shape === 'vapor_chamber' ? 2.1 : rOuter * 2.2)),
+      heatMat
+    );
+    heatBlock.position.set(evapCenter.x, evapCenter.y - rOuter - 0.14, 0);
+    grp.add(heatBlock);
+
+    // --- 3. 凝縮部フィン付きヒートシンク ---
+    const condMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.55 });
+    const numFins = 7;
+    const fCondStart = fLe + fLa;
+    for (let f = 0; f < numFins; f++) {
+      const u = fCondStart + ((f + 0.5) / numFins) * (1 - fCondStart);
+      const pt = curve.getPoint(Math.min(0.98, u));
+      const fin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.72, (state.shape === 'vapor_chamber' ? 2.2 : rOuter * 2.5)),
+        condMat
+      );
+      if (state.shape === 'bent') {
+        fin.rotation.z = Math.PI / 2;
+        fin.position.set(pt.x + 0.25, pt.y, 0);
+      } else {
+        fin.position.set(pt.x, pt.y + rOuter + 0.32, 0);
+      }
+      grp.add(fin);
+    }
+
+    // --- 4. 3D 二相流粒子（蒸気コア=オレンジ、ウィック液還流=シアン青） ---
+    const pCount = 90;
+    const vGeo = new THREE.BufferGeometry();
+    vGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pCount * 3), 3));
+    const vMat = new THREE.PointsMaterial({ color: 0xf97316, size: 0.09, transparent: true, opacity: 0.92 });
+    const vPts = new THREE.Points(vGeo, vMat);
+    grp.add(vPts);
+    threeState.vaporParticles = vPts;
+
+    const lGeo = new THREE.BufferGeometry();
+    lGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pCount * 3), 3));
+    const lMat = new THREE.PointsMaterial({ color: 0x0284c7, size: 0.08, transparent: true, opacity: 0.90 });
+    const lPts = new THREE.Points(lGeo, lMat);
+    grp.add(lPts);
+    threeState.liquidParticles = lPts;
+  }
+
+  function update3DPipeScene(res, cfd) {
+    if (!threeState.initialized) init3DScene();
+    if (!threeState.initialized) return;
+
+    rebuild3DPipeGeometry(res);
+
+    // 傾斜角反映
+    threeState.pipeGroup.rotation.z = -(state.tilt * Math.PI) / 180;
+
+    // 発熱ブロックの赤熱度（ドライアウト時に強く発光）
+    if (threeState.heatBlockMat) {
+      const dryAvg = 1.0 - cfd.alphaL[0];
+      threeState.heatBlockMat.emissiveIntensity = 0.35 + Math.min(1.2, state.Q / 120 + dryAvg * 0.9);
+    }
+
+    // ウィック頂点カラーに CFD VOF液飽和率 α_l(x) をマッピング
+    if (threeState.wickMesh) {
+      const wGeo = threeState.wickMesh.geometry;
+      const posAttr = wGeo.attributes.position;
+      const colAttr = wGeo.attributes.color;
+      const halfL = threeState.totalLen3D / 2;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i);
+        const u = Math.max(0, Math.min(1, (vx + halfL) / threeState.totalLen3D));
+        const idx = Math.min(cfd.N - 1, Math.floor(u * cfd.N));
+        const sat = cfd.alphaL[idx];
+        // 飽和=深い青 (0.05, 0.58, 0.92), ドライアウト=赤橙 (0.94, 0.25, 0.18)
+        colAttr.setXYZ(i,
+          0.94 * (1 - sat) + 0.05 * sat,
+          0.25 * (1 - sat) + 0.58 * sat,
+          0.18 * (1 - sat) + 0.92 * sat
+        );
+      }
+      colAttr.needsUpdate = true;
+    }
+
+    // 3D 二相流粒子アニメーション
+    if (threeState.curve3D && threeState.vaporParticles && threeState.liquidParticles) {
+      const curve = threeState.curve3D;
+      const vPos = threeState.vaporParticles.geometry.attributes.position;
+      const lPos = threeState.liquidParticles.geometry.attributes.position;
+      const n = vPos.count;
+      const speedAnim = Math.min(3.0, 0.35 + state.Q / 70);
+      const rCore = threeState.wickRadius3D * 0.55;
+      const rWickPos = threeState.wickRadius3D * 0.92;
+
+      for (let i = 0; i < n; i++) {
+        // 蒸気粒子（蒸発部→凝縮部 +x）
+        const uv = ((i / n) + state.time * 0.24 * speedAnim) % 1;
+        const pV = curve.getPoint(uv);
+        const ang = i * 2.39996;
+        const rad = (0.2 + ((i * 17) % 10) * 0.07) * rCore;
+        vPos.setXYZ(i, pV.x, pV.y + Math.sin(ang) * rad * 0.65, pV.z + Math.cos(ang) * rad);
+
+        // 液還流粒子（凝縮部→蒸発部 -x、ウィック壁面に沿って戻る）
+        const ul = (1 - (((i / n) + state.time * 0.15 * speedAnim) % 1));
+        const pL = curve.getPoint(ul);
+        const idx = Math.min(cfd.N - 1, Math.floor(ul * cfd.N));
+        if (cfd.alphaL[idx] > 0.35) {
+          const angL = Math.PI * (0.75 + ((i * 13) % 10) * 0.11);
+          lPos.setXYZ(i, pL.x, pL.y + Math.sin(angL) * rWickPos * 0.7, pL.z + Math.cos(angL) * rWickPos);
+        } else {
+          lPos.setXYZ(i, 999, 999, 999);
+        }
+      }
+      vPos.needsUpdate = true;
+      lPos.needsUpdate = true;
+    }
+
+    threeState.controls.update();
+    threeState.renderer.render(threeState.scene, threeState.camera);
+  }
+
+  // --- 左下キャンバス：CFD 軸方向 圧力 P_v(x), P_l(x) ＆ 壁面温度 T_w(x) グラフ ---
+  function drawCFDProfile(res, cfd) {
+    const W = cfdProfileCanvas.width;
+    const H = cfdProfileCanvas.height;
     pCtx.clearRect(0, 0, W, H);
     pCtx.fillStyle = '#faf8f3';
     pCtx.fillRect(0, 0, W, H);
 
     const { g } = res;
     const totalLen = g.Le + g.La + g.Lc;
-    const fLe = g.Le / totalLen;
-    const fLa = g.La / totalLen;
-
-    // 1. パイプ配置領域 (上半分 y=20..240)
-    const cx = W * 0.50;
-    const cy = 128;
-    const pipeLenPx = 560;
-    const pipeH = (state.shape === 'flat') ? 38 : (state.shape === 'vapor_chamber' ? 92 : 66);
-    const wickPx = (state.shape === 'flat') ? 8 : 13;
-
-    pCtx.save();
-    pCtx.translate(cx, cy);
-    // 傾斜角の視覚化（見やすさのため最大±22°にスケーリング回転）
-    const visTilt = -(state.tilt / 90) * (Math.PI / 8.5);
-    pCtx.rotate(visTilt);
-
-    const x0 = -pipeLenPx / 2;
-    const xEvapEnd = x0 + fLe * pipeLenPx;
-    const xAdiaEnd = xEvapEnd + fLa * pipeLenPx;
-    const x1 = pipeLenPx / 2;
-
-    // ヒートソース（蒸発部下）＆ ヒートシンク（凝縮部上）
-    pCtx.fillStyle = '#fee2e2';
-    pCtx.strokeStyle = '#ef4444';
-    pCtx.lineWidth = 1.5;
-    pCtx.fillRect(x0, pipeH / 2 + 6, xEvapEnd - x0, 22);
-    pCtx.strokeRect(x0, pipeH / 2 + 6, xEvapEnd - x0, 22);
-    pCtx.fillStyle = '#991b1b';
-    pCtx.font = 'bold 11px "Zen Maru Gothic", sans-serif';
-    pCtx.fillText(`🔥 加熱源 Q=${state.Q}W (蒸発部)`, x0 + 6, pipeH / 2 + 21);
-
-    pCtx.fillStyle = '#e0f2fe';
-    pCtx.strokeStyle = '#0284c7';
-    pCtx.fillRect(xAdiaEnd, -pipeH / 2 - 28, x1 - xAdiaEnd, 22);
-    pCtx.strokeRect(xAdiaEnd, -pipeH / 2 - 28, x1 - xAdiaEnd, 22);
-    pCtx.fillStyle = '#075985';
-    pCtx.fillText('❄️ 冷却フィン (凝縮部)', xAdiaEnd + 6, -pipeH / 2 - 13);
-
-    // 銅管外殻
-    pCtx.fillStyle = '#d97706';
-    pCtx.fillRect(x0 - 4, -pipeH / 2 - 4, pipeLenPx + 8, pipeH + 8);
-    pCtx.strokeStyle = '#92400e';
-    pCtx.lineWidth = 2;
-    pCtx.strokeRect(x0 - 4, -pipeH / 2 - 4, pipeLenPx + 8, pipeH + 8);
-
-    // L字ベンド表示マーク
-    if (state.shape === 'bent') {
-      pCtx.fillStyle = 'rgba(255,255,255,0.85)';
-      pCtx.fillRect(xEvapEnd + (xAdiaEnd - xEvapEnd) * 0.42, -pipeH / 2 - 16, 78, 16);
-      pCtx.fillStyle = '#9a3412';
-      pCtx.font = 'bold 10px sans-serif';
-      pCtx.fillText('↪ 90°ベンド部', xEvapEnd + (xAdiaEnd - xEvapEnd) * 0.44, -pipeH / 2 - 4);
-    }
-
-    // セルごとのCFD VOF液飽和率(ウィック) & 蒸気流速色(コア)描画
-    const cellW = pipeLenPx / cfd.N;
-    const maxUv = Math.max(0.5, ...cfd.uV);
-    for (let i = 0; i < cfd.N; i++) {
-      const cxCell = x0 + i * cellW;
-      const sat = cfd.alphaL[i]; // 0..1
-      const vNorm = cfd.uV[i] / maxUv;
-
-      // 上下ウィック層（青=液飽和、赤橙=ドライアウト）
-      const rW = Math.round(239 * (1 - sat) + 14 * sat);
-      const gW = Math.round(68 * (1 - sat) + 165 * sat);
-      const bW = Math.round(68 * (1 - sat) + 233 * sat);
-      pCtx.fillStyle = `rgb(${rW},${gW},${bW})`;
-      pCtx.fillRect(cxCell, -pipeH / 2, cellW + 0.6, wickPx);
-      pCtx.fillRect(cxCell, pipeH / 2 - wickPx, cellW + 0.6, wickPx);
-
-      // 蒸気コア（温度＋速度場）
-      const rC = Math.round(254 - vNorm * 15);
-      const gC = Math.round(243 - vNorm * 75);
-      const bC = Math.round(199 - vNorm * 120);
-      pCtx.fillStyle = `rgb(${rC},${gC},${bC})`;
-      pCtx.fillRect(cxCell, -pipeH / 2 + wickPx, cellW + 0.6, pipeH - wickPx * 2);
-    }
-
-    // 蒸気流アニメーション（右向きオレンジ矢印・粒子）
-    const speedAnim = Math.min(3.5, 0.7 + state.Q / 55);
-    const numArrows = 10;
-    for (let a = 0; a < numArrows; a++) {
-      const frac = ((a / numArrows) + state.time * 0.25 * speedAnim) % 1;
-      const ax = x0 + 18 + frac * (pipeLenPx - 36);
-      pCtx.fillStyle = (res.bottleneck.key === 'sonic' && state.Q > res.Q_max) ? '#0d9488' : '#ea580c';
-      pCtx.beginPath();
-      pCtx.moveTo(ax + 8, 0);
-      pCtx.lineTo(ax - 5, -5);
-      pCtx.lineTo(ax - 5, 5);
-      pCtx.closePath();
-      pCtx.fill();
-    }
-
-    // ウィック液還流アニメーション（左向き青ドット）
-    for (let a = 0; a < 12; a++) {
-      const frac = (1 - (((a / 12) + state.time * 0.16 * speedAnim) % 1));
-      const ax = x0 + 14 + frac * (pipeLenPx - 28);
-      const idx = Math.min(cfd.N - 1, Math.max(0, Math.floor(frac * cfd.N)));
-      if (cfd.alphaL[idx] > 0.35) {
-        pCtx.fillStyle = '#ffffff';
-        pCtx.beginPath();
-        pCtx.arc(ax, -pipeH / 2 + wickPx / 2, 2.3, 0, Math.PI * 2);
-        pCtx.arc(ax, pipeH / 2 - wickPx / 2, 2.3, 0, Math.PI * 2);
-        pCtx.fill();
-      }
-    }
-
-    // 境界点線（蒸発・断熱・凝縮）
-    pCtx.setLineDash([4, 3]);
-    pCtx.strokeStyle = 'rgba(45,49,56,0.45)';
-    pCtx.lineWidth = 1.2;
-    pCtx.beginPath();
-    pCtx.moveTo(xEvapEnd, -pipeH / 2 - 12);
-    pCtx.lineTo(xEvapEnd, pipeH / 2 + 12);
-    pCtx.moveTo(xAdiaEnd, -pipeH / 2 - 12);
-    pCtx.lineTo(xAdiaEnd, pipeH / 2 + 12);
-    pCtx.stroke();
-    pCtx.setLineDash([]);
-
-    pCtx.restore();
-
-    // 2. 下半分 (y=248..388)：CFD 軸方向 圧力 P_v(x), P_l(x) ＆ 壁面温度 T_w(x) グラフ
-    const gx0 = 64, gxW = W - 110, gy0 = 256, gyH = 114;
+    const gx0 = 64, gxW = W - 110, gy0 = 24, gyH = H - 46;
     pCtx.fillStyle = '#ffffff';
     pCtx.fillRect(gx0, gy0, gxW, gyH);
     pCtx.strokeStyle = '#cbd5e1';
@@ -607,7 +812,7 @@
 
     pCtx.fillStyle = '#2d3138';
     pCtx.font = 'bold 11px "Zen Maru Gothic", sans-serif';
-    pCtx.fillText('CFD解析結果：軸方向 蒸気圧 P_v(x) / 液圧 P_l(x) 差（毛細管圧力バランス）＆ 壁面温度 T_w(x)', gx0 + 6, gy0 - 6);
+    pCtx.fillText('CFD解析結果：軸方向 蒸気圧 P_v(x) / 液圧 P_l(x) 差（毛細管圧力バランス）＆ 壁面温度 T_w(x)', gx0 + 4, 15);
 
     // 圧力スケール
     let maxAbsP = Math.max(res.dPc_max * 1.15, 50);
