@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>㉗ 単結晶鋳造（ブリッジマン法・結晶粒選別）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <link rel="stylesheet" href="style.css?v=20261213">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>💎 ㉗ 単結晶鋳造（ブリッジマン法・結晶粒選別）</h1>
+        <p>真空加熱炉の引下げによる一方向凝固と、らせん状結晶粒選別器（ピッグテール）が「結晶粒界ゼロ」のタービンブレードを作る仕組みを可視化</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnPlayPause" class="btn btn-primary">⏸ 停止</button>
+        <button id="btnReset" class="btn">🔄 リセット</button>
+        <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <div class="left-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🔥 ブリッジマン炉・凝固組織リアルタイム断面（結晶粒界とデンドライト成長）</span>
+            <span id="statusBadge" class="badge-pill ok">単結晶成長中</span>
+          </div>
+
+          <div class="mode-bar">
+            <button class="mode-btn" data-mode="equiaxed">従来鋳造（等軸多結晶）</button>
+            <button class="mode-btn" data-mode="ds">方向性凝固 DS（柱状晶）</button>
+            <button class="mode-btn active" data-mode="sx">単結晶鋳造 SX（ピッグテール）</button>
+          </div>
+
+          <div class="canvas-wrap">
+            <canvas id="furnaceCanvas" width="820" height="470"></canvas>
+          </div>
+
+          <div class="scrub-row">
+            <strong>凝固進行度：</strong>
+            <input id="progressSlider" type="range" min="0" max="100" step="0.5" value="0">
+            <span id="progressVal" style="min-width:48px; font-weight:700; color:var(--accent);">0%</span>
+          </div>
+
+          <div class="stage-tabs">
+            <button class="stage-tab active" data-stage="all">
+              <span class="stage-tab-num">ALL</span>
+              <span class="stage-tab-name">全体プロセス</span>
+            </button>
+            <button class="stage-tab" data-stage="pour">
+              <span class="stage-tab-num">STEP 1</span>
+              <span class="stage-tab-name">真空溶解・注湯</span>
+            </button>
+            <button class="stage-tab" data-stage="chill">
+              <span class="stage-tab-num">STEP 2</span>
+              <span class="stage-tab-name">チル核生成</span>
+            </button>
+            <button class="stage-tab" data-stage="pigtail">
+              <span class="stage-tab-num">STEP 3</span>
+              <span class="stage-tab-name">らせん粒選別</span>
+            </button>
+            <button class="stage-tab" data-stage="blade">
+              <span class="stage-tab-num">STEP 4</span>
+              <span class="stage-tab-name">単結晶成長</span>
+            </button>
+          </div>
+
+          <div class="stage-detail">
+            <div id="stageDetailTitle" class="stage-detail-title">全体プロセス</div>
+            <p id="stageDesc" class="stage-desc"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🎛️ 凝固プロセス制御パラメータ</span>
+            <span id="grRatioBadge" class="badge-pill">G/R = --</span>
+          </div>
+          <div class="control-group">
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>加熱炉温度勾配 $G$（ヒータ・バッフル性能）</span>
+                <span id="valG" class="slider-val">4.5 ℃/mm</span>
+              </div>
+              <input id="sliderG" type="range" min="1.0" max="8.0" step="0.1" value="4.5">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>鋳型引下げ速度 $R$（凝固速度）</span>
+                <span id="valR" class="slider-val">3.0 mm/min</span>
+              </div>
+              <input id="sliderR" type="range" min="0.5" max="10.0" step="0.1" value="3.0">
+            </div>
+            <div class="slider-item">
+              <div class="slider-head">
+                <span>合金融点幅（固液共存帯 $\Delta T_{\mathrm{SL}}$）</span>
+                <span id="valDT" class="slider-val">45 ℃</span>
+              </div>
+              <input id="sliderDT" type="range" min="15" max="90" step="1" value="45">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📊 凝固評価指標（品質・耐熱性）</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label">ブレード内の結晶粒数</div>
+              <div id="kpiGrains" class="kpi-value">1 個（単結晶）</div>
+              <div id="kpiBoundary" class="kpi-sub">結晶粒界：なし</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">冷却速度 $G \cdot R$</div>
+              <div id="kpiCoolRate" class="kpi-value">13.5 ℃/min</div>
+              <div id="kpiSpacing" class="kpi-sub">デンドライト間隔 λ₁：-- μm</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">高温クリープ寿命比</div>
+              <div id="kpiCreep" class="kpi-value">約 8.5×</div>
+              <div class="kpi-sub">従来等軸晶比</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label">許容タービン入口温度</div>
+              <div id="kpiTit" class="kpi-value">~1600 ℃</div>
+              <div class="kpi-sub">粒界酸化・すべり抑制</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📈 G-R 凝固組織マップ（CET：柱状晶–等軸晶遷移）</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="grCanvas" width="460" height="260"></canvas>
+          </div>
+          <p style="margin:8px 0 0; font-size:0.78rem; color:var(--text-sub);">
+            温度勾配 $G$ を高く、引下げ速度 $R$ を適切に抑えて $G/R$ を臨界値以上に保つと、異結晶（Stray Grain）の核生成を防いで単結晶（SX）が安定成長します。
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 基礎理論モーダル -->
+  <div id="theoryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>📖 単結晶鋳造（Bridgman Process）の基礎理論</h2>
+        <button id="btnCloseTheory" class="btn">✕ 閉じる</button>
+      </div>
+
+      <div class="theory-sec">
+        <h3>1. なぜ「結晶粒界」をなくすのか？（高温クリープ対策）</h3>
+        <p>ジェットエンジンやガスタービンの動翼は、$1000\text{–}1600^\circ\mathrm{C}$ の燃焼ガス中で高速回転による強い遠心力を受けます。通常の多結晶金属では、高温下で結晶同士の境界（<strong>結晶粒界</strong>）に沿って原子拡散や粒界すべりが進行し、<strong>クリープ変形・粒界酸化・亀裂</strong>の原因となります。</p>
+        <p>粒界拡散クリープ（Cobleクリープ）速度は粒径 $d$ に対して $\dot{\varepsilon} \propto d^{-3}$ で増加するため、粒界を完全に無くす<strong>単結晶（Single Crystal, SX）</strong>にすることで高温強度とクリープ寿命が飛躍的に向上します。</p>
+      </div>
+
+      <div class="theory-sec">
+        <h3>2. らせん状結晶粒選別器（Grain Selector / ピッグテール）</h3>
+        <p>水冷銅チルプレート上で発生した多数の結晶核は、温度勾配に沿って上方へ競合成長します（面心立方晶 Ni 基超合金では優先成長方位 $\langle 001 \rangle$ が最も速く伸びます）。その後、細く曲がりくねった<strong>らせん流路（ピッグテール）</strong>を通過する際、幾何学的な絞り込みによって側壁に当たった結晶は成長を止められ、最終的に<strong>ただ1つの結晶粒</strong>だけがタービンブレード部へ到達します。</p>
+      </div>
+
+      <div class="theory-sec">
+        <h3>3. 温度勾配 $G$ と引下げ速度 $R$（柱状晶–等軸晶遷移 CET）</h3>
+        <p>固液界面での組成的過冷を抑えて異結晶（Stray Grain / 等軸晶）の発生を防ぐには、温度勾配 $G$ と凝固速度 $R$ の比 $G/R$ を臨界値以上に保つ必要があります：</p>
+        <p>$$\frac{G}{R} \ge \left(\frac{G}{R}\right)_{\mathrm{crit}} = \frac{\Delta T_{\mathrm{SL}}}{D_L} \quad \text{（一方向・単結晶成長の安定条件）}$$</p>
+        <p>一方、冷却速度 $G \cdot R$ が大きいほどデンドライト一次枝間隔 $\lambda_1$ は微細化し、偏析が少なく均一な組織が得られます：</p>
+        <p>$$\lambda_1 \propto G^{-1/2} \, R^{-1/4}$$</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="single_crystal.js?v=20261213"></script>
+</body>
+</html>
