@@ -250,30 +250,35 @@ class TargetModel {
       new THREE.CylinderGeometry(0.58, 0.62, 0.08, 32),
       new THREE.MeshStandardMaterial({ color: 0xc0c6d0, metalness: 0.78, roughness: 0.25 })
     );
-    collarRing.position.set(0.06, -1.75, 0);
+    collarRing.position.set(0.06, -1.55, 0);
     this.headMeshGroup.add(collarRing);
 
     const baseGeo = new THREE.CylinderGeometry(0.76, 0.82, 0.14, 32);
     const baseMat = new THREE.MeshStandardMaterial({ color: 0x22252a, metalness: 0.75, roughness: 0.32 });
     const baseMesh = new THREE.Mesh(baseGeo, baseMat);
-    baseMesh.position.set(0.06, -1.85, 0);
+    baseMesh.position.set(0.06, -1.65, 0);
     baseMesh.receiveShadow = true;
     this.headMeshGroup.add(baseMesh);
 
-    // --- D. 頭皮ベースキャップ（物理毛髪の下地・受熱ヒートマップ兼用） ---
-    const hairGeo = new THREE.SphereGeometry(0.875, this.gridRes, this.gridRes, 0, Math.PI * 2, 0, Math.PI * 0.56);
+    // --- D. 頭皮ベースキャップ（額・目元を覆わない自然な生え際ライン） ---
+    const hairGeo = new THREE.SphereGeometry(0.865, this.gridRes, this.gridRes, 0, Math.PI * 2, 0, Math.PI * 0.56);
     const cPos = hairGeo.attributes.position;
     for (let i = 0; i < cPos.count; i++) {
-      const vx = cPos.getX(i);
-      const vy = cPos.getY(i);
-      const vz = cPos.getZ(i);
-      const p = this._sculptHeadPoint(vx, vy, vz);
-      // 顔面(-X)側の生え際を自然に上げる（おでこを出す）
-      let liftY = 0.015;
-      if (vx < -0.18) {
-        liftY += (-vx - 0.18) * 0.26;
+      let vx = cPos.getX(i);
+      let vy = cPos.getY(i);
+      let vz = cPos.getZ(i);
+      // 顔面(-X)側の生え際を額の上(vy >= 0.40)に保ち、後頭部にかけて下げる
+      const frontBlend = Math.max(0, Math.min(1, (-vx + 0.15) / 0.75));
+      const minHairlineY = -0.18 + frontBlend * 0.58;
+      if (vy < minHairlineY) {
+        const horiz = Math.hypot(vx, vz) || 1e-4;
+        const targetHoriz = Math.sqrt(Math.max(0.01, 0.865 * 0.865 - minHairlineY * minHairlineY));
+        vx = (vx / horiz) * targetHoriz;
+        vz = (vz / horiz) * targetHoriz;
+        vy = minHairlineY;
       }
-      cPos.setXYZ(i, p.x * 1.015 + 0.01, p.y * 1.015 + liftY, p.z * 1.015);
+      const p = this._sculptHeadPoint(vx, vy, vz);
+      cPos.setXYZ(i, p.x * 1.012 + 0.005, p.y * 1.012 + 0.01, p.z * 1.012);
     }
     hairGeo.computeVertexNormals();
 
@@ -295,20 +300,25 @@ class TargetModel {
     // --- E. 3D物理シミュレーション毛髪ストランド ---
     this._buildHairStrands();
 
+    // 顔に直接風を当てず、側頭部〜後頭部の毛髪にドライヤーの風を当てる自然な配置
+    // カメラ(+Z側)からは顔の輪郭が見えつつ、毛髪側がノズル(-X)を向く
+    this.headMeshGroup.rotation.y = Math.PI * 0.65;
+    this.headMeshGroup.position.set(0, -0.22, 0);
+
     this.root.add(this.headMeshGroup);
   }
 
   // 毛髪ストランド（リボンメッシュ＋Verlet物理ノード）の構築
   _buildHairStrands() {
-    const N_NODES = 8;
+    const N_NODES = 10;
     const strands = [];
 
-    // 頭皮上に自然な毛束を配置（頭頂・側頭部・後頭部・前髪フリンジ）
-    const numRows = 13;
+    // 頭皮上に自然な毛束を高密度に配置（頭頂・側頭部・後頭部・前髪）
+    const numRows = 16;
     for (let r = 0; r < numRows; r++) {
-      const phiFrac = (r + 0.4) / numRows; // 0.03..0.95
-      const phi = 0.08 + phiFrac * (Math.PI * 0.50);
-      const ringCount = Math.max(8, Math.round(Math.sin(phi) * 30));
+      const phiFrac = (r + 0.35) / numRows; // 0.02..0.96
+      const phi = 0.06 + phiFrac * (Math.PI * 0.52);
+      const ringCount = Math.max(10, Math.round(Math.sin(phi) * 42));
 
       for (let c = 0; c < ringCount; c++) {
         const theta = (c / ringCount) * Math.PI * 2 + (r % 2) * (Math.PI / ringCount);
@@ -316,24 +326,24 @@ class TargetModel {
         const dirY = Math.cos(phi);
         const dirZ = Math.sin(phi) * Math.sin(theta);
 
-        // 顔正面（-X側かつ低い位置）は毛を生やさず、おでこ・目・鼻・口を露出
-        const isFront = dirX < -0.22;
-        if (isFront && dirY < 0.56) continue;
+        // 顔正面（-X側かつ額より下）は毛を生やさず、おでこ・目・鼻・口を露出
+        const isFront = dirX < -0.18;
+        if (isFront && dirY < 0.52) continue;
 
         const rootRaw = new THREE.Vector3(dirX * 0.87, dirY * 0.87, dirZ * 0.87);
         const rootPos = this._sculptHeadPoint(rootRaw.x, rootRaw.y, rootRaw.z);
-        rootPos.multiplyScalar(1.018);
+        rootPos.multiplyScalar(1.015);
 
-        // 部位に応じた毛の長さ（前髪は短め、サイド・バックは肩にかかるミディアム）
-        const isBangs = isFront && dirY >= 0.56;
+        // 部位に応じた毛の長さ（前髪はサイドに流す、サイド・バックは肩にかかるミディアム）
+        const isBangs = isFront && dirY >= 0.52;
         const jitter = ((r * 37 + c * 13) % 11) / 11;
         const totalLen = isBangs
-          ? 0.34 + jitter * 0.10
-          : 0.78 + (1 - phiFrac * 0.45) * 0.42 + jitter * 0.14;
+          ? 0.40 + jitter * 0.12
+          : 0.86 + (1 - phiFrac * 0.42) * 0.44 + jitter * 0.16;
         const segLen = totalLen / (N_NODES - 1);
 
         // 外向き法線・自然な垂れ下がり（レストポーズ）
-        const outDir = new THREE.Vector3(dirX, Math.max(0.05, dirY * 0.6), dirZ).normalize();
+        const outDir = new THREE.Vector3(dirX, Math.max(0.06, dirY * 0.65), dirZ).normalize();
         const nodes = [];
         const prevNodes = [];
         const restNodes = [];
@@ -348,20 +358,17 @@ class TargetModel {
             restNodes.push(cur.clone());
           } else {
             const t = k / (N_NODES - 1);
-            // 根元はふんわり外へ出て、毛先に向けて重力で垂れ下がる
-            const outwardWeight = isBangs ? 0.42 * (1 - t) : 0.48 * Math.pow(1 - t, 1.3);
-            const downWeight = isBangs ? 0.72 + t * 0.3 : 0.65 + t * 0.65;
-            // 前髪はわずかに左右へ流す
-            const sideFlow = isBangs ? Math.sign(dirZ || 1) * 0.25 : 0;
+            const outwardWeight = isBangs ? 0.36 * (1 - t) : 0.46 * Math.pow(1 - t, 1.25);
+            const downWeight = isBangs ? 0.65 + t * 0.35 : 0.62 + t * 0.72;
+            const sideFlow = isBangs ? Math.sign(dirZ || 1) * 0.45 : 0;
             const stepDir = new THREE.Vector3(
-              outDir.x * outwardWeight + (isFront ? -0.10 : 0.08 * t),
+              outDir.x * outwardWeight + (isFront ? -0.06 : 0.10 * t),
               outDir.y * outwardWeight - downWeight,
               outDir.z * outwardWeight + sideFlow
             ).normalize();
             cur = cur.clone().addScaledVector(stepDir, segLen);
 
-            // レストポーズ自体も頭部と干渉しないよう押し出す
-            this._constrainToHeadSurface(cur, 0.02);
+            this._constrainToHeadSurface(cur, 0.022);
 
             nodes.push(cur.clone());
             prevNodes.push(cur.clone());
@@ -369,8 +376,7 @@ class TargetModel {
           }
         }
 
-        // 自然なツヤのある栗色〜ダークブラウンの微差
-        const shade = 0.88 + jitter * 0.28;
+        const shade = 0.86 + jitter * 0.30;
         strands.push({
           nodes,
           prevNodes,
@@ -378,7 +384,7 @@ class TargetModel {
           nodeTemps,
           segLen,
           phase: (r * 1.7 + c * 2.3) % (Math.PI * 2),
-          baseWidth: isBangs ? 0.024 : 0.032,
+          baseWidth: isBangs ? 0.018 : 0.023,
           baseR: Math.min(1, 0.24 * shade),
           baseG: Math.min(1, 0.14 * shade),
           baseB: Math.min(1, 0.095 * shade)
@@ -487,6 +493,15 @@ class TargetModel {
     const damping = 0.86;
     const dt2 = clampedDt * clampedDt;
 
+    // headMeshGroupの回転・オフセットを考慮して、ワールド主流(+X)をローカル空間に変換
+    const rotY = this.headMeshGroup ? this.headMeshGroup.rotation.y : 0;
+    const posY = this.headMeshGroup ? this.headMeshGroup.position.y : 0;
+    const cosR = Math.cos(rotY);
+    const sinR = Math.sin(rotY);
+    // world (+1, 0, 0) -> local (cosR, 0, sinR)
+    const windDirX = cosR;
+    const windDirZ = sinR;
+
     for (let s = 0; s < this.hairStrands.length; s++) {
       const st = this.hairStrands[s];
       const nodes = st.nodes;
@@ -503,50 +518,57 @@ class TargetModel {
         const vz = (p.z - pp.z) * damping;
         pp.copy(p);
 
-        // 2. 重力 (-Y) + 毛髪の弾性復元力（根元ほど強く、毛先ほどしなやか）
+        // 2. 重力 (-Y) + 柔らかい毛髪弾性復元力
         const frac = k / (N - 1);
-        const stiff = 26.0 * (1.0 - frac * 0.72);
+        const stiff = 7.5 * (1.0 - frac * 0.78);
         let ax = (rest[k].x - p.x) * stiff;
-        let ay = -4.2 + (rest[k].y - p.y) * stiff;
+        let ay = -4.6 + (rest[k].y - p.y) * stiff;
         let az = (rest[k].z - p.z) * stiff;
 
-        // 3. CFD空力ドラッグ（ドライヤー噴流 + 頭部回り込み剥離流 + 高周波乱流）
+        // ローカル座標 -> ルート空間座標 (熱グリッド・風軸との整合)
+        const rootX = p.x * cosR + p.z * sinR;
+        const rootY = p.y + posY;
+        const rootZ = -p.x * sinR + p.z * cosR;
+
+        // 3. CFD空力ドラッグ（ドライヤー噴流 + 頭部回り込み剥離流 + 乱流フラッタリング）
         if (jetPower > 0.05) {
-          // ノズル中心軸 (y=0, z=0) からの距離に応じた噴流プロファイル
-          const radialDist = Math.hypot(p.y, p.z);
-          const coneRadius = 0.72 + this.distance * 0.022;
+          const radialDist = Math.hypot(rootY, rootZ);
+          const coneRadius = 0.82 + this.distance * 0.025;
           const coneProfile = Math.exp(-(radialDist * radialDist) / (coneRadius * coneRadius));
 
-          // 頭部前面(-X)は直風を受け、側面・後頭部も回り込み気流でなびく
-          const frontExposure = Math.max(0.28, Math.min(1.15, 0.78 - p.x * 0.55));
+          // ノズル対向側(rootX < 0)ほど強い直風を受け、側面・後ろへ流れる
+          const frontExposure = Math.max(0.25, Math.min(1.25, 0.85 - rootX * 0.65));
           const localWind = jetPower * coneProfile * frontExposure;
 
-          // 主流(+X) + 頭部側面への放射状拡散(±Z, +Y)
+          // 風上側からの回り込み拡散 (ルート空間で放射状外向き)
           const radialLen = Math.max(0.15, radialDist);
-          const deflectY = (p.y / radialLen) * 0.45 + 0.18;
-          const deflectZ = (p.z / radialLen) * 0.65;
+          const rootDeflectY = (rootY / radialLen) * 0.55 + 0.22;
+          const rootDeflectZ = (rootZ / radialLen) * 0.75;
+          // ルート空間の風力ベクトル (1.0, rootDeflectY, rootDeflectZ) をローカルへ戻す
+          const fLocalX = windDirX * 1.0 - sinR * rootDeflectZ;
+          const fLocalZ = windDirZ * 1.0 + cosR * rootDeflectZ;
 
-          // 乱流フラッタリング（毛束ごとに異なる位相の多周波揺らぎ）
-          const flutter1 = Math.sin(tNow * (11.0 + jetPower * 0.4) + st.phase + k * 0.65);
-          const flutter2 = Math.cos(tNow * 19.3 + st.phase * 1.7 - k * 0.9);
-          const turbAmp = localWind * (0.35 + frac * 0.85);
+          const flutter1 = Math.sin(tNow * (12.0 + jetPower * 0.45) + st.phase + k * 0.65);
+          const flutter2 = Math.cos(tNow * 21.0 + st.phase * 1.7 - k * 0.9);
+          const turbAmp = localWind * (0.45 + frac * 1.25);
 
-          ax += localWind * 2.1 + flutter2 * turbAmp * 0.35;
-          ay += localWind * deflectY * 0.95 + flutter1 * turbAmp * 0.75;
-          az += localWind * deflectZ * 1.15 + (flutter1 * 0.6 + flutter2 * 0.4) * turbAmp * 0.9;
+          const dragGain = 11.5 * (0.35 + frac * 0.95);
+          ax += localWind * dragGain * fLocalX + flutter2 * turbAmp * 2.4;
+          ay += localWind * dragGain * rootDeflectY * 0.75 + flutter1 * turbAmp * 3.2;
+          az += localWind * dragGain * fLocalZ + (flutter1 * 0.6 + flutter2 * 0.4) * turbAmp * 2.8;
         }
 
         p.x += vx + ax * dt2;
         p.y += vy + ay * dt2;
         p.z += vz + az * dt2;
 
-        // 局所温度のサンプリング（グリッドから取得＋緩やかに追従）
-        const gx = Math.floor(((p.z + halfSpan) / (halfSpan * 2)) * this.gridRes);
-        const gy = Math.floor(((p.y + halfSpan) / (halfSpan * 2)) * this.gridRes);
+        // 局所温度のサンプリング（ルート空間のグリッドから取得）
+        const gx = Math.floor(((rootZ + halfSpan) / (halfSpan * 2)) * this.gridRes);
+        const gy = Math.floor(((rootY + halfSpan) / (halfSpan * 2)) * this.gridRes);
         let targetT = this.ambientTemp;
         if (gx >= 0 && gx < this.gridRes && gy >= 0 && gy < this.gridRes) {
           const gridT = this.temperatures[gy * this.gridRes + gx];
-          const exp = Math.max(0.18, Math.min(1.0, -p.x * 0.95 + 0.38));
+          const exp = Math.max(0.18, Math.min(1.0, -rootX * 0.95 + 0.38));
           targetT = this.ambientTemp + (Math.max(gridT, avgHitTemp * 0.85) - this.ambientTemp) * exp;
         }
         st.nodeTemps[k] += (targetT - st.nodeTemps[k]) * Math.min(1, clampedDt * 5.0);
@@ -732,10 +754,19 @@ class TargetModel {
       const posAttr = activeMesh.geometry.attributes.position;
       const count = colorAttr.count;
 
+      const rotY = (this.targetType === 'head' && this.headMeshGroup) ? this.headMeshGroup.rotation.y : 0;
+      const posY = (this.targetType === 'head' && this.headMeshGroup) ? this.headMeshGroup.position.y : 0;
+      const cosR = Math.cos(rotY);
+      const sinR = Math.sin(rotY);
+
       for (let i = 0; i < count; i++) {
-        const vy = posAttr.getY(i);
-        const vz = posAttr.getZ(i);
-        const vx = posAttr.getX(i);
+        const lvy = posAttr.getY(i);
+        const lvz = posAttr.getZ(i);
+        const lvx = posAttr.getX(i);
+
+        const vx = (this.targetType === 'head') ? (lvx * cosR + lvz * sinR) : lvx;
+        const vy = (this.targetType === 'head') ? (lvy + posY) : lvy;
+        const vz = (this.targetType === 'head') ? (-lvx * sinR + lvz * cosR) : lvz;
 
         const gx = Math.floor(((vz + halfSpan) / (halfSpan * 2)) * this.gridRes);
         const gy = Math.floor(((vy + halfSpan) / (halfSpan * 2)) * this.gridRes);
