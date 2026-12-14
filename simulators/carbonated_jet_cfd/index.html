@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v27">
+  <link rel="stylesheet" href="style.css?v=20261214v28">
 </head>
 <body>
   <div class="app-shell">
@@ -119,6 +119,15 @@
 
           <div class="control-group">
             <div class="control-head">
+              <label for="sugarSlider">糖度（砂糖質量分率 $w$：粘度 $\mu(w,T)$・密度）</label>
+              <span id="sugarVal" class="ctrl-val">0 wt% (μ=0.89 cP)</span>
+            </div>
+            <input id="sugarSlider" type="range" min="0" max="75" step="1" value="0">
+            <div class="control-sub">0%:無糖 ｜ 11%:通常コーラ ｜ 60〜73%:高粘度シロップ（拡散抑制・管摩擦増）</div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
               <label for="sealPressureSlider">初期封入圧 $P_{\mathrm{seal}}$（ガスボリューム）</label>
               <span id="sealPressureVal" class="ctrl-val">0.42 MPa</span>
             </div>
@@ -191,6 +200,7 @@
           <div class="metrics-grid">
             <div class="m-box"><span class="m-lbl">ヘンリー溶解度 $H^{cp}$</span><strong id="valHenry">--</strong></div>
             <div class="m-box"><span class="m-lbl">過飽和度 $S$</span><strong id="valSupersat">--</strong></div>
+            <div class="m-box"><span class="m-lbl">液相粘度 $\mu$ / 密度 $\rho$</span><strong id="valViscosity">--</strong></div>
             <div class="m-box"><span class="m-lbl">ノズル噴出流速 $v_{\mathrm{exit}}$</span><strong id="valVelocity">--</strong></div>
             <div class="m-box"><span class="m-lbl">管摩擦・縮流損失 $\Delta P_{\mathrm{loss}}$</span><strong id="valLoss">--</strong></div>
             <div class="m-box"><span class="m-lbl">現在噴流高さ $H_{\mathrm{jet}}$</span><strong id="valJetH">--</strong></div>
@@ -239,10 +249,10 @@
       </div>
       <div class="modal-body">
         <div class="theory-block">
-          <h3>1. ヘンリーの法則と気泡核生成・成長の温度依存性</h3>
-          <p>液体中の溶存 CO₂ 濃度 $C_{\mathrm{CO_2}}$ は気相分圧 $P$ に比例し、溶解度 $H^{cp}(T)$ は温度上昇とともに低下します。さらに高温では表面張力 $\sigma(T)$ と水粘度 $\mu_w(T)$ が低下するため、臨界核半径 $r^* = 2\sigma/\Delta P$ の減少と Stokes-Einstein 則による CO₂ 拡散係数 $D_{\mathrm{CO_2}}(T)$ の増加が同時に起こり、発泡・成長速度が理論的に急増します。</p>
+          <h3>1. ヘンリーの法則と気泡核生成・糖液粘度の温度依存性</h3>
+          <p>液体中の溶存 CO₂ 濃度 $C_{\mathrm{CO_2}}$ は気相分圧 $P$ に比例し、溶解度 $H^{cp}(T)$ は温度上昇とともに低下します。糖度（スクロース質量分率 $w$）が増えると Génotelle の相関式に従って液相粘度 $\mu(w,T)$ が指数関数的に急増（低温ほど顕著）し、Stokes-Einstein 則 $D_{\mathrm{CO_2}} \propto T/\mu$ による拡散・発泡抑制と、ノズル内レイノルズ数 $Re = \rho v d / \mu$ の低下による粘性摩擦損失増大が生じます。</p>
           <div class="eq-box">
-            $$H^{cp}(T) = H_0 \exp\!\left[\frac{-\Delta H_{\mathrm{sol}}}{R}\left(\frac{1}{T}-\frac{1}{T_0}\right)\right], \quad D_{\mathrm{CO_2}}(T) \propto \frac{T}{\mu_w(T)}, \quad r^* = \frac{2\sigma(T)}{\Delta P}$$
+            $$H^{cp}(T) = H_0 \exp\!\left[\frac{-\Delta H_{\mathrm{sol}}}{R}\left(\frac{1}{T}-\frac{1}{T_0}\right)\right], \quad D_{\mathrm{CO_2}}(w,T) \propto \frac{T}{\mu(w,T)}, \quad f(Re) = \max\!\left(\frac{64}{Re},\ 0.3164\,Re^{-0.25}\right)$$
           </div>
         </div>
         <div class="theory-block">
@@ -268,6 +278,6 @@
     </div>
   </div>
 
-  <script src="carbonated_jet.js?v=20261214v27"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+  <script src="carbonated_jet.js?v=20261214v28"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 </body>
 </html>

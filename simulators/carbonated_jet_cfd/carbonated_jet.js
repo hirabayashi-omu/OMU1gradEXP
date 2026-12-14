@@ -54,6 +54,7 @@ const state = {
   running: true,
   dropped: false,
   tempC: 25,
+  sugarPct: 0,
   sealPressureMPa: 0.42,
   material: 'mentos',
   mentosCount: 5,
@@ -86,6 +87,8 @@ const state = {
   H_henry: 3.4e-4,
   D_CO2: 1.92e-9,
   sigma_liq: 0.072,
+  mu_liq: 0.00089,
+  rho_liq: 998,
   r_crit_um: 1.0,
   supersat: 0,
 
@@ -129,12 +132,12 @@ function init() {
     'btnMentosDrop', 'btnPlayPause', 'btnReset', 'btnTheory', 'btnCloseTheory', 'theoryModal',
     'statusBadge', 'heightBadge', 'pressureBadge', 'gaGenBadge',
     'nucleationDesc', 'nozzleDesc',
-    'tempSlider', 'tempVal', 'sealPressureSlider', 'sealPressureVal',
+    'tempSlider', 'tempVal', 'sugarSlider', 'sugarVal', 'sealPressureSlider', 'sealPressureVal',
     'materialSelect', 'mentosCountSlider', 'mentosCountVal',
     'btnRunGA', 'btnStraightNozzle', 'nozzleDiaSlider', 'nozzleDiaVal', 'nozzleAngleSlider', 'nozzleAngleVal',
     'nozzleLenSlider', 'nozzleLenVal', 'turbIntensitySlider', 'turbIntensityVal', 'chkShowMesh',
     'btnZoomIn', 'btnZoomOut', 'btnZoomReset', 'zoomLabel',
-    'valHenry', 'valSupersat', 'valVelocity', 'valLoss', 'valJetH', 'valMaxJetH', 'gaResultBox',
+    'valHenry', 'valSupersat', 'valViscosity', 'valVelocity', 'valLoss', 'valJetH', 'valMaxJetH', 'gaResultBox',
     'massBalanceBadge', 'valLiqBalance', 'barLiqRem', 'barLiqOut',
     'valCO2Balance', 'barCO2Diss', 'barCO2Head', 'barCO2Out', 'valCO2Detail'
   ];
@@ -212,28 +215,43 @@ function initMicroBubbles() {
   }
 }
 
-function henryConstant(tempC) {
+function henryConstant(tempC, sugarPct = state.sugarPct) {
   const T = tempC + 273.15;
-  return PHYS.H0_CO2 * Math.exp(PHYS.dH_sol_R * (1 / T - 1 / 298.15));
+  const w = Math.max(0, Math.min(0.75, (sugarPct || 0) / 100));
+  // van 't Hoff式 + スクロース添加によるSechenov溶解度低下効果
+  return PHYS.H0_CO2 * Math.exp(PHYS.dH_sol_R * (1 / T - 1 / 298.15)) * Math.exp(-0.35 * w);
 }
 
-function liquidTransportProps(tempC) {
+function liquidTransportProps(tempC, sugarPct = state.sugarPct) {
   const T = tempC + 273.15;
-  // 水の表面張力 σ(T) [N/m]
-  const sigma = Math.max(0.055, 0.07275 * (1 - 0.00215 * (T - 293.15)));
-  // 水の粘度 μ_w(T) [Pa·s] (Vogel式)
+  const w = Math.max(0, Math.min(0.75, (sugarPct || 0) / 100));
+  // 純水の密度 ρ_w(T) とスクロース水溶液密度 ρ(w, T) [kg/m^3]
+  const rho_wT = 999.84 - 0.067 * tempC - 0.0045 * tempC * tempC;
+  const rho = rho_wT * (1 + 0.386 * w + 0.14 * w * w);
+  // 表面張力 σ(w, T) [N/m]
+  const sigma = Math.max(0.055, 0.07275 * (1 - 0.00215 * (T - 293.15)) * (1 + 0.06 * w));
+  // 純水粘度 μ_w(T) (Vogel式) と スクロース水溶液粘度 μ(w, T) (Génotelle 1978 相関式) [Pa·s]
   const mu_w = 2.414e-5 * Math.pow(10, 247.8 / (T - 140));
+  const xSuc = (w / 342.3) / (w / 342.3 + (1 - w) / 18.01528);
+  const phi = (30 - tempC) / (91 + tempC);
+  const muGenoRatio = Math.pow(10, 22.46 * xSuc + phi * 43.1 * Math.pow(xSuc, 1.25));
+  const mu = mu_w * muGenoRatio;
   const mu_ref = 2.414e-5 * Math.pow(10, 247.8 / (298.15 - 140));
-  // Stokes-Einstein則による液相CO2拡散係数 D_CO2(T) [m^2/s]
-  const D_CO2 = 1.92e-9 * (T / 298.15) * (mu_ref / mu_w);
-  return { sigma, mu_w, D_CO2 };
+  // Stokes-Einstein則による液相CO2拡散係数 D_CO2(w, T) [m^2/s]
+  const D_CO2 = 1.92e-9 * (T / 298.15) * (mu_ref / mu);
+  return { sigma, mu, rho, D_CO2 };
 }
 
 function resetBottle() {
   state.dropped = false;
   state.time = 0;
   state.V_liq = PHYS.V_liq0;
-  state.H_henry = henryConstant(state.tempC);
+  const props = liquidTransportProps(state.tempC, state.sugarPct);
+  state.mu_liq = props.mu;
+  state.rho_liq = props.rho;
+  state.sigma_liq = props.sigma;
+  state.D_CO2 = props.D_CO2;
+  state.H_henry = henryConstant(state.tempC, state.sugarPct);
   state.C_CO2 = state.H_henry * (state.sealPressureMPa * 1e6);
   const T = state.tempC + 273.15;
   const V_head = PHYS.V_bottle - state.V_liq;
@@ -304,6 +322,13 @@ function bindEvents() {
     if (!state.dropped) resetBottle();
     else syncUI();
   });
+  if (el.sugarSlider) {
+    el.sugarSlider.addEventListener('input', () => {
+      state.sugarPct = parseFloat(el.sugarSlider.value);
+      if (!state.dropped) resetBottle();
+      else syncUI();
+    });
+  }
   el.sealPressureSlider.addEventListener('input', () => {
     state.sealPressureMPa = parseFloat(el.sealPressureSlider.value);
     if (!state.dropped) resetBottle();
@@ -431,6 +456,12 @@ function updateProfileFromSliders() {
 
 function syncUI() {
   el.tempVal.textContent = `${state.tempC} ℃`;
+  if (el.sugarVal) {
+    const p = liquidTransportProps(state.tempC, state.sugarPct);
+    const cp = p.mu * 1000;
+    const cpStr = cp >= 100 ? cp.toFixed(0) : (cp >= 10 ? cp.toFixed(1) : cp.toFixed(2));
+    el.sugarVal.textContent = `${state.sugarPct} wt% (μ=${cpStr} cP)`;
+  }
   el.sealPressureVal.textContent = `${state.sealPressureMPa.toFixed(2)} MPa`;
   el.mentosCountVal.textContent = `${state.mentosCount} 粒`;
   el.nozzleDiaVal.textContent = `${state.nozzleDiaMm.toFixed(1)} mm`;
@@ -445,17 +476,22 @@ function syncUI() {
 // ------------------------------------------------------------
 // 物理モデル（ヘンリー則 + 発泡核生成 + 内圧 + 自由形状ノズル損失）
 // ------------------------------------------------------------
-function nozzleLossCoeff(d_m, theta_deg, L_m, r1 = state.nozzleR1, r2 = state.nozzleR2) {
-  // 多点流路 [r0=1.0(22mm), r1, r2, r3=d/22mm] に沿った急縮小/急拡大剥離損失＋管摩擦損失
+function nozzleLossCoeff(d_m, theta_deg, L_m, r1 = state.nozzleR1, r2 = state.nozzleR2, v_est = 6.0, mu_liq = state.mu_liq, rho_liq = state.rho_liq) {
+  // 多点流路 [r0=1.0(22mm), r1, r2, r3=d/22mm] に沿った急縮小/急拡大剥離損失＋Re依存管摩擦損失
   const r3 = Math.max(0.10, d_m / 0.022);
   const pts = [1.0, r1, r2, r3];
-  const f = 0.028;
   const ds = L_m / 3;
+  const vRef = Math.max(0.5, v_est || 6.0);
+  const muEff = Math.max(1e-4, mu_liq || 0.00089);
+  const rhoEff = rho_liq || PHYS.rho_w;
   let K_total = 0;
   for (let i = 0; i < 3; i++) {
     const a1 = pts[i] * pts[i];
     const a2 = pts[i + 1] * pts[i + 1];
     const d_seg = Math.max(0.002, 0.022 * 0.5 * (pts[i] + pts[i + 1]));
+    const v_seg = vRef * Math.pow(r3 / Math.max(0.1, 0.5 * (pts[i] + pts[i + 1])), 2);
+    const Re_seg = Math.max(0.5, (rhoEff * v_seg * d_seg) / muEff);
+    const f = Re_seg < 2100 ? (64 / Re_seg) : Math.max(0.024, 0.3164 * Math.pow(Re_seg, -0.25));
     const velRatioSq = Math.pow(r3 / Math.max(0.1, pts[i + 1]), 4); // 出口速度基準への換算
 
     if (a2 < a1) {
@@ -474,11 +510,14 @@ function nozzleLossCoeff(d_m, theta_deg, L_m, r1 = state.nozzleR1, r2 = state.no
 
 function stepBottlePhysics(dt, simState = state, record = true) {
   const T = simState.tempC + 273.15;
-  const H = henryConstant(simState.tempC);
-  const props = liquidTransportProps(simState.tempC);
+  const sugarPct = simState.sugarPct !== undefined ? simState.sugarPct : state.sugarPct;
+  const H = henryConstant(simState.tempC, sugarPct);
+  const props = liquidTransportProps(simState.tempC, sugarPct);
   simState.H_henry = H;
   simState.D_CO2 = props.D_CO2;
   simState.sigma_liq = props.sigma;
+  simState.mu_liq = props.mu;
+  simState.rho_liq = props.rho;
 
   const mat = MATERIALS[simState.material];
   const d_m = simState.nozzleDiaMm / 1000;
@@ -514,10 +553,10 @@ function stepBottlePhysics(dt, simState = state, record = true) {
       const targetVoid = Math.min(0.45, 0.22 * catFactor * Math.min(2.0, S) * 0.35);
       simState.voidFrac += (targetVoid - simState.voidFrac) * Math.min(1, h * 5);
 
-      // ノズル噴出計算（大口径ほど内圧が抜けやすく、小口径ほど摩擦・空気抗力が増大）
+      // ノズル噴出計算（大口径ほど内圧が抜けやすく、小口径・高粘度ほど摩擦・Re損失が増大）
       const dP = Math.max(0, P_gas - PHYS.P_atm);
-      const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m, simState.nozzleR1, simState.nozzleR2);
-      const rho_mix = (1 - simState.voidFrac) * PHYS.rho_w + simState.voidFrac * 2.0;
+      const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m, simState.nozzleR1, simState.nozzleR2, simState.v_exit || 4.0, props.mu, props.rho);
+      const rho_mix = (1 - simState.voidFrac) * props.rho + simState.voidFrac * 2.0;
 
       const v_exit = Math.sqrt((2 * dP) / (rho_mix * (1 + K_loss)));
       simState.v_exit = v_exit;
@@ -595,43 +634,51 @@ function stepCFD(dt) {
 
   // ノズル出口（下端中央）に速度指定＋乱流強度I (1-5%) を注入（k-ω SST 境界条件）
   const I_turb = state.turbIntensityPct / 100;
-  if (state.v_exit > 0.2) {
-    const cx = Math.floor(nx / 2);
-    const halfW = state.nozzleDiaMm > 14 ? 1 : 0;
-    // 噴流高さ H_jet に素早く到達・追従する無次元注入速度スケール
-    const vScale = Math.min(28.0, 4.5 + Math.sqrt(Math.max(0, state.jetHeight)) * 7.8);
-    const fillAlpha = Math.min(1.0, 0.72 + (state.nozzleDiaMm / 22) * 0.28);
+  const cx = Math.floor(nx / 2);
+  const halfW = state.nozzleDiaMm > 14 ? 1 : 0;
+  const vScale = Math.min(28.0, 4.5 + Math.sqrt(Math.max(0, state.jetHeight)) * 7.8);
+  const fillAlpha = Math.min(1.0, 0.78 + (state.nozzleDiaMm / 22) * 0.22);
+  const injectInlet = () => {
+    if (state.v_exit <= 0.2) return;
     for (let i = cx - halfW; i <= cx + halfW; i++) {
       if (i > 1 && i < nx - 2) {
-        const turbFluct = (Math.random() - 0.5) * 0.35 * I_turb * vScale;
+        const turbFluct = (Math.random() - 0.5) * 0.25 * I_turb * vScale;
         CFD.u[idx(i, ny - 3)] += turbFluct;
-        CFD.v[idx(i, ny - 3)] = -vScale * (1 + (Math.random() - 0.5) * I_turb);
+        CFD.v[idx(i, ny - 3)] = -vScale * (1 + (Math.random() - 0.5) * 0.5 * I_turb);
         CFD.v[idx(i, ny - 4)] = -vScale * 0.98;
-        CFD.v[idx(i, ny - 5)] = -vScale * 0.95;
+        CFD.v[idx(i, ny - 5)] = -vScale * 0.96;
         CFD.dens[idx(i, ny - 3)] = fillAlpha;
-        CFD.dens[idx(i, ny - 4)] = fillAlpha * 0.98;
-        CFD.dens[idx(i, ny - 5)] = fillAlpha * 0.95;
+        CFD.dens[idx(i, ny - 4)] = fillAlpha;
+        CFD.dens[idx(i, ny - 5)] = fillAlpha * 0.98;
       }
     }
-  }
+  };
+  injectInlet();
 
-  // k-ω SST 渦粘性拡散＋実スケール座標(groundY基準)に厳密整合した重力・VOF保持
-  const nut_factor = 0.005 + 0.16 * I_turb;
+  // k-ω SST 渦粘性拡散＋実スケール座標(groundY基準)に厳密整合した重力・傘状広がり・VOF保持
+  const nut_factor = 0.005 + 0.14 * I_turb;
   const groundY = 434, pxPerM = 48.0, nozY = groundY - 16 - 3, cfdY = 20, cfdH = nozY - cfdY;
   const targetH = Math.max(0.42, state.jetHeight);
   for (let j = 1; j < ny - 1; j++) {
     const yPx = cfdY + 0.5 * (CFD.yNorm[j] + CFD.yNorm[j + 1]) * cfdH;
     const yMeters = (groundY - yPx) / pxPerM;
     const aboveJet = yMeters > targetH;
+    const nearTip = yMeters > targetH * 0.84 && yMeters <= targetH * 1.04;
     for (let i = 1; i < nx - 1; i++) {
       const k = idx(i, j);
       const lapU = 0.25 * (CFD.u[idx(i - 1, j)] + CFD.u[idx(i + 1, j)] + CFD.u[idx(i, j - 1)] + CFD.u[idx(i, j + 1)]) - CFD.u[k];
       const lapV = 0.25 * (CFD.v[idx(i - 1, j)] + CFD.v[idx(i + 1, j)] + CFD.v[idx(i, j - 1)] + CFD.v[idx(i, j + 1)]) - CFD.v[k];
-      const hasLiquid = CFD.dens[k] > 0.02;
-      const gravPull = hasLiquid ? (aboveJet ? 28.0 : 0.12) * dt : 0;
-      const damp = hasLiquid ? (aboveJet ? 0.78 : 0.998) : 0.90;
+      const hasLiquid = CFD.dens[k] > 0.04;
+      const gravPull = hasLiquid ? (aboveJet ? 30.0 : (nearTip ? 6.0 : 0.10)) * dt : 0;
+      const damp = hasLiquid ? (aboveJet ? 0.72 : 0.998) : (yMeters > targetH * 1.06 ? 0.72 : 0.88);
       CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * damp;
       CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * damp + gravPull;
+
+      // 頂点付近の液相は連続の式により左右へ傘状に広がって重力落下する
+      if (hasLiquid && nearTip && i !== cx) {
+        const dir = i < cx ? -1 : 1;
+        CFD.u[k] += dir * 1.8 * dt * Math.min(2.5, Math.abs(CFD.v[k]) * 0.2 + 0.8);
+      }
 
       // 床面近傍 (j >= ny - 3) では落下フラックスを受け取りつつ過度な蓄積を防ぐ
       if (j >= ny - 3) {
@@ -639,8 +686,9 @@ function stepCFD(dt) {
       } else if (aboveJet) {
         CFD.dens[k] *= 0.35;
       } else {
-        const a = CFD.dens[k] * 0.997;
-        CFD.dens[k] = a > 0.08 ? Math.min(1.0, a * 1.005) : a * 0.92;
+        // 界面圧縮（MULES的シャープ化）：液柱コアを濃く保ち、希薄な霧を消す
+        const a = CFD.dens[k];
+        CFD.dens[k] = a > 0.15 ? Math.min(1.0, a * 1.02) : a * 0.82;
       }
     }
   }
@@ -680,31 +728,37 @@ function stepCFD(dt) {
     }
   }
 
-  // 移流 (非均等メッシュの局所セル幅を考慮した Semi-Lagrangian)
-  CFD.u0.set(CFD.u);
-  CFD.v0.set(CFD.v);
-  CFD.dens0.set(CFD.dens);
-  for (let j = 1; j < ny - 1; j++) {
-    const dyCell = Math.max(0.32, (CFD.yNorm[j + 1] - CFD.yNorm[j]) * ny);
-    const yPx = cfdY + 0.5 * (CFD.yNorm[j] + CFD.yNorm[j + 1]) * cfdH;
-    const yMeters = (groundY - yPx) / pxPerM;
-    const excess = yMeters - targetH;
-    const capFactor = excess > 0 ? Math.max(0.0, 1.0 - excess * 4.5) : 1.0;
-    for (let i = 1; i < nx - 1; i++) {
-      const dxCell = Math.max(0.32, (CFD.xNorm[i + 1] - CFD.xNorm[i]) * nx);
-      let x = i - (dt * nx * 0.45 * CFD.u0[idx(i, j)]) / dxCell;
-      let y = j - (dt * ny * 0.65 * CFD.v0[idx(i, j)]) / dyCell;
-      x = Math.max(0.5, Math.min(nx - 1.5, x));
-      y = Math.max(0.5, Math.min(ny - 1.5, y));
-      const i0 = Math.floor(x), j0 = Math.floor(y);
-      const s1 = x - i0, s0 = 1 - s1;
-      const t1 = y - j0, t0 = 1 - t1;
-      const bilerp = (arr) =>
-        s0 * (t0 * arr[idx(i0, j0)] + t1 * arr[idx(i0, j0 + 1)]) +
-        s1 * (t0 * arr[idx(i0 + 1, j0)] + t1 * arr[idx(i0 + 1, j0 + 1)]);
-      CFD.u[idx(i, j)] = bilerp(CFD.u0);
-      CFD.v[idx(i, j)] = bilerp(CFD.v0);
-      CFD.dens[idx(i, j)] = bilerp(CFD.dens0) * capFactor;
+  // 移流 (4サブステップ分割＋非均等メッシュの局所セル幅考慮 Semi-Lagrangian で連続液柱を保持)
+  const advSub = 4;
+  const adt = dt / advSub;
+  for (let sub = 0; sub < advSub; sub++) {
+    injectInlet();
+    CFD.u0.set(CFD.u);
+    CFD.v0.set(CFD.v);
+    CFD.dens0.set(CFD.dens);
+    const isLast = sub === advSub - 1;
+    for (let j = 1; j < ny - 1; j++) {
+      const dyCell = Math.max(0.32, (CFD.yNorm[j + 1] - CFD.yNorm[j]) * ny);
+      const yPx = cfdY + 0.5 * (CFD.yNorm[j] + CFD.yNorm[j + 1]) * cfdH;
+      const yMeters = (groundY - yPx) / pxPerM;
+      const excess = yMeters - targetH;
+      const capFactor = (isLast && excess > 0) ? Math.max(0.0, 1.0 - excess * 4.5) : 1.0;
+      for (let i = 1; i < nx - 1; i++) {
+        const dxCell = Math.max(0.32, (CFD.xNorm[i + 1] - CFD.xNorm[i]) * nx);
+        let x = i - (adt * nx * 0.45 * CFD.u0[idx(i, j)]) / dxCell;
+        let y = j - (adt * ny * 0.65 * CFD.v0[idx(i, j)]) / dyCell;
+        x = Math.max(0.5, Math.min(nx - 1.5, x));
+        y = Math.max(0.5, Math.min(ny - 1.5, y));
+        const i0 = Math.floor(x), j0 = Math.floor(y);
+        const s1 = x - i0, s0 = 1 - s1;
+        const t1 = y - j0, t0 = 1 - t1;
+        const bilerp = (arr) =>
+          s0 * (t0 * arr[idx(i0, j0)] + t1 * arr[idx(i0, j0 + 1)]) +
+          s1 * (t0 * arr[idx(i0 + 1, j0)] + t1 * arr[idx(i0 + 1, j0 + 1)]);
+        CFD.u[idx(i, j)] = bilerp(CFD.u0);
+        CFD.v[idx(i, j)] = bilerp(CFD.v0);
+        CFD.dens[idx(i, j)] = bilerp(CFD.dens0) * capFactor;
+      }
     }
   }
 }
@@ -747,9 +801,10 @@ function stepShallowWaterFloor(dt) {
       const fluxQ_R = 0.5 * (mom(hC, qC) + mom(hR, qR)) - 0.5 * (dx / Math.max(0.002, hdt)) * 0.14 * (qR - qC);
       let qNew = qC - (hdt / dx) * (fluxQ_R - fluxQ_L);
 
-      // 床面粘性・底面摩擦（濡れ先端では停止）
+      // 床面粘性・底面摩擦（粘度依存・濡れ先端では停止）
       if (hNew > 1e-5) {
-        const friction = 1 + hdt * (3.5 + 0.015 / Math.max(1e-4, hNew));
+        const muRatio = Math.min(40, Math.max(1.0, (state.mu_liq || 0.001) / 0.001));
+        const friction = 1 + hdt * (3.5 + (0.015 * Math.sqrt(muRatio)) / Math.max(1e-4, hNew));
         qNew /= friction;
       } else {
         qNew = 0;
@@ -773,6 +828,7 @@ function evaluateNozzle(diaMm, angleDeg, lenMm, r1 = 0.72, r2 = 0.48) {
   const sim = {
     dropped: true,
     tempC: state.tempC,
+    sugarPct: state.sugarPct,
     sealPressureMPa: state.sealPressureMPa,
     material: state.material,
     mentosCount: state.mentosCount,
@@ -783,7 +839,7 @@ function evaluateNozzle(diaMm, angleDeg, lenMm, r1 = 0.72, r2 = 0.48) {
     nozzleR2: r2,
     time: 0,
     V_liq: PHYS.V_liq0,
-    C_CO2: henryConstant(state.tempC) * (state.sealPressureMPa * 1e6),
+    C_CO2: henryConstant(state.tempC, state.sugarPct) * (state.sealPressureMPa * 1e6),
     n_gas: (PHYS.P_atm * (PHYS.V_bottle - PHYS.V_liq0)) / (PHYS.R * (state.tempC + 273.15)),
     P_bottle: PHYS.P_atm,
     voidFrac: 0,
@@ -939,20 +995,22 @@ function drawCFDScene(dt) {
       const k = i + j * CFD.nx;
       const spd = Math.hypot(CFD.u[k], CFD.v[k]);
       const d = CFD.dens[k];
-      if (spd > 0.12 || d > 0.03) {
-        if (d > 0.05) {
-          // VOF液相（コーラ色＋泡フォーム混合：背景に隠れない高コントラスト）
-          const alphaC = Math.min(0.90, 0.22 + d * 0.72);
-          const r = Math.round(138 + (1 - d) * 65);
-          const g = Math.round(68 + (1 - d) * 65);
-          const b = Math.round(18 + (1 - d) * 35);
+      if (spd > 0.25 || d > 0.08) {
+        if (d > 0.08) {
+          // VOF液相（連続液柱コアは高不透明コーラ色、界面は泡フォーム混合）
+          const dSharpened = Math.min(1.0, Math.pow(d, 0.72));
+          const alphaC = Math.min(0.96, 0.42 + dSharpened * 0.56);
+          const r = Math.round(128 + (1 - dSharpened) * 78);
+          const g = Math.round(58 + (1 - dSharpened) * 74);
+          const b = Math.round(14 + (1 - dSharpened) * 42);
           ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alphaC})`;
+          ctx.fillRect(x0 - 0.3, y0 - 0.3, cw + 0.9, ch + 0.9);
         } else {
           // 周囲気流の速度場コンター
-          const alpha = Math.min(0.32, spd * 0.08);
-          ctx.fillStyle = spd > 2.0 ? `rgba(239, 68, 68, ${alpha})` : `rgba(14, 165, 233, ${alpha})`;
+          const alpha = Math.min(0.24, spd * 0.06);
+          ctx.fillStyle = spd > 2.5 ? `rgba(239, 68, 68, ${alpha})` : `rgba(14, 165, 233, ${alpha})`;
+          ctx.fillRect(x0, y0, cw + 0.5, ch + 0.5);
         }
-        ctx.fillRect(x0, y0, cw + 0.5, ch + 0.5);
       }
       if (i % 2 === 0 && j % 2 === 0 && spd > 0.2) {
         const vx = x0 + cw * 0.5;
@@ -1563,6 +1621,11 @@ function updateReadouts() {
   el.pressureBadge.textContent = `P = ${(state.P_bottle / 1e6).toFixed(3)} MPa`;
   el.valHenry.textContent = `${(state.H_henry * 1e4).toFixed(2)}×10⁻⁴`;
   el.valSupersat.textContent = `${state.supersat.toFixed(2)}`;
+  if (el.valViscosity) {
+    const cp = (state.mu_liq || 0.00089) * 1000;
+    const cpStr = cp >= 100 ? cp.toFixed(0) : (cp >= 10 ? cp.toFixed(1) : cp.toFixed(2));
+    el.valViscosity.textContent = `${cpStr} cP / ${Math.round(state.rho_liq || 998)}`;
+  }
   el.valVelocity.textContent = `${state.v_exit.toFixed(1)} m/s`;
   el.valLoss.textContent = `${(state.dP_loss / 1000).toFixed(1)} kPa`;
   el.valJetH.textContent = `${state.jetHeight.toFixed(2)} m`;
