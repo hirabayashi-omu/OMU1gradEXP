@@ -53,6 +53,7 @@ const MATERIALS = {
 const state = {
   running: true,
   dropped: false,
+  capped: false,
   tempC: 25,
   sugarPct: 0,
   sealPressureMPa: 0.42,
@@ -129,7 +130,7 @@ const view = { zoom: 1.0, panX: 0, panY: 0, dragging: false, lastX: 0, lastY: 0 
 // ------------------------------------------------------------
 function init() {
   const ids = [
-    'btnMentosDrop', 'btnPlayPause', 'btnReset', 'btnTheory', 'btnCloseTheory', 'theoryModal',
+    'btnMentosDrop', 'btnToggleCap', 'btnPlayPause', 'btnReset', 'btnTheory', 'btnCloseTheory', 'theoryModal',
     'statusBadge', 'heightBadge', 'pressureBadge', 'gaGenBadge',
     'nucleationDesc', 'nozzleDesc',
     'tempSlider', 'tempVal', 'sugarSlider', 'sugarVal', 'sealPressureSlider', 'sealPressureVal',
@@ -244,6 +245,7 @@ function liquidTransportProps(tempC, sugarPct = state.sugarPct) {
 
 function resetBottle() {
   state.dropped = false;
+  state.capped = false;
   state.time = 0;
   state.V_liq = PHYS.V_liq0;
   const props = liquidTransportProps(state.tempC, state.sugarPct);
@@ -294,12 +296,23 @@ function bindEvents() {
     el.btnMentosDrop.addEventListener('click', () => {
       if (!state.dropped) {
         state.dropped = true;
+        state.capped = false;
         spawnMentosDrops();
+        syncUI();
       } else {
         resetBottle();
         state.dropped = true;
+        state.capped = false;
         spawnMentosDrops();
+        syncUI();
       }
+    });
+  }
+  if (el.btnToggleCap) {
+    el.btnToggleCap.addEventListener('click', () => {
+      if (!state.dropped) return;
+      state.capped = !state.capped;
+      syncUI();
     });
   }
   if (el.btnPlayPause) {
@@ -455,6 +468,13 @@ function updateProfileFromSliders() {
 }
 
 function syncUI() {
+  if (el.btnToggleCap) {
+    el.btnToggleCap.disabled = !state.dropped;
+    el.btnToggleCap.textContent = state.capped ? '🔓 フタを開ける（再噴出！）' : '🔒 フタを閉める（平衡化）';
+    el.btnToggleCap.style.background = state.capped ? '#fef3c7' : '';
+    el.btnToggleCap.style.borderColor = state.capped ? '#f59e0b' : '';
+    el.btnToggleCap.style.color = state.capped ? '#b45309' : '';
+  }
   el.tempVal.textContent = `${state.tempC} ℃`;
   if (el.sugarVal) {
     const p = liquidTransportProps(state.tempC, state.sugarPct);
@@ -549,56 +569,64 @@ function stepBottlePhysics(dt, simState = state, record = true) {
       simState.C_CO2 -= dn / simState.V_liq;
       simState.n_gas += dn;
 
-      // ボトル内ボイド率 α（気泡膨張）
-      const targetVoid = Math.min(0.45, 0.22 * catFactor * Math.min(2.0, S) * 0.35);
+      // ボトル内ボイド率 α（気泡膨張：ボイルの法則により内圧上昇時は圧縮）
+      const targetVoid = Math.min(0.45, 0.22 * catFactor * Math.min(2.0, S) * 0.35 * (PHYS.P_atm / P_gas));
       simState.voidFrac += (targetVoid - simState.voidFrac) * Math.min(1, h * 5);
 
-      // ノズル噴出計算（大口径ほど内圧が抜けやすく、小口径・高粘度ほど摩擦・Re損失が増大）
-      const dP = Math.max(0, P_gas - PHYS.P_atm);
-      const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m, simState.nozzleR1, simState.nozzleR2, simState.v_exit || 4.0, props.mu, props.rho);
-      const rho_mix = (1 - simState.voidFrac) * props.rho + simState.voidFrac * 2.0;
+      if (simState.capped) {
+        // 密閉中：ノズル流出ゼロ、発生したCO2がヘッドスペースへ蓄積し平衡圧 P_eq = C_CO2 / H へ連続収束
+        simState.v_exit = 0;
+        simState.dP_loss = 0;
+        simState.jetHeight = 0;
+        simState.jetFlightTimer = 0;
+      } else {
+        // ノズル噴出計算（大口径ほど内圧が抜けやすく、小口径・高粘度ほど摩擦・Re損失が増大）
+        const dP = Math.max(0, P_gas - PHYS.P_atm);
+        const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m, simState.nozzleR1, simState.nozzleR2, simState.v_exit || 4.0, props.mu, props.rho);
+        const rho_mix = (1 - simState.voidFrac) * props.rho + simState.voidFrac * 2.0;
 
-      const v_exit = Math.sqrt((2 * dP) / (rho_mix * (1 + K_loss)));
-      simState.v_exit = v_exit;
-      simState.dP_loss = dP * (K_loss / (1 + K_loss));
+        const v_exit = Math.sqrt((2 * dP) / (rho_mix * (1 + K_loss)));
+        simState.v_exit = v_exit;
+        simState.dP_loss = dP * (K_loss / (1 + K_loss));
 
-      // 流出による液体減少＆ヘッドスペースガス抜け（圧縮性等エントロピー流出＋気液スリップ比）
-      const Q_vol = A_exit * v_exit;
-      const dV_liq = Math.min(simState.V_liq - 0.0001, Q_vol * (1 - simState.voidFrac) * h * 0.65);
-      simState.V_liq -= dV_liq;
-      simState.n_CO2_out = (simState.n_CO2_out || 0) + dV_liq * simState.C_CO2;
+        // 流出による液体減少＆ヘッドスペースガス抜け（圧縮性等エントロピー流出＋気液スリップ比）
+        const Q_vol = A_exit * v_exit;
+        const dV_liq = Math.min(simState.V_liq - 0.0001, Q_vol * (1 - simState.voidFrac) * h * 0.65);
+        simState.V_liq -= dV_liq;
+        simState.n_CO2_out = (simState.n_CO2_out || 0) + dV_liq * simState.C_CO2;
 
-      // CO2気相の圧縮性等エントロピー流出（γ=1.29, 臨界圧力比でチョーク判定）＋スリップ比 S_slip
-      const gamma = 1.29;
-      const pCritRatio = Math.pow(2 / (gamma + 1), gamma / (gamma - 1)); // ≈0.547
-      const rp = Math.max(pCritRatio, PHYS.P_atm / Math.max(PHYS.P_atm, P_gas));
-      const Cd_noz = 1 / Math.sqrt(1 + K_loss);
-      const u_gas_comp = Cd_noz * Math.sqrt(
-        ((2 * gamma) / (gamma - 1)) * (PHYS.R * T / PHYS.M_CO2) * Math.max(0, 1 - Math.pow(rp, (gamma - 1) / gamma))
-      );
-      const S_slip = 1.35 + 1.8 * simState.voidFrac; // 気液スリップ比 vg / vl
-      const alpha_eff = Math.max(0.08, (simState.voidFrac * S_slip) / (1 + simState.voidFrac * (S_slip - 1)));
-      const u_gas_eff = Math.min(u_gas_comp, S_slip * v_exit);
-      const gasLeak = (P_gas / (PHYS.R * T)) * (A_exit * alpha_eff * u_gas_eff) * h * 1.45;
-      const n_atm_min = (PHYS.P_atm * (PHYS.V_bottle - simState.V_liq)) / (PHYS.R * T);
-      const n_gas_next = Math.max(n_atm_min, simState.n_gas - gasLeak);
-      simState.n_CO2_out += Math.max(0, simState.n_gas - n_gas_next);
-      simState.n_gas = n_gas_next;
+        // CO2気相の圧縮性等エントロピー流出（γ=1.29, 臨界圧力比でチョーク判定）＋スリップ比 S_slip
+        const gamma = 1.29;
+        const pCritRatio = Math.pow(2 / (gamma + 1), gamma / (gamma - 1)); // ≈0.547
+        const rp = Math.max(pCritRatio, PHYS.P_atm / Math.max(PHYS.P_atm, P_gas));
+        const Cd_noz = 1 / Math.sqrt(1 + K_loss);
+        const u_gas_comp = Cd_noz * Math.sqrt(
+          ((2 * gamma) / (gamma - 1)) * (PHYS.R * T / PHYS.M_CO2) * Math.max(0, 1 - Math.pow(rp, (gamma - 1) / gamma))
+        );
+        const S_slip = 1.35 + 1.8 * simState.voidFrac; // 気液スリップ比 vg / vl
+        const alpha_eff = Math.max(0.08, (simState.voidFrac * S_slip) / (1 + simState.voidFrac * (S_slip - 1)));
+        const u_gas_eff = Math.min(u_gas_comp, S_slip * v_exit);
+        const gasLeak = (P_gas / (PHYS.R * T)) * (A_exit * alpha_eff * u_gas_eff) * h * 1.45;
+        const n_atm_min = (PHYS.P_atm * (PHYS.V_bottle - simState.V_liq)) / (PHYS.R * T);
+        const n_gas_next = Math.max(n_atm_min, simState.n_gas - gasLeak);
+        simState.n_CO2_out += Math.max(0, simState.n_gas - n_gas_next);
+        simState.n_gas = n_gas_next;
 
-      // 噴流到達高さ H_jet（重力 + 径・速度・出口乱流強度I依存の空気抗力・拡散）
-      const I_turb = (simState.turbIntensityPct || 3.0) / 100;
-      const dragTerm = 0.085 * (1 + 5.0 * I_turb) * (PHYS.rho_air / rho_mix) * (v_exit * v_exit) / (PHYS.g * Math.max(0.002, d_m));
-      const H_jet = (v_exit * v_exit) / (2 * PHYS.g * (1 + dragTerm));
-      simState.jetHeight = H_jet;
-      if (H_jet > simState.maxJetHeight) simState.maxJetHeight = H_jet;
+        // 噴流到達高さ H_jet（重力 + 径・速度・出口乱流強度I依存の空気抗力・拡散）
+        const I_turb = (simState.turbIntensityPct || 3.0) / 100;
+        const dragTerm = 0.085 * (1 + 5.0 * I_turb) * (PHYS.rho_air / rho_mix) * (v_exit * v_exit) / (PHYS.g * Math.max(0.002, d_m));
+        const H_jet = (v_exit * v_exit) / (2 * PHYS.g * (1 + dragTerm));
+        simState.jetHeight = H_jet;
+        if (H_jet > simState.maxJetHeight) simState.maxJetHeight = H_jet;
 
-      // 落下した液体の床面への蓄積と広がり（噴出開始から滞空往復時間 t_flight 経過後に到達開始）
-      const totalOutLiq = Math.max(0, PHYS.V_liq0 - simState.V_liq);
-      simState.jetFlightTimer = (simState.jetFlightTimer || 0) + h;
-      const tFlight = Math.max(1.2, 2.0 * Math.sqrt((2 * Math.max(0.5, H_jet)) / PHYS.g));
-      if (simState.jetFlightTimer >= tFlight) {
-        simState.V_puddle += (totalOutLiq - simState.V_puddle) * Math.min(1, h / 1.4);
-        simState.puddleRadiusPx = Math.min(145, Math.sqrt(simState.V_puddle / PHYS.V_liq0) * 140);
+        // 落下した液体の床面への蓄積と広がり（噴出開始から滞空往復時間 t_flight 経過後に到達開始）
+        const totalOutLiq = Math.max(0, PHYS.V_liq0 - simState.V_liq);
+        simState.jetFlightTimer = (simState.jetFlightTimer || 0) + h;
+        const tFlight = Math.max(1.2, 2.0 * Math.sqrt((2 * Math.max(0.5, H_jet)) / PHYS.g));
+        if (simState.jetFlightTimer >= tFlight) {
+          simState.V_puddle += (totalOutLiq - simState.V_puddle) * Math.min(1, h / 1.4);
+          simState.puddleRadiusPx = Math.min(145, Math.sqrt(simState.V_puddle / PHYS.V_liq0) * 140);
+        }
       }
     } else {
       simState.v_exit = 0;
@@ -1357,6 +1385,21 @@ function drawCFDScene(dt) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+
+  if (state.capped) {
+    // 密閉キャップ（ノズル出口を封止）
+    ctx.fillStyle = '#f59e0b';
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(cx - hwOut - 4.5, yZTop - 6, (hwOut + 4.5) * 2, 7, 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#b45309';
+    ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🔒 密閉中', cx, yZTop - 10);
+  }
   ctx.restore();
 }
 
@@ -1616,7 +1659,11 @@ function drawGAChart() {
 }
 
 function updateReadouts() {
-  el.statusBadge.textContent = !state.dropped ? '開栓待機（平衡状態）' : (state.v_exit > 0.2 ? '🚀 噴流噴出中！' : '🫧 脱気完了');
+  el.statusBadge.textContent = !state.dropped
+    ? '開栓待機（平衡状態）'
+    : (state.capped
+      ? (state.supersat > 0.08 ? '🔒 密閉中（内圧上昇・平衡化中）' : '🔒 密閉中（内圧平衡到達）')
+      : (state.v_exit > 0.2 ? '🚀 噴流噴出中！' : '🫧 脱気完了'));
   el.heightBadge.textContent = `最高噴流高さ: ${state.maxJetHeight.toFixed(2)} m`;
   el.pressureBadge.textContent = `P = ${(state.P_bottle / 1e6).toFixed(3)} MPa`;
   el.valHenry.textContent = `${(state.H_henry * 1e4).toFixed(2)}×10⁻⁴`;
