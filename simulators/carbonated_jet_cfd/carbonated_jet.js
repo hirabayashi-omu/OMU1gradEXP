@@ -598,34 +598,38 @@ function stepCFD(dt) {
   if (state.v_exit > 0.2) {
     const cx = Math.floor(nx / 2);
     const halfW = state.nozzleDiaMm > 14 ? 1 : 0;
-    // 噴流高さ H_jet まで確実に到達する無次元注入速度スケール
-    const vScale = Math.min(9.0, 1.5 + Math.sqrt(Math.max(0, state.jetHeight)) * 2.25);
-    const fillAlpha = Math.min(1.0, 0.65 + (state.nozzleDiaMm / 22) * 0.35);
+    // 噴流高さ H_jet に素早く到達・追従する無次元注入速度スケール
+    const vScale = Math.min(28.0, 4.5 + Math.sqrt(Math.max(0, state.jetHeight)) * 7.8);
+    const fillAlpha = Math.min(1.0, 0.72 + (state.nozzleDiaMm / 22) * 0.28);
     for (let i = cx - halfW; i <= cx + halfW; i++) {
       if (i > 1 && i < nx - 2) {
-        const turbFluct = (Math.random() - 0.5) * 0.9 * I_turb * vScale;
+        const turbFluct = (Math.random() - 0.5) * 0.35 * I_turb * vScale;
         CFD.u[idx(i, ny - 3)] += turbFluct;
         CFD.v[idx(i, ny - 3)] = -vScale * (1 + (Math.random() - 0.5) * I_turb);
-        CFD.v[idx(i, ny - 4)] = -vScale * 0.96;
+        CFD.v[idx(i, ny - 4)] = -vScale * 0.98;
+        CFD.v[idx(i, ny - 5)] = -vScale * 0.95;
         CFD.dens[idx(i, ny - 3)] = fillAlpha;
         CFD.dens[idx(i, ny - 4)] = fillAlpha * 0.98;
+        CFD.dens[idx(i, ny - 5)] = fillAlpha * 0.95;
       }
     }
   }
 
-  // k-ω SST 渦粘性拡散＋実高さH_jetに整合した重力・VOF保持
-  const nut_factor = 0.005 + 0.18 * I_turb;
-  const hDomainM = 8.2; // CFD領域の物理高さ [m]
+  // k-ω SST 渦粘性拡散＋実スケール座標(groundY基準)に厳密整合した重力・VOF保持
+  const nut_factor = 0.005 + 0.16 * I_turb;
+  const groundY = 434, pxPerM = 48.0, nozY = groundY - 16 - 3, cfdY = 20, cfdH = nozY - cfdY;
+  const targetH = Math.max(0.42, state.jetHeight);
   for (let j = 1; j < ny - 1; j++) {
-    const yMeters = (1 - 0.5 * (CFD.yNorm[j] + CFD.yNorm[j + 1])) * hDomainM;
-    const aboveJet = yMeters > Math.max(0.15, state.jetHeight * 1.02);
+    const yPx = cfdY + 0.5 * (CFD.yNorm[j] + CFD.yNorm[j + 1]) * cfdH;
+    const yMeters = (groundY - yPx) / pxPerM;
+    const aboveJet = yMeters > targetH;
     for (let i = 1; i < nx - 1; i++) {
       const k = idx(i, j);
       const lapU = 0.25 * (CFD.u[idx(i - 1, j)] + CFD.u[idx(i + 1, j)] + CFD.u[idx(i, j - 1)] + CFD.u[idx(i, j + 1)]) - CFD.u[k];
       const lapV = 0.25 * (CFD.v[idx(i - 1, j)] + CFD.v[idx(i + 1, j)] + CFD.v[idx(i, j - 1)] + CFD.v[idx(i, j + 1)]) - CFD.v[k];
       const hasLiquid = CFD.dens[k] > 0.02;
-      const gravPull = hasLiquid ? (aboveJet ? 12.0 : 0.35) * dt : 0;
-      const damp = hasLiquid ? (aboveJet ? 0.92 : 0.996) : 0.90;
+      const gravPull = hasLiquid ? (aboveJet ? 28.0 : 0.12) * dt : 0;
+      const damp = hasLiquid ? (aboveJet ? 0.78 : 0.998) : 0.90;
       CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * damp;
       CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * damp + gravPull;
 
@@ -633,10 +637,10 @@ function stepCFD(dt) {
       if (j >= ny - 3) {
         CFD.dens[k] = Math.min(1.0, CFD.dens[k] * 0.95);
       } else if (aboveJet) {
-        CFD.dens[k] *= 0.80; // 到達高さHを超えた領域は落下・消散
+        CFD.dens[k] *= 0.35;
       } else {
-        const a = CFD.dens[k] * 0.996;
-        CFD.dens[k] = a > 0.10 ? Math.min(1.0, a * 1.003) : a * 0.94;
+        const a = CFD.dens[k] * 0.997;
+        CFD.dens[k] = a > 0.08 ? Math.min(1.0, a * 1.005) : a * 0.92;
       }
     }
   }
@@ -676,14 +680,20 @@ function stepCFD(dt) {
     }
   }
 
-  // 移流 (Semi-Lagrangian)
+  // 移流 (非均等メッシュの局所セル幅を考慮した Semi-Lagrangian)
   CFD.u0.set(CFD.u);
   CFD.v0.set(CFD.v);
   CFD.dens0.set(CFD.dens);
   for (let j = 1; j < ny - 1; j++) {
+    const dyCell = Math.max(0.32, (CFD.yNorm[j + 1] - CFD.yNorm[j]) * ny);
+    const yPx = cfdY + 0.5 * (CFD.yNorm[j] + CFD.yNorm[j + 1]) * cfdH;
+    const yMeters = (groundY - yPx) / pxPerM;
+    const excess = yMeters - targetH;
+    const capFactor = excess > 0 ? Math.max(0.0, 1.0 - excess * 4.5) : 1.0;
     for (let i = 1; i < nx - 1; i++) {
-      let x = i - dt * nx * 0.35 * CFD.u0[idx(i, j)];
-      let y = j - dt * ny * 0.35 * CFD.v0[idx(i, j)];
+      const dxCell = Math.max(0.32, (CFD.xNorm[i + 1] - CFD.xNorm[i]) * nx);
+      let x = i - (dt * nx * 0.45 * CFD.u0[idx(i, j)]) / dxCell;
+      let y = j - (dt * ny * 0.65 * CFD.v0[idx(i, j)]) / dyCell;
       x = Math.max(0.5, Math.min(nx - 1.5, x));
       y = Math.max(0.5, Math.min(ny - 1.5, y));
       const i0 = Math.floor(x), j0 = Math.floor(y);
@@ -694,7 +704,7 @@ function stepCFD(dt) {
         s1 * (t0 * arr[idx(i0 + 1, j0)] + t1 * arr[idx(i0 + 1, j0 + 1)]);
       CFD.u[idx(i, j)] = bilerp(CFD.u0);
       CFD.v[idx(i, j)] = bilerp(CFD.v0);
-      CFD.dens[idx(i, j)] = bilerp(CFD.dens0);
+      CFD.dens[idx(i, j)] = bilerp(CFD.dens0) * capFactor;
     }
   }
 }
