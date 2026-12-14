@@ -1511,67 +1511,107 @@ function drawNucleationMicro(dt) {
   const W = canvases.nucleationCanvas.width, H = canvases.nucleationCanvas.height;
   ctx.clearRect(0, 0, W, H);
 
-  ctx.fillStyle = '#fef3c7';
+  // 溶存CO2残量に応じて背景の炭酸濃度感を変化
+  const co2Init = Math.max(1e-6, henryConstant(state.tempC, state.sugarPct) * (state.sealPressureMPa * 1e6));
+  const co2Ratio = Math.max(0, Math.min(1, state.C_CO2 / co2Init));
+  const bgAlpha = (0.35 + 0.65 * co2Ratio).toFixed(2);
+  ctx.fillStyle = `rgba(254, 243, 199, ${bgAlpha})`;
   ctx.fillRect(0, 0, W, H);
 
   // 左側：投入物表面（多孔質気孔）
   const mat = MATERIALS[state.material];
-  ctx.fillStyle = mat.color;
+  ctx.fillStyle = state.dropped ? mat.color : '#e2e8f0';
   ctx.fillRect(0, 0, 34, H);
   ctx.strokeStyle = '#94a3b8';
   ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(34, H); ctx.stroke();
 
   // 微細気孔 (air pockets)
-  ctx.fillStyle = 'rgba(51, 65, 85, 0.35)';
+  ctx.fillStyle = state.dropped ? 'rgba(51, 65, 85, 0.38)' : 'rgba(100, 116, 139, 0.22)';
   const pores = Math.round(5 + 16 * mat.siteDensity);
   for (let p = 0; p < pores; p++) {
     ctx.beginPath();
-    ctx.arc(31, 14 + (p / pores) * (H - 24), 2.3, 0, Math.PI * 2);
+    ctx.arc(31, 22 + (p / pores) * (H - 30), 2.3, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // 気泡の付着・成長・離脱（拡散係数 D_CO2(T) と表面張力 σ(T) の温度依存性を反映）
-  const activeN = Math.round(8 + 26 * mat.siteDensity);
+  // メントス投入状況 ＆ 溶存CO2減少に伴う発泡減衰
+  const baseActiveN = Math.round(8 + 26 * mat.siteDensity);
+  const satFactor = Math.max(0, Math.min(1, state.supersat / 1.4));
+  const liqFactor = Math.max(0, Math.min(1, state.V_liq / PHYS.V_liq0));
+  const activeRatio = state.dropped ? Math.min(1, satFactor * (0.35 + 0.65 * liqFactor)) : 0;
+  const activeN = state.dropped ? Math.round(baseActiveN * activeRatio) : 0;
+
   const diffRatio = (state.D_CO2 || 1.92e-9) / 1.92e-9;
   const sigmaRatio = 0.072 / (state.sigma_liq || 0.072);
-  const growthRate = ((0.5 + state.supersat * 0.6) * diffRatio * sigmaRatio) / mat.surfTensionFactor;
-  for (let i = 0; i < activeN; i++) {
+  // 過飽和度 S=0（溶解量減少・平衡到達）に向かって発泡速度もゼロへ減衰
+  const growthRate = state.dropped
+    ? ((state.supersat * 1.15) * diffRatio * sigmaRatio) / mat.surfTensionFactor
+    : 0;
+
+  for (let i = 0; i < baseActiveN; i++) {
     const b = microBubbles[i];
-    if (state.running) {
+    const isActiveSite = i < activeN;
+    if (state.running && state.dropped) {
       if (b.attached) {
-        b.r += growthRate * 1.4 * dt;
-        const detachR = 2.5 + mat.muStatic * 4.5;
-        if (b.r >= detachR) {
-          b.attached = false;
-          b.vx = 18 + Math.random() * 25;
-          b.vy = -45 - Math.random() * 35;
+        if (isActiveSite && growthRate > 0.02) {
+          b.r += growthRate * 1.4 * dt;
+          const detachR = 2.5 + mat.muStatic * 4.5;
+          if (b.r >= detachR) {
+            b.attached = false;
+            b.vx = 18 + Math.random() * 25;
+            b.vy = -45 - Math.random() * 35;
+          }
+        } else {
+          // 溶解量が減って活性が落ちた気孔では気泡が縮小
+          b.r = Math.max(0, b.r - 1.5 * dt);
         }
       } else {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        b.r += growthRate * 0.6 * dt;
+        b.r += growthRate * 0.5 * dt;
         if (b.y < -10 || b.x > W + 10) {
-          b.x = 34;
-          b.y = 28 + Math.random() * (H - 40);
-          b.r = 1.3;
-          b.attached = true;
+          if (isActiveSite) {
+            b.x = 34;
+            b.y = 28 + Math.random() * (H - 40);
+            b.r = 1.2;
+            b.attached = true;
+          }
         }
       }
     }
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    ctx.strokeStyle = '#0284c7';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.arc(b.x, b.y, Math.min(9, b.r), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    if (state.dropped && b.r > 0.4 && (isActiveSite || !b.attached)) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, Math.min(9, b.r), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 
-  ctx.fillStyle = '#475569';
+  if (!state.dropped) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 10.5px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🍬 メントス投入で発泡開始', (34 + W) / 2, H / 2 - 4);
+    ctx.font = '600 9.5px "Zen Maru Gothic", sans-serif';
+    ctx.fillText(`（未投入：S=${state.supersat.toFixed(2)}）`, (34 + W) / 2, H / 2 + 12);
+  } else if (activeN === 0 && state.supersat <= 0.05) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(state.capMode === 'seal' ? '🔒 内圧平衡到達（発泡停止）' : '🫧 溶存CO₂低下（発泡停止）', (34 + W) / 2, H / 2);
+  }
+
+  // 上部情報帯（気泡と重ならないよう半透明背景）
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillRect(35, 0, W - 35, 20);
+  ctx.fillStyle = '#334155';
   ctx.font = '700 9.5px "Zen Maru Gothic", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`核密度:${Math.round(mat.siteDensity * 100)}%｜D=${((state.D_CO2 || 1.92e-9) * 1e9).toFixed(2)}e-9`, 40, 14);
+  ctx.fillText(`活性核:${activeN}/${baseActiveN}｜残CO₂:${Math.round(co2Ratio * 100)}%｜D=${((state.D_CO2 || 1.92e-9) * 1e9).toFixed(2)}e-9`, 39, 13);
   if (el.nucleationDesc) {
     el.nucleationDesc.textContent = `表面張力 σ=${((state.sigma_liq || 0.072) * 1000).toFixed(1)}mN/m / 臨界核半径 r*=${(state.r_crit_um || 1).toFixed(2)}μm`;
   }
