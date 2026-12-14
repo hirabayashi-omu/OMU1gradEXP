@@ -308,7 +308,7 @@ function stepBottlePhysics(dt, simState = state, record = true) {
     if (simState.dropped && simState.V_liq > 0.00015) {
       // 核生成・脱気速度 [mol/s]（メントス多孔質＋界面活性剤で大幅加速）
       const catFactor = (mat.siteDensity / mat.surfTensionFactor) * (0.45 + 0.16 * simState.mentosCount);
-      const degasRate = 0.045 * catFactor * S * (simState.V_liq / PHYS.V_liq0);
+      const degasRate = 0.022 * catFactor * S * (simState.V_liq / PHYS.V_liq0);
       const dn = Math.min(degasRate * h, Math.max(0, (simState.C_CO2 - C_eq) * simState.V_liq));
 
       simState.C_CO2 -= dn / simState.V_liq;
@@ -318,7 +318,7 @@ function stepBottlePhysics(dt, simState = state, record = true) {
       const targetVoid = Math.min(0.45, 0.22 * catFactor * Math.min(2.0, S) * 0.35);
       simState.voidFrac += (targetVoid - simState.voidFrac) * Math.min(1, h * 5);
 
-      // ノズル噴出計算
+      // ノズル噴出計算（大口径ほど内圧が抜けやすく、小口径ほど摩擦・空気抗力が増大）
       const dP = Math.max(0, P_gas - PHYS.P_atm);
       const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m);
       const rho_mix = (1 - simState.voidFrac) * PHYS.rho_w + simState.voidFrac * 2.0;
@@ -329,16 +329,16 @@ function stepBottlePhysics(dt, simState = state, record = true) {
 
       // 流出による液体減少＆ヘッドスペースガス抜け
       const Q_vol = A_exit * v_exit;
-      const dV_liq = Math.min(simState.V_liq - 0.0001, Q_vol * (1 - simState.voidFrac) * h * 0.55);
+      const dV_liq = Math.min(simState.V_liq - 0.0001, Q_vol * (1 - simState.voidFrac) * h * 0.65);
       simState.V_liq -= dV_liq;
 
-      // 気相抜き（混相ガス漏れ）
-      const gasLeak = (P_gas / (PHYS.R * T)) * Q_vol * (0.28 + 0.72 * simState.voidFrac) * h * 0.9;
+      // 気相抜き（混相ガス漏れ：口径が大きいほど急速に減圧）
+      const gasLeak = (P_gas / (PHYS.R * T)) * Q_vol * (0.45 + 0.95 * simState.voidFrac) * h * 1.35;
       const n_atm_min = (PHYS.P_atm * (PHYS.V_bottle - simState.V_liq)) / (PHYS.R * T);
       simState.n_gas = Math.max(n_atm_min, simState.n_gas - gasLeak);
 
       // 噴流到達高さ H_jet（重力 + 径・速度依存の空気抗力・霧散）
-      const dragTerm = 0.032 * (PHYS.rho_air / rho_mix) * (v_exit * v_exit) / (PHYS.g * Math.max(0.002, d_m));
+      const dragTerm = 0.085 * (PHYS.rho_air / rho_mix) * (v_exit * v_exit) / (PHYS.g * Math.max(0.002, d_m));
       const H_jet = (v_exit * v_exit) / (2 * PHYS.g * (1 + dragTerm));
       simState.jetHeight = H_jet;
       if (H_jet > simState.maxJetHeight) simState.maxJetHeight = H_jet;
@@ -601,13 +601,13 @@ function drawCFDScene(dt) {
     }
   }
 
-  // 高さ目盛り (0m 〜 6m)
+  // 高さ目盛り (0m 〜 8m)
   ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
   ctx.font = '600 10px sans-serif';
   ctx.fillStyle = '#475569';
   ctx.textAlign = 'left';
-  for (let m = 1; m <= 6; m++) {
-    const yy = 300 - (m / 6.5) * 285;
+  for (let m = 2; m <= 8; m += 2) {
+    const yy = 300 - (m / 8.5) * 285;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(40, yy);
@@ -713,7 +713,7 @@ function drawCFDScene(dt) {
 
   // 現在の噴流高さマーカー
   if (state.jetHeight > 0.05) {
-    const markerY = Math.max(16, 300 - (state.jetHeight / 6.5) * 285);
+    const markerY = Math.max(16, 300 - (state.jetHeight / 8.5) * 285);
     ctx.strokeStyle = '#dc2626';
     ctx.lineWidth = 1.6;
     ctx.setLineDash([5, 3]);
