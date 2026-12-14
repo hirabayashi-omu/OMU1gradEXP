@@ -937,25 +937,26 @@ function drawCFDScene(dt) {
   ctx.fillStyle = colaGrad;
   ctx.fillRect(cx - bodyHalfW - 4, liqY, bodyHalfW * 2 + 8, liqH + 10);
 
-  // 発泡時の水面フォーム層（泡立ち層＋気泡粒の重なり）
-  if (state.dropped && state.supersat > 0.05) {
-    const foamH = Math.min(24, 5 + state.voidFrac * 44);
-    const foamGrad = ctx.createLinearGradient(0, liqY - foamH, 0, liqY + 6);
-    foamGrad.addColorStop(0, 'rgba(255, 251, 235, 0.94)');
-    foamGrad.addColorStop(0.6, 'rgba(253, 230, 138, 0.72)');
-    foamGrad.addColorStop(1, 'rgba(180, 83, 9, 0.20)');
+  // 発泡時のボトル上部フォーム充填（細かい泡が液面〜首・口元まで充てん）
+  if (state.dropped && (state.supersat > 0.05 || state.v_exit > 0.2)) {
+    const foamStrength = Math.min(1, state.voidFrac * 4.2 + (state.v_exit > 0.3 ? 0.55 : 0));
+    const foamTopY = liqY - (liqY - byNeck) * foamStrength;
+    const foamH = Math.max(6, liqY - foamTopY);
+    const foamGrad = ctx.createLinearGradient(0, foamTopY, 0, liqY + 8);
+    foamGrad.addColorStop(0, 'rgba(255, 248, 231, 0.96)');
+    foamGrad.addColorStop(0.5, 'rgba(236, 201, 148, 0.92)');
+    foamGrad.addColorStop(1, 'rgba(180, 110, 48, 0.55)');
     ctx.fillStyle = foamGrad;
-    ctx.fillRect(cx - bodyHalfW - 4, liqY - foamH, bodyHalfW * 2 + 8, foamH + 6);
+    ctx.fillRect(cx - bodyHalfW - 4, foamTopY, bodyHalfW * 2 + 8, foamH + 8);
 
-    // フォーム層内の微細泡テクスチャ
-    ctx.strokeStyle = 'rgba(217, 119, 6, 0.25)';
-    ctx.lineWidth = 0.8;
-    for (let f = 0; f < 22; f++) {
-      const fx = cx - bodyHalfW + 6 + ((f * 17 + Math.floor(state.time * 20)) % (bodyHalfW * 2 - 12));
-      const fy = liqY - foamH + 3 + ((f * 11) % Math.max(4, foamH - 2));
+    // 充てんされた細かい泡テクスチャ（微細バブル密集）
+    for (let f = 0; f < 55; f++) {
+      const fx = cx - bodyHalfW + 4 + ((f * 19 + Math.floor(state.time * 28)) % (bodyHalfW * 2 - 8));
+      const fy = foamTopY + 2 + ((f * 13 + Math.floor(state.time * 36)) % Math.max(4, foamH));
+      ctx.fillStyle = f % 2 === 0 ? 'rgba(255, 255, 255, 0.72)' : 'rgba(217, 155, 84, 0.35)';
       ctx.beginPath();
-      ctx.arc(fx, fy, 1.5 + (f % 3) * 0.7, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.arc(fx, fy, 0.6 + (f % 3) * 0.35, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
