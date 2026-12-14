@@ -1320,11 +1320,11 @@ function drawEquivalentCircuit() {
   const T_amb = state.ambientC + 273.15;
   const fmtR = (r) => r >= 99 ? '>99' : (r >= 10 ? r.toFixed(1) : r.toFixed(3));
 
-  // 主要座標
-  const xSrc = 78, yMid = 148;
+  // 主要座標（配線交差ゼロ・重なりゼロ配置）
+  const xSrc = 78, yMid = 158;
   const xBot = 245;
-  const yTop = 46, yBot = 258;
-  const xWater = 575;
+  const yTop = 44, yWallRad = 98, yBot = 266;
+  const xWater = 560;
   const xWall = 530;
   const xAmb = 815;
 
@@ -1403,7 +1403,6 @@ function drawEquivalentCircuit() {
   };
 
   const hasWater = state.waterMass > 0.01;
-  const yBotWall = 296;
 
   // 配線ルート
   drawBranch([[xSrc + 24, yMid], [xBot, yMid]], state.Q_in_bot, '#f97316');
@@ -1413,18 +1412,18 @@ function drawEquivalentCircuit() {
   } else {
     drawBranch([[xBot, yMid], [xBot, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#64748b');
   }
+  // 中上段：鍋壁からの放射（鍋壁→周囲、交差なし）
+  drawBranch([[xWall, yMid], [xWall, yWallRad], [xAmb, yWallRad], [xAmb, yMid]], state.Q_rad_wall, '#f59e0b');
   // 中段：伝導（鍋底→鍋壁）＋空気対流（鍋壁→周囲）
   drawBranch([[xBot, yMid], [xWall, yMid]], state.q_cond, '#dc2626');
   drawBranch([[xWall, yMid], [xAmb, yMid]], state.Q_conv_air, '#0d9488');
-  // 下段1：鍋底からの放射（鍋底→周囲）
+  // 下段：鍋底からの放射（鍋底→周囲）
   drawBranch([[xBot, yMid], [xBot, yBot], [xAmb, yBot], [xAmb, yMid]], state.Q_rad_bot, '#ea580c');
-  // 下段2：鍋壁からの放射（鍋壁→周囲）
-  drawBranch([[xWall, yMid], [xWall, yBotWall], [xAmb, yBotWall], [xAmb, yMid]], state.Q_rad_wall, '#f59e0b');
 
   // 抵抗記号配置
   if (hasWater) {
     drawResistor(
-      (xBot + xWater) / 2, yTop, '#0284c7',
+      (xBot + xWater) / 2 - 14, yTop, '#0284c7',
       `R_conv = ${fmtR(state.R_conv_w)} K/W`,
       `水対流 Q = ${Math.round(state.Q_conv_water)} W`
     );
@@ -1436,6 +1435,11 @@ function drawEquivalentCircuit() {
     );
   }
   drawResistor(
+    (xWall + xAmb) / 2, yWallRad, '#d97706',
+    `R_rad,wall = ${fmtR(state.R_rad_wall)} K/W`,
+    `鍋壁放射 Q = ${Math.round(state.Q_rad_wall)} W`
+  );
+  drawResistor(
     (xBot + xWall) / 2, yMid, '#dc2626',
     `R_cond = ${fmtR(state.R_cond)} K/W`,
     `伝導 Q = ${Math.round(state.q_cond)} W`
@@ -1446,14 +1450,9 @@ function drawEquivalentCircuit() {
     `空冷 Q = ${Math.round(state.Q_conv_air)} W`
   );
   drawResistor(
-    xBot + 145, yBot, '#ea580c',
+    (xBot + xAmb) / 2, yBot, '#ea580c',
     `R_rad,bot = ${fmtR(state.R_rad_bot)} K/W`,
     `底面放射 Q = ${Math.round(state.Q_rad_bot)} W`
-  );
-  drawResistor(
-    (xWall + xAmb) / 2, yBotWall, '#d97706',
-    `R_rad,wall = ${fmtR(state.R_rad_wall)} K/W`,
-    `鍋壁放射 Q = ${Math.round(state.Q_rad_wall)} W`
   );
 
   // 熱源シンボル（左端）
@@ -1548,19 +1547,15 @@ function drawEquivalentCircuit() {
     ctx.fillText(`蓄熱 ${sign}${Math.round(qStore)}W`, cx + 17, yCap + 11);
   };
 
-  // 各ノードへの熱コンデンサ接続
-  drawCapacitor(xBot + 48, yMid, 196, '#dc2626', `C_bot=${Math.round(state.C_bot_phys)} J/K`, state.Q_store_bot);
-  // 鍋底ノードから横接続
+  // 各ノードへの熱コンデンサ接続（配線と重ならない配置）
+  drawCapacitor(xBot + 48, yMid, 202, '#dc2626', `C_bot=${Math.round(state.C_bot_phys)} J/K`, state.Q_store_bot);
   ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(xBot + 42, yMid); ctx.lineTo(xBot + 48, yMid); ctx.stroke();
 
-  drawCapacitor(xWall, yMid + 19, 196, '#ea580c', `C_wall=${Math.round(state.C_wall_phys)} J/K`, state.Q_store_wall);
+  drawCapacitor(xWall, yMid + 19, 202, '#ea580c', `C_wall=${Math.round(state.C_wall_phys)} J/K`, state.Q_store_wall);
 
-  if (state.waterMass > 0.01) {
-    drawCapacitor(xWater + 85, yTop, 78, '#0284c7', `C_water=${(state.C_water_phys / 1000).toFixed(2)} kJ/K`, state.Q_store_water);
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(xWater + 42, yTop); ctx.lineTo(xWater + 85, yTop); ctx.stroke();
-
+  if (hasWater) {
+    drawCapacitor(xWater - 68, yTop, 74, '#0284c7', `C_water=${(state.C_water_phys / 1000).toFixed(2)} kJ/K`, state.Q_store_water);
     // 蒸発潜熱シンク表示（水→周囲）
     ctx.fillStyle = '#0f766e';
     ctx.font = '700 10.5px "Zen Maru Gothic", sans-serif';

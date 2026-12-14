@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v7">
+  <link rel="stylesheet" href="style.css?v=20261214v8">
 </head>
 <body>
   <div class="app-shell">
@@ -59,7 +59,7 @@
             <span id="badgeTotalR" class="badge-pill">合成熱抵抗 R_total = -- K/W</span>
           </div>
           <div class="canvas-wrap">
-            <canvas id="circuitCanvas" width="900" height="330"></canvas>
+            <canvas id="circuitCanvas" width="900" height="310"></canvas>
           </div>
           <div class="circuit-legend">
             <span><strong>💡 読み方：</strong> 抵抗 $R_{\mathrm{th}}$ は熱の通りにくさ、コンデンサ $C_{\mathrm{th}} = m c_p$ は蓄熱容量（温まりにくさ）を表します。水量を増やすと $C_{\mathrm{water}}$ が大きくなり、時定数 $\tau = RC$ が伸びて昇温が緩やかになります。</span>
@@ -302,6 +302,6 @@
     </div>
   </div>
 
-  <script src="heat_transfer.js?v=20261214v7"></script></script></script></script>
+  <script src="heat_transfer.js?v=20261214v8"></script></script></script></script></script>
 </body>
 </html>
