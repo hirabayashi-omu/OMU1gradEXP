@@ -1661,7 +1661,7 @@ function drawEquivalentCircuit() {
     ctx.font = '600 9.5px sans-serif';
     ctx.fillStyle = '#475569';
     const sign = qStore >= 0.5 ? '+' : '';
-    ctx.fillText(`蓄熱 ${sign}${Math.round(qStore)}W`, cx + 17, yCap + 11);
+    ctx.fillText(`蓄熱速度 ${sign}${Math.round(qStore)}W`, cx + 17, yCap + 11);
     ctx.restore();
   };
 
