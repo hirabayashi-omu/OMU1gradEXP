@@ -597,7 +597,7 @@ function startGAOptimization() {
     const ind = {
       d: 2.5 + Math.random() * 19.5,
       theta: 5 + Math.random() * 85,
-      L: 5 + Math.random() * 45,
+      L: 2 + Math.random() * 148,
       r1: 0.25 + Math.random() * 0.90,
       r2: 0.18 + Math.random() * 0.92,
       fit: 0
@@ -664,12 +664,12 @@ function stepGA() {
     };
     if (Math.random() < 0.25) child.d += (Math.random() - 0.5) * 4.0;
     if (Math.random() < 0.25) child.theta += (Math.random() - 0.5) * 12;
-    if (Math.random() < 0.25) child.L += (Math.random() - 0.5) * 10;
+    if (Math.random() < 0.25) child.L += (Math.random() - 0.5) * 28;
     if (Math.random() < 0.25) child.r1 += (Math.random() - 0.5) * 0.28;
     if (Math.random() < 0.25) child.r2 += (Math.random() - 0.5) * 0.28;
     child.d = clamp(child.d, 2.5, 22.0);
     child.theta = clamp(child.theta, 5, 90);
-    child.L = clamp(child.L, 5, 50);
+    child.L = clamp(child.L, 2, 150);
     child.r1 = clamp(child.r1, 0.22, 1.15);
     child.r2 = clamp(child.r2, 0.15, 1.10);
     child.fit = evaluateNozzle(child.d, child.theta, child.L, child.r1, child.r2);
@@ -1039,7 +1039,7 @@ function drawCFDScene(dt) {
 
   // キャップ上に取り付けた自由進化ノズル（r1, r2, d_exit, L_noz を正確に反映）
   const coneBaseY = byNeck - capH + 3;
-  const lenZoomPx = Math.max(5, state.nozzleLenMm * mmToPx);
+  const lenZoomPx = Math.max(4, Math.min(72, state.nozzleLenMm * mmToPx * 0.65));
   const yZ1 = coneBaseY - lenZoomPx * 0.33;
   const yZ2 = coneBaseY - lenZoomPx * 0.67;
   const yZTop = coneBaseY - lenZoomPx;
@@ -1144,7 +1144,7 @@ function drawNozzleProfile() {
   const r1 = Math.max(5, state.nozzleR1 * rBottleNeck);
   const r2 = Math.max(4, state.nozzleR2 * rBottleNeck);
   const rOut = Math.max(4, (state.nozzleDiaMm / 22) * rBottleNeck);
-  const lenPx = 28 + (state.nozzleLenMm / 50) * 76;
+  const lenPx = 18 + (state.nozzleLenMm / 150) * 96;
   const yBot = H - 14;
   const yCapBot = yBot - 22;
   const yTop = Math.max(16, yCapBot - lenPx);
