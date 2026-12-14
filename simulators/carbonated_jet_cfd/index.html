@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v24">
+  <link rel="stylesheet" href="style.css?v=20261214v25">
 </head>
 <body>
   <div class="app-shell">
@@ -239,10 +239,10 @@
       </div>
       <div class="modal-body">
         <div class="theory-block">
-          <h3>1. ヘンリーの法則と CO₂ の温度依存溶解度</h3>
-          <p>液体中の溶存 CO₂ 濃度 $C_{\mathrm{CO_2}}$ は気相分圧 $P$ に比例し、溶解度定数 $H^{cp}(T)$ は van 't Hoff 式により温度上昇とともに指数的に低下します。</p>
+          <h3>1. ヘンリーの法則と気泡核生成・成長の温度依存性</h3>
+          <p>液体中の溶存 CO₂ 濃度 $C_{\mathrm{CO_2}}$ は気相分圧 $P$ に比例し、溶解度 $H^{cp}(T)$ は温度上昇とともに低下します。さらに高温では表面張力 $\sigma(T)$ と水粘度 $\mu_w(T)$ が低下するため、臨界核半径 $r^* = 2\sigma/\Delta P$ の減少と Stokes-Einstein 則による CO₂ 拡散係数 $D_{\mathrm{CO_2}}(T)$ の増加が同時に起こり、発泡・成長速度が理論的に急増します。</p>
           <div class="eq-box">
-            $$C_{\mathrm{eq}}(T, P) = H^{cp}(T)\, P, \qquad H^{cp}(T) = H^{cp}(T_0)\exp\left[\frac{-\Delta_{\mathrm{sol}}H}{R}\left(\frac{1}{T} - \frac{1}{T_0}\right)\right]$$
+            $$H^{cp}(T) = H_0 \exp\!\left[\frac{-\Delta H_{\mathrm{sol}}}{R}\left(\frac{1}{T}-\frac{1}{T_0}\right)\right], \quad D_{\mathrm{CO_2}}(T) \propto \frac{T}{\mu_w(T)}, \quad r^* = \frac{2\sigma(T)}{\Delta P}$$
           </div>
         </div>
         <div class="theory-block">
@@ -268,6 +268,6 @@
     </div>
   </div>
 
-  <script src="carbonated_jet.js?v=20261214v24"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+  <script src="carbonated_jet.js?v=20261214v25"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 </body>
 </html>

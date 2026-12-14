@@ -84,6 +84,9 @@ const state = {
   puddleRadiusPx: 0,
   jetFlightTimer: 0,
   H_henry: 3.4e-4,
+  D_CO2: 1.92e-9,
+  sigma_liq: 0.072,
+  r_crit_um: 1.0,
   supersat: 0,
 
   // 時系列ログ
@@ -212,6 +215,18 @@ function initMicroBubbles() {
 function henryConstant(tempC) {
   const T = tempC + 273.15;
   return PHYS.H0_CO2 * Math.exp(PHYS.dH_sol_R * (1 / T - 1 / 298.15));
+}
+
+function liquidTransportProps(tempC) {
+  const T = tempC + 273.15;
+  // 水の表面張力 σ(T) [N/m]
+  const sigma = Math.max(0.055, 0.07275 * (1 - 0.00215 * (T - 293.15)));
+  // 水の粘度 μ_w(T) [Pa·s] (Vogel式)
+  const mu_w = 2.414e-5 * Math.pow(10, 247.8 / (T - 140));
+  const mu_ref = 2.414e-5 * Math.pow(10, 247.8 / (298.15 - 140));
+  // Stokes-Einstein則による液相CO2拡散係数 D_CO2(T) [m^2/s]
+  const D_CO2 = 1.92e-9 * (T / 298.15) * (mu_ref / mu_w);
+  return { sigma, mu_w, D_CO2 };
 }
 
 function resetBottle() {
@@ -460,7 +475,10 @@ function nozzleLossCoeff(d_m, theta_deg, L_m, r1 = state.nozzleR1, r2 = state.no
 function stepBottlePhysics(dt, simState = state, record = true) {
   const T = simState.tempC + 273.15;
   const H = henryConstant(simState.tempC);
+  const props = liquidTransportProps(simState.tempC);
   simState.H_henry = H;
+  simState.D_CO2 = props.D_CO2;
+  simState.sigma_liq = props.sigma;
 
   const mat = MATERIALS[simState.material];
   const d_m = simState.nozzleDiaMm / 1000;
@@ -477,11 +495,16 @@ function stepBottlePhysics(dt, simState = state, record = true) {
     const C_eq = H * P_gas;
     const S = Math.max(0, simState.C_CO2 / Math.max(1e-6, C_eq) - 1);
     simState.supersat = S;
+    const dP_nuc = Math.max(1e3, S * P_gas);
+    const sigma_eff = props.sigma * mat.surfTensionFactor;
+    simState.r_crit_um = ((2 * sigma_eff) / dP_nuc) * 1e6;
 
     if (simState.dropped && simState.V_liq > 0.00015) {
-      // 核生成・脱気速度 [mol/s]（メントス多孔質＋界面活性剤で大幅加速）
+      // 核生成・脱気速度 [mol/s]（拡散係数 D_CO2(T)・表面張力 σ(T)・多孔質触媒を反映）
+      const diffRatio = props.D_CO2 / 1.92e-9;
+      const sigmaRatioSq = Math.pow(0.072 / props.sigma, 2);
       const catFactor = (mat.siteDensity / mat.surfTensionFactor) * (0.45 + 0.16 * simState.mentosCount);
-      const degasRate = 0.022 * catFactor * S * (simState.V_liq / PHYS.V_liq0);
+      const degasRate = 0.022 * catFactor * diffRatio * sigmaRatioSq * S * (simState.V_liq / PHYS.V_liq0);
       const dn = Math.min(degasRate * h, Math.max(0, (simState.C_CO2 - C_eq) * simState.V_liq));
 
       simState.C_CO2 -= dn / simState.V_liq;
@@ -1294,9 +1317,11 @@ function drawNucleationMicro(dt) {
     ctx.fill();
   }
 
-  // 気泡の付着・成長・離脱
+  // 気泡の付着・成長・離脱（拡散係数 D_CO2(T) と表面張力 σ(T) の温度依存性を反映）
   const activeN = Math.round(8 + 26 * mat.siteDensity);
-  const growthRate = (0.5 + state.supersat * 0.6) / mat.surfTensionFactor;
+  const diffRatio = (state.D_CO2 || 1.92e-9) / 1.92e-9;
+  const sigmaRatio = 0.072 / (state.sigma_liq || 0.072);
+  const growthRate = ((0.5 + state.supersat * 0.6) * diffRatio * sigmaRatio) / mat.surfTensionFactor;
   for (let i = 0; i < activeN; i++) {
     const b = microBubbles[i];
     if (state.running) {
@@ -1330,9 +1355,12 @@ function drawNucleationMicro(dt) {
   }
 
   ctx.fillStyle = '#475569';
-  ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+  ctx.font = '700 9.5px "Zen Maru Gothic", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`核密度: ${Math.round(mat.siteDensity * 100)}% / 付着力μ=${mat.muStatic}`, 42, 14);
+  ctx.fillText(`核密度:${Math.round(mat.siteDensity * 100)}%｜D=${((state.D_CO2 || 1.92e-9) * 1e9).toFixed(2)}e-9`, 40, 14);
+  if (el.nucleationDesc) {
+    el.nucleationDesc.textContent = `表面張力 σ=${((state.sigma_liq || 0.072) * 1000).toFixed(1)}mN/m / 臨界核半径 r*=${(state.r_crit_um || 1).toFixed(2)}μm`;
+  }
 }
 
 function drawNozzleProfile() {
