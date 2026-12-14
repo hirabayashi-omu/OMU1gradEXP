@@ -59,6 +59,12 @@ const state = {
   R_conv_air: 0,
   R_rad: 0,
   R_total: 0,
+  C_bot_phys: 0,
+  C_wall_phys: 0,
+  C_water_phys: 0,
+  Q_store_bot: 0,
+  Q_store_wall: 0,
+  Q_store_water: 0,
   Ra: 0,
   Nu: 0,
   h_conv: 0,
@@ -417,16 +423,22 @@ function stepPhysics(dt) {
     }
 
     // 温度更新
-    const dT_bot = (Q_in_bot - Q_cond - (state.waterMass > 0 ? Q_conv_water * 0.78 : Q_conv_water) - Q_rad_bot) / C_bot;
-    const dT_wall = (Q_cond - Q_conv_air - Q_rad_wall - (state.waterMass > 0 ? Q_conv_water * 0.22 : 0)) / C_wall;
+    const Q_net_bot = Q_in_bot - Q_cond - (state.waterMass > 0 ? Q_conv_water * 0.78 : Q_conv_water) - Q_rad_bot;
+    const Q_net_wall = Q_cond - Q_conv_air - Q_rad_wall - (state.waterMass > 0 ? Q_conv_water * 0.22 : 0);
+    const dT_bot = Q_net_bot / C_bot;
+    const dT_wall = Q_net_wall / C_wall;
 
     state.T_bottom = Math.max(T_amb, Math.min(1450, state.T_bottom + dT_bot * h_dt));
     state.T_wall   = Math.max(T_amb, Math.min(1300, state.T_wall   + dT_wall * h_dt));
 
+    let Q_net_water = 0;
     if (state.waterMass > 0.01) {
       const Q_water_loss = 6.0 * (state.T_water - T_amb) + Q_evap;
-      const dT_water = (Q_conv_water - Q_water_loss) / C_water;
+      Q_net_water = Q_conv_water - Q_water_loss;
+      const dT_water = Q_net_water / C_water;
+      const prevTw = state.T_water;
       state.T_water = Math.max(T_amb, Math.min(373.15, state.T_water + dT_water * h_dt));
+      if (state.T_water >= 373.15 && prevTw >= 373.15) Q_net_water = 0;
       state.T_steam = state.T_water + 4 + 0.08 * Math.max(0, state.T_bottom - state.T_water);
     } else {
       state.T_water = T_amb;
@@ -447,6 +459,12 @@ function stepPhysics(dt) {
     state.R_rad = Q_rad_total > 0.05 ? (T_avg_rad - T_amb) / Q_rad_total : 99.9;
     const Q_total_out = Math.max(1e-3, state.Q_conv_water + state.Q_conv_air + Q_rad_total);
     state.R_total = Math.max(0, (state.T_bottom - T_amb) / Q_total_out);
+    state.C_bot_phys = mat.rho * mat.cp * (A_bot * t_metal);
+    state.C_wall_phys = mat.rho * mat.cp * (A_wall * t_metal);
+    state.C_water_phys = state.waterMass > 0 ? state.waterMass * 4184 : 0;
+    state.Q_store_bot = Q_net_bot;
+    state.Q_store_wall = Q_net_wall;
+    state.Q_store_water = Q_net_water;
     state.Ra = Ra;
     state.Nu = Nu;
     state.h_conv = h_conv;
@@ -1192,8 +1210,8 @@ function drawEquivalentCircuit() {
   // 主要座標
   const xSrc = 78, yMid = 114;
   const xBot = 245;
-  const yTop = 44, yBot = 184;
-  const xWater = 575;
+  const yTop = 44, yBot = 232;
+  const xWater = 585;
   const xWall = 530;
   const xAmb = 815;
 
@@ -1344,6 +1362,66 @@ function drawEquivalentCircuit() {
   drawNode(xWall, yMid, '鍋壁 T_wall', state.T_wall, '#ea580c', '#fff7ed');
   drawNode(xWater, yTop, state.waterMass > 0 ? '水 T_water' : '内部空気', state.T_water, '#0284c7', '#f0f9ff');
   drawNode(xAmb, yMid, '室温 T_∞', T_amb, '#475569', '#f1f5f9');
+
+  // --- 熱コンデンサ（熱容量 C_th = m c_p）描画ヘルパー ---
+  const drawCapacitor = (cx, yStart, yCap, color, labelC, qStore) => {
+    // 縦線
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, yStart);
+    ctx.lineTo(cx, yCap - 4);
+    ctx.moveTo(cx, yCap + 4);
+    ctx.lineTo(cx, yCap + 22);
+    ctx.stroke();
+
+    // コンデンサ平行極板 ――||――
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(cx - 14, yCap - 4);
+    ctx.lineTo(cx + 14, yCap - 4);
+    ctx.moveTo(cx - 14, yCap + 4);
+    ctx.lineTo(cx + 14, yCap + 4);
+    ctx.stroke();
+
+    // グラウンド記号 (GND)
+    const gy = yCap + 22;
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx - 11, gy);
+    ctx.lineTo(cx + 11, gy);
+    ctx.moveTo(cx - 7, gy + 4);
+    ctx.lineTo(cx + 7, gy + 4);
+    ctx.moveTo(cx - 3, gy + 8);
+    ctx.lineTo(cx + 3, gy + 8);
+    ctx.stroke();
+
+    // ラベル
+    ctx.textAlign = 'left';
+    ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+    ctx.fillStyle = color;
+    ctx.fillText(labelC, cx + 17, yCap - 1);
+    ctx.font = '600 9.5px sans-serif';
+    ctx.fillStyle = '#475569';
+    const sign = qStore >= 0.5 ? '+' : '';
+    ctx.fillText(`蓄熱 ${sign}${Math.round(qStore)}W`, cx + 17, yCap + 11);
+  };
+
+  // 各ノードへの熱コンデンサ接続
+  drawCapacitor(xBot + 48, yMid, 166, '#dc2626', `C_bot=${Math.round(state.C_bot_phys)} J/K`, state.Q_store_bot);
+  // 鍋底ノードから横接続
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(xBot + 42, yMid); ctx.lineTo(xBot + 48, yMid); ctx.stroke();
+
+  drawCapacitor(xWall, yMid + 19, 166, '#ea580c', `C_wall=${Math.round(state.C_wall_phys)} J/K`, state.Q_store_wall);
+
+  if (state.waterMass > 0.01) {
+    drawCapacitor(xWater + 72, yTop, 74, '#0284c7', `C_water=${(state.C_water_phys / 1000).toFixed(2)} kJ/K`, state.Q_store_water);
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xWater + 42, yTop); ctx.lineTo(xWater + 72, yTop); ctx.stroke();
+  }
 
   // 矢印ラベル（Q_in）
   ctx.fillStyle = '#ea580c';

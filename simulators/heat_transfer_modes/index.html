@@ -55,14 +55,14 @@
         <!-- 熱等価回路カード -->
         <div class="card">
           <div class="card-title">
-            <span>🔌 鍋モデルの熱等価回路（温度 $T$＝電位・熱流 $Q$＝電流・熱抵抗 $R_{\mathrm{th}} = \Delta T / Q$）</span>
+            <span>🔌 鍋モデルのRC熱等価回路（温度 $T$＝電位・熱流 $Q$＝電流・熱抵抗 $R_{\mathrm{th}}$・熱容量 $C_{\mathrm{th}}$）</span>
             <span id="badgeTotalR" class="badge-pill">合成熱抵抗 R_total = -- K/W</span>
           </div>
           <div class="canvas-wrap">
-            <canvas id="circuitCanvas" width="900" height="225"></canvas>
+            <canvas id="circuitCanvas" width="900" height="275"></canvas>
           </div>
           <div class="circuit-legend">
-            <span><strong>💡 読み方：</strong> 材質を Cu/Al に変えると伝導抵抗 $R_{\mathrm{cond}}$ が激減し、沸騰時は対流抵抗 $R_{\mathrm{conv}}$ が低下、空焚き高温時は放射抵抗 $R_{\mathrm{rad}}$ が急低下して放射ルートへ熱が流れます。</span>
+            <span><strong>💡 読み方：</strong> 抵抗 $R_{\mathrm{th}}$ は熱の通りにくさ、コンデンサ $C_{\mathrm{th}} = m c_p$ は蓄熱容量（温まりにくさ）を表します。水量を増やすと $C_{\mathrm{water}}$ が大きくなり、時定数 $\tau = RC$ が伸びて昇温が緩やかになります。</span>
           </div>
         </div>
 
@@ -279,10 +279,10 @@
         </div>
 
         <div class="theory-block">
-          <h3>4. 熱等価回路（Thermal Equivalent Circuit）</h3>
-          <p>定常・準定常の伝熱ネットワークは、電気回路とのアナロジー（温度差 $\Delta T \leftrightarrow$ 電圧 $V$、熱流 $Q \leftrightarrow$ 電流 $I$、熱抵抗 $R_{\mathrm{th}} \leftrightarrow$ 電気抵抗 $R$）として直列・並列回路で表せます。</p>
+          <h3>4. RC熱等価回路（Thermal Equivalent Circuit）</h3>
+          <p>非定常の伝熱ネットワークは、電気回路とのアナロジー（温度差 $\Delta T \leftrightarrow$ 電圧 $V$、熱流 $Q \leftrightarrow$ 電流 $I$、熱抵抗 $R_{\mathrm{th}} \leftrightarrow$ 電気抵抗 $R$、熱容量 $C_{\mathrm{th}} = m c_p \leftrightarrow$ 静電容量 $C$）として RC 回路で表せます。</p>
           <div class="eq-box">
-            $$R_{\mathrm{cond}} = \frac{L}{k A}, \qquad R_{\mathrm{conv}} = \frac{1}{h A}, \qquad R_{\mathrm{rad}} = \frac{T_s - T_\infty}{\varepsilon \sigma A (T_s^4 - T_\infty^4)}, \qquad Q = \frac{\Delta T}{R_{\mathrm{th}}}$$
+            $$R_{\mathrm{cond}} = \frac{L}{k A}, \qquad R_{\mathrm{conv}} = \frac{1}{h A}, \qquad R_{\mathrm{rad}} = \frac{T_s - T_\infty}{\varepsilon \sigma A (T_s^4 - T_\infty^4)}, \qquad C_{\mathrm{th}} \frac{dT}{dt} = \sum Q$$
           </div>
         </div>
       </div>
