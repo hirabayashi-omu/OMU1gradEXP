@@ -65,6 +65,10 @@ const state = {
   Q_store_bot: 0,
   Q_store_wall: 0,
   Q_store_water: 0,
+  Q_evap: 0,
+  k_c: 0,
+  Sh: 0,
+  Sc: 0,
   Ra: 0,
   Nu: 0,
   h_conv: 0,
@@ -101,11 +105,11 @@ function init() {
     'btnPlayPause', 'btnReset', 'btnTheory', 'btnCloseTheory', 'theoryModal',
     'powerSlider', 'powerVal', 'flameTempLabel', 'materialSelect',
     'emissivitySlider', 'emissivityVal', 'waterMassSlider', 'waterMassVal',
-    'ambientSlider', 'ambientVal', 'boilingBadge', 'badgeTotalR',
+    'ambientSlider', 'ambientVal', 'boilingBadge', 'badgeTotalR', 'btnRefillWater',
     'dispTFlame', 'dispTBottom', 'dispTWall', 'dispTWater', 'dispTSteam', 'dispEvapRate',
     'qCondW', 'qConvW', 'qRadW', 'barCond', 'barConv', 'barRad', 'physicsInsight',
     'badgeCondSpeed', 'valElectronV', 'valThermalK', 'valQCond',
-    'badgeFluidVel', 'valWaterRms', 'valSteamRms', 'valConvH',
+    'badgeFluidVel', 'valWaterRms', 'valSteamRms', 'valConvH', 'valMassTrans',
     'badgeRadPeak', 'valLambdaPot', 'valLambdaFlame', 'valStefanPot'
   ];
   ids.forEach(id => { el[id] = document.getElementById(id); });
@@ -263,6 +267,15 @@ function bindEvents() {
     syncInputsUI();
   });
 
+  if (el.btnRefillWater) {
+    el.btnRefillWater.addEventListener('click', () => {
+      state.waterMass = 1.2;
+      state.T_water = Math.min(state.T_water, 330);
+      el.waterMassSlider.value = 1.2;
+      syncInputsUI();
+    });
+  }
+
   el.ambientSlider.addEventListener('input', () => {
     state.ambientC = parseFloat(el.ambientSlider.value);
     clearActivePreset();
@@ -316,9 +329,9 @@ function syncInputsUI() {
   const Tf = state.power > 0 ? 850 + 1050 * Math.pow(state.power / 3000, 0.6) : T_amb;
   el.flameTempLabel.textContent = `${Math.round(Tf)} K (${Math.round(Tf - 273.15)} ℃)`;
   el.emissivityVal.textContent = state.emissivity.toFixed(2);
-  el.waterMassVal.textContent = state.waterMass > 0
-    ? `${state.waterMass.toFixed(1)} kg (${state.waterMass.toFixed(1)} L)`
-    : '0.0 kg（空焚き）';
+  el.waterMassVal.textContent = state.waterMass > 0.01
+    ? `${state.waterMass.toFixed(2)} kg (${state.waterMass.toFixed(2)} L)`
+    : '0.00 kg（空焚き）';
   el.ambientVal.textContent = `${state.ambientC} ℃ (${Math.round(T_amb)} K)`;
 }
 
@@ -402,29 +415,53 @@ function stepPhysics(dt) {
     const Q_rad_wall = state.emissivity * CONST.sigma * A_wall * (Math.pow(state.T_wall, 4) - Math.pow(T_amb, 4));
     const Q_rad_total = Math.max(0, Q_rad_bot + Q_rad_wall);
 
-    // 6. 水の蒸発・沸騰による潜熱消費
+    // 6. 水の蒸発物質移動（Sh, Sc, k_c）と潜熱消費・水量減少
     let m_evap = 0;
     let Q_evap = 0;
+    let Q_sens_surf = 0;
+    let k_c = 0, Sh = 0, Sc = 0.6;
     if (state.waterMass > 0.01) {
+      const L_char_m = D / 4;
+      const T_film_g = 0.5 * (state.T_water + T_amb);
+      const D_AB = 2.50e-5 * Math.pow(T_film_g / 298.15, 1.75); // 水蒸気-空気拡散係数 [m^2/s]
+      const nu_air = 1.51e-5 * Math.pow(T_film_g / 293.15, 1.7); // 空気動粘度 [m^2/s]
+      Sc = nu_air / D_AB;
+
       // Tetens式による飽和水蒸気圧 [Pa]
       const Tc = Math.min(100, state.T_water - 273.15);
       const P_sat = 610.78 * Math.exp((17.27 * Tc) / (Tc + 237.3));
       const P_amb_v = 610.78 * Math.exp((17.27 * state.ambientC) / (state.ambientC + 237.3)) * 0.5;
-      const surfaceEvap = Math.max(0, (P_sat - P_amb_v) * 1.5e-8); // 表面自然蒸発 [kg/s]
+
+      // 温度差＋組成差（水蒸気M=18 < 空気M=29）による自然対流浮力
+      const drho_rho = Math.max(
+        0.002,
+        (state.T_water - T_amb) / T_amb + (28.97 / 18.015 - 1) * Math.max(0, P_sat - P_amb_v) / 101325
+      );
+      const Gr_m = (CONST.g * drho_rho * Math.pow(L_char_m, 3)) / (nu_air * nu_air);
+      const Ra_m = Gr_m * Sc;
+      Sh = Ra_m < 1e7 ? 0.54 * Math.pow(Math.max(1, Ra_m), 0.25) : 0.15 * Math.pow(Ra_m, 1 / 3);
+      k_c = (Sh * D_AB) / L_char_m;
+
+      const surfaceEvap = Math.max(0, k_c * A_bot * (CONST.M_H2O / (CONST.R * T_film_g)) * (P_sat - P_amb_v));
+      const Q_evap_surf = surfaceEvap * CONST.h_fg;
+      Q_sens_surf = 8.0 * A_bot * (state.T_water - T_amb);
 
       if (state.T_water >= 373.15 && Q_conv_water > 0) {
-        // 沸騰時は余剰熱が潜熱へ
-        Q_evap = Math.max(0, Q_conv_water - 120);
-        m_evap = surfaceEvap + Q_evap / CONST.h_fg;
+        // 沸騰時は余剰熱がすべて潜熱へ
+        Q_evap = Math.max(Q_evap_surf, Q_conv_water - Q_sens_surf);
+        m_evap = Q_evap / CONST.h_fg;
       } else {
         m_evap = surfaceEvap;
-        Q_evap = m_evap * CONST.h_fg * 0.35;
+        Q_evap = Q_evap_surf;
       }
+
+      // 水量減少（観察しやすいよう12倍速の時間スケールで減量を連成）
+      state.waterMass = Math.max(0, state.waterMass - m_evap * h_dt * 12.0);
     }
 
     // 温度更新
-    const Q_net_bot = Q_in_bot - Q_cond - (state.waterMass > 0 ? Q_conv_water * 0.78 : Q_conv_water) - Q_rad_bot;
-    const Q_net_wall = Q_cond - Q_conv_air - Q_rad_wall - (state.waterMass > 0 ? Q_conv_water * 0.22 : 0);
+    const Q_net_bot = Q_in_bot - Q_cond - (state.waterMass > 0.01 ? Q_conv_water * 0.78 : Q_conv_water) - Q_rad_bot;
+    const Q_net_wall = Q_cond - Q_conv_air - Q_rad_wall - (state.waterMass > 0.01 ? Q_conv_water * 0.22 : 0);
     const dT_bot = Q_net_bot / C_bot;
     const dT_wall = Q_net_wall / C_wall;
 
@@ -433,7 +470,7 @@ function stepPhysics(dt) {
 
     let Q_net_water = 0;
     if (state.waterMass > 0.01) {
-      const Q_water_loss = 6.0 * (state.T_water - T_amb) + Q_evap;
+      const Q_water_loss = Q_sens_surf + Q_evap;
       Q_net_water = Q_conv_water - Q_water_loss;
       const dT_water = Q_net_water / C_water;
       const prevTw = state.T_water;
@@ -452,6 +489,10 @@ function stepPhysics(dt) {
     state.Q_in_bot = Q_in_bot;
     state.Q_conv_water = Math.max(0, Q_conv_water);
     state.Q_conv_air = Math.max(0, Q_conv_air);
+    state.Q_evap = Q_evap;
+    state.k_c = k_c;
+    state.Sh = Sh;
+    state.Sc = Sc;
     state.R_cond = 1 / G_cond;
     state.R_conv_w = 1 / Math.max(1e-4, h_conv * A_bot);
     state.R_conv_air = 1 / Math.max(1e-4, h_air * A_wall);
@@ -1421,6 +1462,12 @@ function drawEquivalentCircuit() {
     drawCapacitor(xWater + 85, yTop, 78, '#0284c7', `C_water=${(state.C_water_phys / 1000).toFixed(2)} kJ/K`, state.Q_store_water);
     ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(xWater + 42, yTop); ctx.lineTo(xWater + 85, yTop); ctx.stroke();
+
+    // 蒸発潜熱シンク表示（水→周囲）
+    ctx.fillStyle = '#0f766e';
+    ctx.font = '700 10.5px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`潜熱 Q_evap = ${Math.round(state.Q_evap)} W →`, (xWater + xAmb) / 2 + 12, yTop - 10);
   }
 
   // 矢印ラベル（Q_in）
@@ -1474,6 +1521,19 @@ function updateReadouts() {
   el.valWaterRms.textContent = `${Math.round(state.v_water_rms)} m/s`;
   el.valSteamRms.textContent = `${Math.round(state.v_steam_rms)} m/s`;
   el.valConvH.textContent = `${Math.round(state.h_conv)} W/(m²·K) / Nu=${state.Nu.toFixed(1)}`;
+  if (el.valMassTrans) {
+    el.valMassTrans.textContent = state.waterMass > 0.01
+      ? `${(state.k_c * 1000).toFixed(1)} mm/s / Sh=${state.Sh.toFixed(1)}`
+      : '--';
+  }
+  if (el.waterMassSlider && document.activeElement !== el.waterMassSlider) {
+    el.waterMassSlider.value = state.waterMass.toFixed(2);
+  }
+  if (el.waterMassVal) {
+    el.waterMassVal.textContent = state.waterMass > 0.01
+      ? `${state.waterMass.toFixed(2)} kg (${state.waterMass.toFixed(2)} L)`
+      : '0.00 kg（空焚き）';
+  }
 
   el.badgeRadPeak.textContent = `λ_max = ${state.lambda_pot.toFixed(2)} μm`;
   el.valLambdaPot.textContent = `${state.lambda_pot.toFixed(2)} μm`;

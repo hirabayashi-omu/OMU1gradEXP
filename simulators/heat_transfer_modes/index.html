@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v4">
+  <link rel="stylesheet" href="style.css?v=20261214v5">
 </head>
 <body>
   <div class="app-shell">
@@ -99,6 +99,7 @@
               <div class="m-row"><span>水分子 RMS速度（液）</span><strong id="valWaterRms">--</strong></div>
               <div class="m-row"><span>水蒸気 RMS速度（気）</span><strong id="valSteamRms">--</strong></div>
               <div class="m-row"><span>対流熱伝達率 $h$ / $Nu$</span><strong id="valConvH">--</strong></div>
+              <div class="m-row"><span>物質伝達 $k_c$ / $Sh$</span><strong id="valMassTrans">--</strong></div>
             </div>
             <p class="micro-note">液体は密に衝突しつつ浮力で循環し、高温分子が気相へ蒸発してさらに高速で上昇します。</p>
           </div>
@@ -168,10 +169,14 @@
 
           <div class="control-group">
             <div class="control-head">
-              <label for="waterMassSlider">鍋内の水の量（0で空焚き）</label>
-              <span id="waterMassVal" class="ctrl-val">1.2 kg (1.2 L)</span>
+              <label for="waterMassSlider">鍋内の水の量（蒸発で減少／0で空焚き）</label>
+              <span id="waterMassVal" class="ctrl-val">1.20 kg (1.20 L)</span>
             </div>
-            <input id="waterMassSlider" type="range" min="0" max="2.5" step="0.1" value="1.2">
+            <input id="waterMassSlider" type="range" min="0" max="2.5" step="0.05" value="1.2">
+            <div class="control-sub" style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+              <span>蒸発に伴う水位・$C_{\mathrm{water}}$ 減少を連成</span>
+              <button id="btnRefillWater" class="btn" style="padding:3px 9px; font-size:0.74rem;">💧 水を補給 (1.2L)</button>
+            </div>
           </div>
 
           <div class="control-group">
@@ -285,10 +290,18 @@
             $$R_{\mathrm{cond}} = \frac{L}{k A}, \qquad R_{\mathrm{conv}} = \frac{1}{h A}, \qquad R_{\mathrm{rad}} = \frac{T_s - T_\infty}{\varepsilon \sigma A (T_s^4 - T_\infty^4)}, \qquad C_{\mathrm{th}} \frac{dT}{dt} = \sum Q$$
           </div>
         </div>
+
+        <div class="theory-block">
+          <h3>5. 蒸発物質移動と熱・物質の同時移動</h3>
+          <p>水面からの蒸発は、水蒸気と空気の組成差および温度差による自然対流物質伝達（Sherwood 数 $Sh$・Schmidt 数 $Sc$）で支配されます。蒸発に伴う潜熱 $Q_{\mathrm{evap}} = \dot{m}_{\mathrm{evap}} h_{fg}$ が水から奪われ、同時に水量が $\frac{dm_{\mathrm{water}}}{dt} = -\dot{m}_{\mathrm{evap}}$ に従って減少します。</p>
+          <div class="eq-box">
+            $$Sc = \frac{\nu}{D_{AB}}, \qquad Sh = C\, Ra_m^n, \qquad k_c = \frac{Sh \cdot D_{AB}}{L}, \qquad \dot{m}_{\mathrm{evap,surf}} = k_c A \frac{M_{\mathrm{H_2O}}}{R T_f}(P_{\mathrm{sat}} - P_{v,\infty})$$
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
-  <script src="heat_transfer.js?v=20261214v4"></script>
+  <script src="heat_transfer.js?v=20261214v5"></script></script>
 </body>
 </html>
