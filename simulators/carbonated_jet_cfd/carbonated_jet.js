@@ -80,6 +80,8 @@ const state = {
   dP_loss: 0,
   jetHeight: 0,
   maxJetHeight: 0,
+  V_puddle: 0,
+  puddleRadiusPx: 0,
   H_henry: 3.4e-4,
   supersat: 0,
 
@@ -221,6 +223,8 @@ function resetBottle() {
   state.dP_loss = 0;
   state.jetHeight = 0;
   state.maxJetHeight = 0;
+  state.V_puddle = 0;
+  state.puddleRadiusPx = 0;
   state.supersat = Math.max(0, state.C_CO2 / (state.H_henry * PHYS.P_atm) - 1);
   state.history = [{ t: 0, P: 0.101, H: 0, C: state.C_CO2 }];
   mentosDrops.length = 0;
@@ -432,11 +436,20 @@ function stepBottlePhysics(dt, simState = state, record = true) {
       const H_jet = (v_exit * v_exit) / (2 * PHYS.g * (1 + dragTerm));
       simState.jetHeight = H_jet;
       if (H_jet > simState.maxJetHeight) simState.maxJetHeight = H_jet;
+
+      // 落下した液体の床面への蓄積と広がり（滞空遅れ τ 後に床上へ到達）
+      const totalOutLiq = Math.max(0, PHYS.V_liq0 - simState.V_liq);
+      const tauFall = Math.max(0.45, Math.sqrt((2 * Math.max(0.2, H_jet)) / PHYS.g));
+      simState.V_puddle += (totalOutLiq - simState.V_puddle) * Math.min(1, h / tauFall);
+      simState.puddleRadiusPx = Math.min(145, Math.sqrt(simState.V_puddle / PHYS.V_liq0) * 140);
     } else {
       simState.v_exit = 0;
       simState.dP_loss = 0;
       simState.jetHeight = 0;
       simState.voidFrac *= 0.92;
+      const totalOutLiq = Math.max(0, PHYS.V_liq0 - simState.V_liq);
+      simState.V_puddle += (totalOutLiq - simState.V_puddle) * Math.min(1, h / 0.8);
+      simState.puddleRadiusPx = Math.min(145, Math.sqrt(simState.V_puddle / PHYS.V_liq0) * 140);
     }
     simState.time += h;
   }
@@ -792,6 +805,28 @@ function drawCFDScene(dt) {
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillText(`${m} m`, 8, yy + 3);
+  }
+
+  // 左側地面上の床へ落下して広がるコーラ液膜＆泡フォーム水たまり
+  if (state.puddleRadiusPx > 2) {
+    const pr = state.puddleRadiusPx;
+    const pGrad = ctx.createLinearGradient(nozX - pr, 0, nozX + pr, 0);
+    pGrad.addColorStop(0, 'rgba(254, 243, 199, 0.85)');
+    pGrad.addColorStop(0.18, 'rgba(146, 64, 14, 0.88)');
+    pGrad.addColorStop(0.5, 'rgba(120, 53, 15, 0.92)');
+    pGrad.addColorStop(0.82, 'rgba(146, 64, 14, 0.88)');
+    pGrad.addColorStop(1, 'rgba(254, 243, 199, 0.85)');
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.ellipse(nozX, groundY + 1, pr, 3.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 表面の泡の縁
+    ctx.strokeStyle = 'rgba(255, 251, 235, 0.85)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(nozX, groundY + 0.5, pr * 0.96, 2.6, 0, Math.PI, Math.PI * 2);
+    ctx.stroke();
   }
 
   // 左側地面上の実寸1.5Lペットボトル (高さ16px ≒ 0.305m)
