@@ -322,9 +322,9 @@ function bindEvents() {
 
 function updateProfileFromSliders() {
   const rOutRatio = Math.max(0.12, state.nozzleDiaMm / 22.0);
-  const bell = Math.max(0.2, Math.min(1.0, state.nozzleAngleDeg / 60));
+  const bell = Math.max(0.1, Math.min(1.0, state.nozzleAngleDeg / 90));
   state.nozzleR1 = rOutRatio + (1.0 - rOutRatio) * (1 - 0.35 * bell);
-  state.nozzleR2 = rOutRatio + (1.0 - rOutRatio) * (1 - 0.75 * bell);
+  state.nozzleR2 = rOutRatio + (1.0 - rOutRatio) * (1 - 0.78 * bell);
 }
 
 function syncUI() {
@@ -596,7 +596,7 @@ function startGAOptimization() {
   for (let i = 0; i < popSize; i++) {
     const ind = {
       d: 2.5 + Math.random() * 19.5,
-      theta: 5 + Math.random() * 55,
+      theta: 5 + Math.random() * 85,
       L: 5 + Math.random() * 45,
       r1: 0.25 + Math.random() * 0.90,
       r2: 0.18 + Math.random() * 0.92,
@@ -668,7 +668,7 @@ function stepGA() {
     if (Math.random() < 0.25) child.r1 += (Math.random() - 0.5) * 0.28;
     if (Math.random() < 0.25) child.r2 += (Math.random() - 0.5) * 0.28;
     child.d = clamp(child.d, 2.5, 22.0);
-    child.theta = clamp(child.theta, 5, 60);
+    child.theta = clamp(child.theta, 5, 90);
     child.L = clamp(child.L, 5, 50);
     child.r1 = clamp(child.r1, 0.22, 1.15);
     child.r2 = clamp(child.r2, 0.15, 1.10);
