@@ -193,11 +193,11 @@ function initCFDGrid() {
 
 function initMicroBubbles() {
   microBubbles.length = 0;
-  for (let i = 0; i < 35; i++) {
+  for (let i = 0; i < 140; i++) {
     microBubbles.push({
       x: 34 + (i % 5) * 4,
-      y: 25 + Math.random() * 155,
-      r: 1.5 + Math.random() * 2.5,
+      y: 22 + Math.random() * 170,
+      r: 0.9 + Math.random() * 1.8,
       attached: true,
       vx: 0,
       vy: 0
@@ -1345,15 +1345,22 @@ function drawCFDScene(dt) {
         }
       }
     }
+  }
 
-    // リアルな気泡（メントス表面から湧き上がり、透明感＋ハイライト付きで上昇成長）
-    const bubbleDensity = 0.25 + 0.75 * mat.siteDensity;
-    const activeBubbles = Math.round(bottleBubbles.length * bubbleDensity);
+  // リアルな気泡（開栓時は少しずつ発泡、メントス投入で極大、終盤も停止せず微弱に持続）
+  const mat = MATERIALS[state.material];
+  if (state.dropped || state.capMode !== 'seal') {
+    const co2InitB = Math.max(1e-6, henryConstant(state.tempC, state.sugarPct) * (state.sealPressureMPa * 1e6));
+    const co2RatioB = Math.max(0, Math.min(1, state.C_CO2 / co2InitB));
+    const bubbleDensity = state.dropped
+      ? (0.25 + 0.75 * mat.siteDensity) * Math.max(0.14, Math.min(1.0, (0.30 + 0.70 * co2RatioB) * (0.25 + 0.75 * Math.min(1, state.supersat / 1.4))))
+      : 0.08;
+    const activeBubbles = Math.max(24, Math.round(bottleBubbles.length * bubbleDensity));
     for (let i = 0; i < activeBubbles; i++) {
       const b = bottleBubbles[i];
-      const host = mentosDrops.length > 0 ? mentosDrops[b.hostIdx % mentosDrops.length] : null;
+      const host = (state.dropped && mentosDrops.length > 0) ? mentosDrops[b.hostIdx % mentosDrops.length] : null;
       if (state.running) {
-        const riseRate = (0.45 + state.supersat * 0.35) * (0.75 + 0.55 * (1 - b.y));
+        const riseRate = (0.38 + state.supersat * 0.35) * (0.75 + 0.55 * (1 - b.y));
         b.y -= riseRate * dt;
         b.x += Math.sin(state.time * 9 + b.phase) * 7.5 * dt;
         if (b.y < 0.01) {
@@ -1381,8 +1388,10 @@ function drawCFDScene(dt) {
         }
       }
     }
+  }
 
-    // メントス/投入物の立体描画
+  // メントス/投入物の立体描画
+  if (state.dropped) {
     for (const m of mentosDrops) {
       const mx = cx + m.xOff;
       const my = liqY + m.yRel * liqH;
@@ -1535,83 +1544,77 @@ function drawNucleationMicro(dt) {
     ctx.fill();
   }
 
-  // メントス投入状況 ＆ 溶存CO2減少に伴う発泡減衰
-  const baseActiveN = Math.round(8 + 26 * mat.siteDensity);
-  const satFactor = Math.max(0, Math.min(1, state.supersat / 1.4));
-  const liqFactor = Math.max(0, Math.min(1, state.V_liq / PHYS.V_liq0));
-  const activeRatio = state.dropped ? Math.min(1, satFactor * (0.35 + 0.65 * liqFactor)) : 0;
-  const activeN = state.dropped ? Math.round(baseActiveN * activeRatio) : 0;
-
+  // メントス投入前(少しずつ発泡) → 投入時(極大) → 溶存CO2減少で徐々に減衰(停止しない)
+  const baseActiveN = Math.round(28 + 110 * mat.siteDensity);
+  let activeN = 4;
   const diffRatio = (state.D_CO2 || 1.92e-9) / 1.92e-9;
   const sigmaRatio = 0.072 / (state.sigma_liq || 0.072);
-  // 過飽和度 S=0（溶解量減少・平衡到達）に向かって発泡速度もゼロへ減衰
-  const growthRate = state.dropped
-    ? ((state.supersat * 1.15) * diffRatio * sigmaRatio) / mat.surfTensionFactor
-    : 0;
+  let growthRate = 0.35;
+
+  if (!state.dropped) {
+    if (state.capMode === 'seal') {
+      activeN = 4;
+      growthRate = 0.25 * diffRatio;
+    } else {
+      activeN = Math.max(12, Math.round(baseActiveN * 0.18));
+      growthRate = Math.max(0.65, (0.65 + state.supersat * 0.55) * diffRatio * sigmaRatio);
+    }
+  } else {
+    const satTerm = 0.22 + 0.78 * Math.min(1, state.supersat / 1.4);
+    const co2Term = 0.30 + 0.70 * co2Ratio;
+    const decayFactor = Math.max(0.14, Math.min(1.0, satTerm * co2Term));
+    activeN = Math.max(14, Math.round(baseActiveN * decayFactor));
+    growthRate = Math.max(0.55, ((0.35 + state.supersat * 1.55) * diffRatio * sigmaRatio) / mat.surfTensionFactor);
+  }
 
   for (let i = 0; i < baseActiveN; i++) {
     const b = microBubbles[i];
     const isActiveSite = i < activeN;
-    if (state.running && state.dropped) {
+    if (state.running) {
       if (b.attached) {
-        if (isActiveSite && growthRate > 0.02) {
-          b.r += growthRate * 1.4 * dt;
-          const detachR = 2.5 + mat.muStatic * 4.5;
+        if (isActiveSite) {
+          b.r += growthRate * 1.8 * dt;
+          const detachR = 2.0 + mat.muStatic * 3.8;
           if (b.r >= detachR) {
             b.attached = false;
-            b.vx = 18 + Math.random() * 25;
-            b.vy = -45 - Math.random() * 35;
+            b.vx = 20 + Math.random() * 34;
+            b.vy = -52 - Math.random() * 44;
           }
         } else {
-          // 溶解量が減って活性が落ちた気孔では気泡が縮小
           b.r = Math.max(0, b.r - 1.5 * dt);
         }
       } else {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        b.r += growthRate * 0.5 * dt;
+        b.r += growthRate * 0.45 * dt;
         if (b.y < -10 || b.x > W + 10) {
           if (isActiveSite) {
             b.x = 34;
-            b.y = 28 + Math.random() * (H - 40);
-            b.r = 1.2;
+            b.y = 24 + Math.random() * (H - 32);
+            b.r = 1.0 + Math.random() * 0.6;
             b.attached = true;
           }
         }
       }
     }
-    if (state.dropped && b.r > 0.4 && (isActiveSite || !b.attached)) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    if (b.r > 0.35 && (isActiveSite || !b.attached)) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
       ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, Math.min(9, b.r), 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, Math.min(7.5, b.r), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
   }
 
-  if (!state.dropped) {
-    ctx.fillStyle = '#64748b';
-    ctx.font = '700 10.5px "Zen Maru Gothic", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🍬 メントス投入で発泡開始', (34 + W) / 2, H / 2 - 4);
-    ctx.font = '600 9.5px "Zen Maru Gothic", sans-serif';
-    ctx.fillText(`（未投入：S=${state.supersat.toFixed(2)}）`, (34 + W) / 2, H / 2 + 12);
-  } else if (activeN === 0 && state.supersat <= 0.05) {
-    ctx.fillStyle = '#64748b';
-    ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(state.capMode === 'seal' ? '🔒 内圧平衡到達（発泡停止）' : '🫧 溶存CO₂低下（発泡停止）', (34 + W) / 2, H / 2);
-  }
-
   // 上部情報帯（気泡と重ならないよう半透明背景）
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
   ctx.fillRect(35, 0, W - 35, 20);
   ctx.fillStyle = '#334155';
   ctx.font = '700 9.5px "Zen Maru Gothic", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText(`活性核:${activeN}/${baseActiveN}｜残CO₂:${Math.round(co2Ratio * 100)}%｜D=${((state.D_CO2 || 1.92e-9) * 1e9).toFixed(2)}e-9`, 39, 13);
+  ctx.fillText(`発泡数:${activeN}｜残CO₂:${Math.round(co2Ratio * 100)}%｜D=${((state.D_CO2 || 1.92e-9) * 1e9).toFixed(2)}e-9`, 39, 13);
   if (el.nucleationDesc) {
     el.nucleationDesc.textContent = `表面張力 σ=${((state.sigma_liq || 0.072) * 1000).toFixed(1)}mN/m / 臨界核半径 r*=${(state.r_crit_um || 1).toFixed(2)}μm`;
   }
