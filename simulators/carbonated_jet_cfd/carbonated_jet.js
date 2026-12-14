@@ -169,12 +169,12 @@ function initMicroBubbles() {
     });
   }
   bottleBubbles.length = 0;
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 420; i++) {
     bottleBubbles.push({
-      x: (Math.random() - 0.5) * 20,
+      x: (Math.random() - 0.5) * 16,
       y: 0.92,
-      vy: 0.3 + Math.random() * 0.4,
-      r: 1.0 + Math.random() * 1.8,
+      vy: 0.35 + Math.random() * 0.45,
+      r: 0.45 + Math.random() * 0.85,
       phase: Math.random() * Math.PI * 2,
       hostIdx: i % 10
     });
@@ -879,23 +879,18 @@ function drawCFDScene(dt) {
           }
         }
       }
-      const rGrow = b.r * (0.55 + 1.05 * (1 - b.y));
+      const rGrow = b.r * (0.65 + 0.65 * (1 - b.y));
       const px = cx + b.x;
       const py = liqY + b.y * liqH;
-      if (py >= liqY - 4 && py <= byBot - 3) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-        ctx.lineWidth = 0.9;
+      if (py >= liqY - 3 && py <= byBot - 3) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
         ctx.beginPath();
         ctx.arc(px, py, rGrow, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
-        // 気泡の白い光沢点
-        if (rGrow > 1.8) {
-          ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-          ctx.beginPath();
-          ctx.arc(px - rGrow * 0.32, py - rGrow * 0.32, rGrow * 0.25, 0, Math.PI * 2);
-          ctx.fill();
+        if (rGrow > 1.2) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+          ctx.lineWidth = 0.5;
+          ctx.stroke();
         }
       }
     }
