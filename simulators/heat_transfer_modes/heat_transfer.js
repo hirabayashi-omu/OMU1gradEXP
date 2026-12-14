@@ -111,7 +111,6 @@ function init() {
     'powerSlider', 'powerVal', 'flameTempLabel', 'materialSelect',
     'emissivitySlider', 'emissivityVal', 'waterMassSlider', 'waterMassVal',
     'ambientSlider', 'ambientVal', 'boilingBadge', 'badgeTotalR', 'btnRefillWater',
-    'dispTFlame', 'dispTBottom', 'dispTWall', 'dispTWater', 'dispTSteam', 'dispEvapRate',
     'qCondW', 'qConvW', 'qRadW', 'barCond', 'barConv', 'barRad', 'physicsInsight',
     'badgeCondSpeed', 'valElectronV', 'valThermalK', 'valQCond',
     'badgeFluidVel', 'lblMicroFluid1', 'lblMicroFluid2', 'valWaterRms', 'valSteamRms', 'valConvH', 'valMassTrans',
@@ -849,6 +848,83 @@ function drawMacro(dt) {
   ctx.font = '500 11px "Zen Maru Gothic", sans-serif';
   ctx.fillStyle = '#475569';
   ctx.fillText(`λ_max = ${state.lambda_pot.toFixed(1)} μm`, W - 22, potY + 45);
+
+  // --- 図中の状態別温度＆蒸発速度ラベルバッジ ---
+  const hasWaterNow = state.waterMass > 0.01;
+  const drawTag = (cx, cy, text, borderColor, bgColor, textColor) => {
+    ctx.font = '700 11.5px "Zen Maru Gothic", sans-serif';
+    const tw = ctx.measureText(text).width;
+    const bw = tw + 18, bh = 23;
+    ctx.fillStyle = bgColor;
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 999);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = textColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, cx, cy + 0.5);
+    ctx.textBaseline = 'alphabetic';
+  };
+
+  // 鍋上（水蒸気 or 乾燥上昇気流）
+  if (hasWaterNow) {
+    drawTag(
+      potX + potW / 2, 56,
+      `水蒸気 ${Math.round(state.T_steam - 273.15)}℃ (${Math.round(state.T_steam)}K) ｜ 蒸発 ${(state.m_evap * 1000).toFixed(2)} g/s`,
+      '#0d9488', 'rgba(240, 253, 250, 0.94)', '#0f766e'
+    );
+  } else {
+    drawTag(
+      potX + potW / 2, 56,
+      `乾燥上昇気流 ${Math.round(state.T_steam - 273.15)}℃ (${Math.round(state.T_steam)}K) ｜ 蒸発なし`,
+      '#ea580c', 'rgba(255, 247, 237, 0.94)', '#c2410c'
+    );
+  }
+
+  // 鍋内（水温 or 空焚き）
+  if (hasWaterNow) {
+    drawTag(
+      potX + potW / 2, potY + potH * 0.48,
+      `水温 ${Math.round(state.T_water - 273.15)}℃ (${Math.round(state.T_water)}K) ｜ ${state.waterMass.toFixed(2)} L`,
+      '#0284c7', 'rgba(240, 249, 255, 0.92)', '#0369a1'
+    );
+  } else {
+    drawTag(
+      potX + potW / 2, potY + potH * 0.48,
+      '水なし（空焚き状態）',
+      '#dc2626', 'rgba(254, 242, 242, 0.94)', '#b91c1c'
+    );
+  }
+
+  // 下部：鍋底・炎・鍋壁の温度タグ（引き出し線付き）
+  const yTagBot = 406;
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(potX + 32, potY + potH);
+  ctx.lineTo(220, yTagBot - 12);
+  ctx.moveTo(potX + potW - 7, potY + potH * 0.55);
+  ctx.lineTo(680, yTagBot - 12);
+  ctx.stroke();
+
+  drawTag(
+    220, yTagBot,
+    `鍋底 ${Math.round(state.T_bottom - 273.15)}℃ (${Math.round(state.T_bottom)}K)`,
+    '#dc2626', '#fef2f2', '#b91c1c'
+  );
+  drawTag(
+    450, yTagBot,
+    state.power > 10 ? `🔥 炎 ${Math.round(state.T_flame - 273.15)}℃ (${Math.round(state.T_flame)}K)` : '🔥 炎 消火',
+    '#f97316', '#fff7ed', '#c2410c'
+  );
+  drawTag(
+    680, yTagBot,
+    `鍋側面 ${Math.round(state.T_wall - 273.15)}℃ (${Math.round(state.T_wall)}K)`,
+    '#ea580c', '#fff7ed', '#c2410c'
+  );
 }
 
 function drawConvectionLoop(ctx, cx, cy, rx, ry, clockwise, phase) {
@@ -1577,14 +1653,6 @@ function drawEquivalentCircuit() {
 // UI数値更新
 // ------------------------------------------------------------
 function updateReadouts() {
-  const fmtT = (Tk) => `${Math.round(Tk - 273.15)} ℃ (${Math.round(Tk)} K)`;
-  el.dispTFlame.textContent = state.power > 0 ? fmtT(state.T_flame) : '消火';
-  el.dispTBottom.textContent = fmtT(state.T_bottom);
-  el.dispTWall.textContent = fmtT(state.T_wall);
-  el.dispTWater.textContent = state.waterMass > 0 ? fmtT(state.T_water) : 'なし（空焚き）';
-  el.dispTSteam.textContent = fmtT(state.T_steam);
-  el.dispEvapRate.textContent = state.waterMass > 0 ? `${(state.m_evap * 1000).toFixed(2)} g/s` : '0.00 g/s';
-
   // 沸騰バッジ
   if (state.waterMass <= 0.01) {
     el.boilingBadge.textContent = '⚠️ 空焚き高温';

@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v8">
+  <link rel="stylesheet" href="style.css?v=20261214v9">
 </head>
 <body>
   <div class="app-shell">
@@ -188,36 +188,10 @@
           </div>
         </div>
 
-        <!-- 各部温度＆熱移動バランス -->
+        <!-- 熱移動バランス -->
         <div class="card">
           <div class="card-title">
-            <span>🌡️ 各部温度 & 伝熱三態のエネルギーバランス</span>
-          </div>
-          <div class="temp-grid">
-            <div class="temp-box flame">
-              <div class="t-label">炎温度 $T_{\mathrm{flame}}$</div>
-              <div class="t-val" id="dispTFlame">--</div>
-            </div>
-            <div class="temp-box bottom">
-              <div class="t-label">鍋底 $T_{\mathrm{bottom}}$</div>
-              <div class="t-val" id="dispTBottom">--</div>
-            </div>
-            <div class="temp-box wall">
-              <div class="t-label">鍋側面 $T_{\mathrm{wall}}$</div>
-              <div class="t-val" id="dispTWall">--</div>
-            </div>
-            <div class="temp-box water">
-              <div class="t-label">水温 $T_{\mathrm{water}}$</div>
-              <div class="t-val" id="dispTWater">--</div>
-            </div>
-            <div class="temp-box steam">
-              <div class="t-label">水蒸気 $T_{\mathrm{steam}}$</div>
-              <div class="t-val" id="dispTSteam">--</div>
-            </div>
-            <div class="temp-box evap">
-              <div class="t-label">蒸発速度 $\dot{m}_{\mathrm{evap}}$</div>
-              <div class="t-val" id="dispEvapRate">--</div>
-            </div>
+            <span>⚖️ 伝熱三態のエネルギーバランス</span>
           </div>
 
           <div class="balance-section">
@@ -302,6 +276,6 @@
     </div>
   </div>
 
-  <script src="heat_transfer.js?v=20261214v8"></script></script></script></script></script>
+  <script src="heat_transfer.js?v=20261214v9"></script></script></script></script></script></script>
 </body>
 </html>
