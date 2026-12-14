@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v30">
+  <link rel="stylesheet" href="style.css?v=20261214v31">
 </head>
 <body>
   <div class="app-shell">
@@ -21,8 +21,10 @@
         <p>ヘンリーの法則・CO₂物性・多孔質体（メントス）触媒発泡・ボトル内圧変化・2D格子CFD噴流・遺伝的アルゴリズム（GA）によるノズル形状最適化</p>
       </div>
       <div class="header-actions">
+        <button id="btnModeOpen" class="btn" title="密閉栓を外して22mm口を開放（圧が逃げます）">🔓 密閉栓を外す</button>
         <button id="btnMentosDrop" class="btn btn-primary">🍬 メントス投入！</button>
-        <button id="btnToggleCap" class="btn">🔓 キャップを外す（開栓）</button>
+        <button id="btnModeNozzle" class="btn" title="空いたままのノズルを装着（ノズルから噴出）">🚀 ノズル装着</button>
+        <button id="btnModeSeal" class="btn" title="密閉栓を閉めて内圧を平衡化">🔒 密閉栓を閉める</button>
         <button id="btnPlayPause" class="btn">⏸ 停止</button>
         <button id="btnReset" class="btn">🔄 ボトルを新しくする</button>
         <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
@@ -279,6 +281,6 @@
     </div>
   </div>
 
-  <script src="carbonated_jet.js?v=20261214v30"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+  <script src="carbonated_jet.js?v=20261214v31"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 </body>
 </html>

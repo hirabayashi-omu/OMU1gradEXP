@@ -53,7 +53,7 @@ const MATERIALS = {
 const state = {
   running: true,
   dropped: false,
-  capped: true,
+  capMode: 'nozzle', // 'open' | 'nozzle' | 'seal'
   tempC: 25,
   sugarPct: 0,
   sealPressureMPa: 0.42,
@@ -130,7 +130,7 @@ const view = { zoom: 1.0, panX: 0, panY: 0, dragging: false, lastX: 0, lastY: 0 
 // ------------------------------------------------------------
 function init() {
   const ids = [
-    'btnMentosDrop', 'btnToggleCap', 'btnPlayPause', 'btnReset', 'btnTheory', 'btnCloseTheory', 'theoryModal',
+    'btnMentosDrop', 'btnModeOpen', 'btnModeNozzle', 'btnModeSeal', 'btnPlayPause', 'btnReset', 'btnTheory', 'btnCloseTheory', 'theoryModal',
     'statusBadge', 'heightBadge', 'pressureBadge', 'gaGenBadge',
     'nucleationDesc', 'nozzleDesc',
     'tempSlider', 'tempVal', 'sugarSlider', 'sugarVal', 'sealPressureSlider', 'sealPressureVal',
@@ -245,7 +245,7 @@ function liquidTransportProps(tempC, sugarPct = state.sugarPct) {
 
 function resetBottle() {
   state.dropped = false;
-  state.capped = true;
+  state.capMode = 'nozzle';
   state.time = 0;
   state.V_liq = PHYS.V_liq0;
   const props = liquidTransportProps(state.tempC, state.sugarPct);
@@ -297,21 +297,33 @@ function bindEvents() {
     el.btnMentosDrop.addEventListener('click', () => {
       if (!state.dropped) {
         state.dropped = true;
-        state.capped = false;
+        if (state.capMode === 'seal') state.capMode = 'nozzle';
         spawnMentosDrops();
         syncUI();
       } else {
         resetBottle();
         state.dropped = true;
-        state.capped = false;
+        state.capMode = 'nozzle';
         spawnMentosDrops();
         syncUI();
       }
     });
   }
-  if (el.btnToggleCap) {
-    el.btnToggleCap.addEventListener('click', () => {
-      state.capped = !state.capped;
+  if (el.btnModeOpen) {
+    el.btnModeOpen.addEventListener('click', () => {
+      state.capMode = 'open';
+      syncUI();
+    });
+  }
+  if (el.btnModeNozzle) {
+    el.btnModeNozzle.addEventListener('click', () => {
+      state.capMode = 'nozzle';
+      syncUI();
+    });
+  }
+  if (el.btnModeSeal) {
+    el.btnModeSeal.addEventListener('click', () => {
+      state.capMode = 'seal';
       syncUI();
     });
   }
@@ -468,13 +480,16 @@ function updateProfileFromSliders() {
 }
 
 function syncUI() {
-  if (el.btnToggleCap) {
-    el.btnToggleCap.disabled = false;
-    el.btnToggleCap.textContent = state.capped ? '🔓 キャップを外す（開栓）' : '🔒 密閉キャップを閉める（平衡化）';
-    el.btnToggleCap.style.background = state.capped ? '#fef3c7' : '#dbeafe';
-    el.btnToggleCap.style.borderColor = state.capped ? '#f59e0b' : '#3b82f6';
-    el.btnToggleCap.style.color = state.capped ? '#b45309' : '#1d4ed8';
-  }
+  const styleBtn = (btn, active, bg, bd, fg) => {
+    if (!btn) return;
+    btn.style.background = active ? bg : '';
+    btn.style.borderColor = active ? bd : '';
+    btn.style.color = active ? fg : '';
+    btn.style.fontWeight = active ? '700' : '';
+  };
+  styleBtn(el.btnModeOpen,   state.capMode === 'open',   '#e0f2fe', '#0284c7', '#0369a1');
+  styleBtn(el.btnModeNozzle, state.capMode === 'nozzle', '#dbeafe', '#2563eb', '#1d4ed8');
+  styleBtn(el.btnModeSeal,   state.capMode === 'seal',   '#fef3c7', '#f59e0b', '#b45309');
   el.tempVal.textContent = `${state.tempC} ℃`;
   if (el.sugarVal) {
     const p = liquidTransportProps(state.tempC, state.sugarPct);
@@ -558,8 +573,10 @@ function stepBottlePhysics(dt, simState = state, record = true) {
     const sigma_eff = props.sigma * mat.surfTensionFactor;
     simState.r_crit_um = ((2 * sigma_eff) / dP_nuc) * 1e6;
 
-    const isOpen = !simState.capped;
-    if ((simState.dropped || isOpen) && simState.V_liq > 0.00015) {
+    const mode = simState.capMode || 'nozzle';
+    const isSealed = mode === 'seal';
+    const isRemoved = mode === 'open';
+    if ((simState.dropped || isRemoved) && simState.V_liq > 0.00015) {
       // 核生成・脱気速度 [mol/s]（メントス投入時は多孔質触媒発泡、未投入で開栓時は微弱な自然発泡）
       const diffRatio = props.D_CO2 / 1.92e-9;
       const sigmaRatioSq = Math.pow(0.072 / props.sigma, 2);
@@ -578,16 +595,20 @@ function stepBottlePhysics(dt, simState = state, record = true) {
         : Math.min(0.04, 0.015 * Math.min(2.0, S) * (PHYS.P_atm / P_gas));
       simState.voidFrac += (targetVoid - simState.voidFrac) * Math.min(1, h * 5);
 
-      if (simState.capped) {
-        // 密閉中：ノズル流出ゼロ、発生したCO2がヘッドスペースへ蓄積し平衡圧 P_eq = C_CO2 / H へ連続収束
+      if (isSealed) {
+        // 密閉栓装着中：流出ゼロ、発生したCO2がヘッドスペースへ蓄積し平衡圧 P_eq = C_CO2 / H へ連続収束
         simState.v_exit = 0;
         simState.dP_loss = 0;
         simState.jetHeight = 0;
         simState.jetFlightTimer = 0;
       } else {
-        // 蓋を開けている間は常に圧が外気へ逃げる（メントス未投入時はガスのみ、投入時は気液二相噴出）
+        // ノズル装着(開)または密閉栓外し(22mm開放)：圧が外気へ逃げ、投入済みなら噴出
+        const d_eff = isRemoved ? 0.022 : d_m;
+        const A_eff = isRemoved ? (Math.PI * 0.011 * 0.011) : A_exit;
         const dP = Math.max(0, P_gas - PHYS.P_atm);
-        const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m, simState.nozzleR1, simState.nozzleR2, simState.v_exit || 4.0, props.mu, props.rho);
+        const K_loss = isRemoved
+          ? 0.05
+          : nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m, simState.nozzleR1, simState.nozzleR2, simState.v_exit || 4.0, props.mu, props.rho);
         const rho_mix = (1 - simState.voidFrac) * props.rho + simState.voidFrac * 2.0;
 
         const v_exit = simState.dropped ? Math.sqrt((2 * dP) / (rho_mix * (1 + K_loss))) : 0;
@@ -595,7 +616,7 @@ function stepBottlePhysics(dt, simState = state, record = true) {
         simState.dP_loss = simState.dropped ? dP * (K_loss / (1 + K_loss)) : 0;
 
         if (simState.dropped) {
-          const Q_vol = A_exit * v_exit;
+          const Q_vol = A_eff * v_exit;
           const dV_liq = Math.min(simState.V_liq - 0.0001, Q_vol * (1 - simState.voidFrac) * h * 0.65);
           simState.V_liq -= dV_liq;
           simState.n_CO2_out = (simState.n_CO2_out || 0) + dV_liq * simState.C_CO2;
@@ -612,10 +633,9 @@ function stepBottlePhysics(dt, simState = state, record = true) {
         const S_slip = 1.35 + 1.8 * simState.voidFrac;
         const alpha_eff = simState.dropped
           ? Math.max(0.08, (simState.voidFrac * S_slip) / (1 + simState.voidFrac * (S_slip - 1)))
-          : 1.0; // 未投入開栓時はボトル口全断面(22mm)からガスのみ流出
-        const A_gas_leak = simState.dropped ? A_exit : (Math.PI * 0.011 * 0.011);
+          : 1.0;
         const u_gas_eff = simState.dropped ? Math.min(u_gas_comp, S_slip * v_exit) : u_gas_comp;
-        const gasLeak = (P_gas / (PHYS.R * T)) * (A_gas_leak * alpha_eff * u_gas_eff) * h * 1.45;
+        const gasLeak = (P_gas / (PHYS.R * T)) * (A_eff * alpha_eff * u_gas_eff) * h * 1.45;
         const n_atm_min = (PHYS.P_atm * (PHYS.V_bottle - simState.V_liq)) / (PHYS.R * T);
         const n_gas_next = Math.max(n_atm_min, simState.n_gas - gasLeak);
         simState.n_CO2_out = (simState.n_CO2_out || 0) + Math.max(0, simState.n_gas - n_gas_next);
@@ -623,7 +643,7 @@ function stepBottlePhysics(dt, simState = state, record = true) {
 
         if (simState.dropped) {
           const I_turb = (simState.turbIntensityPct || 3.0) / 100;
-          const dragTerm = 0.085 * (1 + 5.0 * I_turb) * (PHYS.rho_air / rho_mix) * (v_exit * v_exit) / (PHYS.g * Math.max(0.002, d_m));
+          const dragTerm = 0.085 * (1 + 5.0 * I_turb) * (PHYS.rho_air / rho_mix) * (v_exit * v_exit) / (PHYS.g * Math.max(0.002, d_eff));
           const H_jet = (v_exit * v_exit) / (2 * PHYS.g * (1 + dragTerm));
           simState.jetHeight = H_jet;
           if (H_jet > simState.maxJetHeight) simState.maxJetHeight = H_jet;
@@ -644,16 +664,16 @@ function stepBottlePhysics(dt, simState = state, record = true) {
       simState.dP_loss = 0;
       simState.jetHeight = 0;
       simState.voidFrac *= 0.92;
-      if (isOpen && P_gas > PHYS.P_atm) {
-        // 液量がほぼ空でも蓋が開いていれば残圧は外へ抜ける
-        const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m, simState.nozzleR1, simState.nozzleR2, 4.0, props.mu, props.rho);
+      if (!isSealed && (simState.dropped || isRemoved) && P_gas > PHYS.P_atm) {
+        const A_eff = isRemoved ? (Math.PI * 0.011 * 0.011) : A_exit;
+        const K_loss = isRemoved ? 0.05 : nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m, simState.nozzleR1, simState.nozzleR2, 4.0, props.mu, props.rho);
         const gamma = 1.29;
         const pCritRatio = Math.pow(2 / (gamma + 1), gamma / (gamma - 1));
         const rp = Math.max(pCritRatio, PHYS.P_atm / P_gas);
         const u_gas_comp = (1 / Math.sqrt(1 + K_loss)) * Math.sqrt(
           ((2 * gamma) / (gamma - 1)) * (PHYS.R * T / PHYS.M_CO2) * Math.max(0, 1 - Math.pow(rp, (gamma - 1) / gamma))
         );
-        const gasLeak = (P_gas / (PHYS.R * T)) * (A_exit * u_gas_comp) * h * 1.45;
+        const gasLeak = (P_gas / (PHYS.R * T)) * (A_eff * u_gas_comp) * h * 1.45;
         const n_atm_min = (PHYS.P_atm * (PHYS.V_bottle - simState.V_liq)) / (PHYS.R * T);
         const n_gas_next = Math.max(n_atm_min, simState.n_gas - gasLeak);
         simState.n_CO2_out = (simState.n_CO2_out || 0) + Math.max(0, simState.n_gas - n_gas_next);
@@ -881,7 +901,7 @@ function stepShallowWaterFloor(dt) {
 function evaluateNozzle(diaMm, angleDeg, lenMm, r1 = 0.72, r2 = 0.48) {
   const sim = {
     dropped: true,
-    capped: false,
+    capMode: 'nozzle',
     tempC: state.tempC,
     sugarPct: state.sugarPct,
     sealPressureMPa: state.sealPressureMPa,
@@ -1379,24 +1399,11 @@ function drawCFDScene(dt) {
   const capH = 10;
   const capW = neckHalfW + 3;
 
-  if (state.capped) {
-    // 密閉キャップ装着（フラットな通常キャップで口を完全封止）
-    ctx.fillStyle = '#f59e0b';
-    ctx.strokeStyle = '#b45309';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.roundRect(cx - capW, byNeck - capH + 2, capW * 2, capH + 1, 3);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#b45309';
-    ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('🔒 密閉キャップ', cx, byNeck - capH - 3);
-  } else if (!state.dropped) {
-    // キャップを外して開栓中（メントス投入待ち・口元から圧が逃げている状態）
+  if (state.capMode === 'open') {
+    // 密閉栓を外して22mm口を開放（外したキャップを斜め横に描画）
     ctx.save();
-    ctx.translate(cx + capW + 16, byNeck - 18);
-    ctx.rotate(0.45);
+    ctx.translate(cx + capW + 18, byNeck - 20);
+    ctx.rotate(0.42);
     ctx.fillStyle = '#2563eb';
     ctx.strokeStyle = '#1e3a8a';
     ctx.lineWidth = 1.4;
@@ -1408,9 +1415,9 @@ function drawCFDScene(dt) {
     ctx.fillStyle = '#0284c7';
     ctx.font = '700 9.5px "Zen Maru Gothic", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('🔓 開栓中（圧逃げ）', cx, byNeck - 8);
+    ctx.fillText('🔓 開栓中 (22mm開放)', cx, byNeck - 8);
   } else {
-    // 改造ノズルキャップ装着（噴流中）
+    // 空いたままの改造ノズルキャップがそのまま装着されている状態（'nozzle' または 'seal'）
     ctx.fillStyle = '#2563eb';
     ctx.strokeStyle = '#1e3a8a';
     ctx.lineWidth = 1.6;
@@ -1443,6 +1450,20 @@ function drawCFDScene(dt) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    if (state.capMode === 'seal') {
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#b45309';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(cx - hwOut - 4, yZTop - 5, (hwOut + 4) * 2, 6, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#b45309';
+      ctx.font = '700 9.5px "Zen Maru Gothic", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🔒 密閉平衡中', cx, yZTop - 9);
+    }
   }
   ctx.restore();
 }
@@ -1704,10 +1725,10 @@ function drawGAChart() {
 
 function updateReadouts() {
   el.statusBadge.textContent = !state.dropped
-    ? (state.capped ? '🔒 未開栓（初期平衡）' : '🔓 開栓中（ガス逃げ・過飽和）')
-    : (state.capped
+    ? (state.capMode === 'open' ? '🔓 密閉栓外し中（ガス逃げ・投入可）' : (state.capMode === 'seal' ? '🔒 密閉栓（平衡待機）' : '🚀 ノズル装着（未投入待機）'))
+    : (state.capMode === 'seal'
       ? (state.supersat > 0.08 ? '🔒 密閉中（内圧上昇・平衡化中）' : '🔒 密閉中（内圧平衡到達）')
-      : (state.v_exit > 0.2 ? '🚀 噴流噴出中！（圧逃げ中）' : '🫧 開栓中（脱気完了）'));
+      : (state.v_exit > 0.2 ? (state.capMode === 'open' ? '🌊 22mm開放噴出中！（圧逃げ）' : '🚀 ノズル噴出中！（圧逃げ）') : '🫧 脱気完了（開放中）'));
   el.heightBadge.textContent = `最高噴流高さ: ${state.maxJetHeight.toFixed(2)} m`;
   el.pressureBadge.textContent = `P = ${(state.P_bottle / 1e6).toFixed(3)} MPa`;
   el.valHenry.textContent = `${(state.H_henry * 1e4).toFixed(2)}×10⁻⁴`;
