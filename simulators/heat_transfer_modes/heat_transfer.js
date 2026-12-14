@@ -1514,7 +1514,9 @@ function drawEquivalentCircuit() {
   const hasWater = state.waterMass > 0.01;
 
   // 配線ルート
-  drawBranch([[xSrc + 24, yMid], [xBot, yMid]], state.Q_in_bot, '#f97316', 'src');
+  // 火炎→鍋底：対流パス（上）と放射パス（下）の2並列
+  drawBranch([[xSrc + 22, yMid - 10], [xBot - 42, yMid - 10]], state.Q_flame_conv, '#0284c7', 'convection');
+  drawBranch([[xSrc + 22, yMid + 10], [xBot - 42, yMid + 10]], state.Q_flame_rad, '#ea580c', 'radiation');
   // 上段：対流（水あり: 鍋底→水→周囲 / 空焚き: 鍋底→空気→周囲）
   if (hasWater) {
     drawBranch([[xBot, yMid], [xBot, yTop], [xWater, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#0284c7', 'convection');
@@ -1587,8 +1589,6 @@ function drawEquivalentCircuit() {
   ctx.fillStyle = '#64748b';
   ctx.font = '600 9.5px sans-serif';
   ctx.fillText(`T_flame=${Math.round(state.T_flame)}K`, xSrc, yMid + 37);
-  ctx.fillStyle = '#ea580c';
-  ctx.fillText(`内 火炎放射 ${Math.round(state.Q_flame_rad)}W`, xSrc + 12, yMid + 49);
 
   // ノード描画ヘルパー
   const drawNode = (x, y, title, T_k, borderColor, bgColor) => {
@@ -1687,14 +1687,23 @@ function drawEquivalentCircuit() {
     ctx.restore();
   }
 
-  // 矢印ラベル（Q_in: 対流＋火炎放射）
-  ctx.fillStyle = '#ea580c';
+  // 入力ラベル（火炎対流・火炎放射それぞれで連動ハイライト）
+  const xInMid = (xSrc + 22 + xBot - 42) / 2;
+  ctx.save();
+  ctx.globalAlpha = modeAlpha('convection');
+  ctx.fillStyle = '#0369a1';
   ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`Q_in=${Math.round(state.Q_in_bot)}W →`, (xSrc + xBot) / 2 + 4, yMid - 10);
-  ctx.font = '600 9.5px sans-serif';
+  ctx.fillText(`火炎対流 ${Math.round(state.Q_flame_conv)}W →`, xInMid, yMid - 18);
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalAlpha = modeAlpha('radiation');
   ctx.fillStyle = '#c2410c';
-  ctx.fillText(`(対流${Math.round(state.Q_flame_conv)} + 放射${Math.round(state.Q_flame_rad)})`, (xSrc + xBot) / 2 + 4, yMid + 14);
+  ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`火炎放射 ${Math.round(state.Q_flame_rad)}W →`, xInMid, yMid + 24);
+  ctx.restore();
 }
 
 // ------------------------------------------------------------
