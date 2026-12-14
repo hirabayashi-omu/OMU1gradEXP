@@ -597,45 +597,46 @@ function stepCFD(dt) {
   const I_turb = state.turbIntensityPct / 100;
   if (state.v_exit > 0.2) {
     const cx = Math.floor(nx / 2);
-    const halfW = state.nozzleDiaMm > 14 ? 1 : 0; // 実寸ボトル口幅に合わせた細い注入幅
-    const vScale = Math.min(5.5, Math.sqrt(Math.max(0, state.jetHeight)) * 1.45);
-    const fillAlpha = Math.min(1.0, 0.55 + (state.nozzleDiaMm / 22) * 0.45);
+    const halfW = state.nozzleDiaMm > 14 ? 1 : 0;
+    // 噴流高さ H_jet まで確実に到達する無次元注入速度スケール
+    const vScale = Math.min(9.0, 1.5 + Math.sqrt(Math.max(0, state.jetHeight)) * 2.25);
+    const fillAlpha = Math.min(1.0, 0.65 + (state.nozzleDiaMm / 22) * 0.35);
     for (let i = cx - halfW; i <= cx + halfW; i++) {
       if (i > 1 && i < nx - 2) {
-        const turbFluct = (Math.random() - 0.5) * 1.2 * I_turb * vScale;
+        const turbFluct = (Math.random() - 0.5) * 0.9 * I_turb * vScale;
         CFD.u[idx(i, ny - 3)] += turbFluct;
         CFD.v[idx(i, ny - 3)] = -vScale * (1 + (Math.random() - 0.5) * I_turb);
-        CFD.v[idx(i, ny - 4)] = -vScale * 0.94;
+        CFD.v[idx(i, ny - 4)] = -vScale * 0.96;
         CFD.dens[idx(i, ny - 3)] = fillAlpha;
-        CFD.dens[idx(i, ny - 4)] = fillAlpha * 0.95;
+        CFD.dens[idx(i, ny - 4)] = fillAlpha * 0.98;
       }
     }
   }
 
-  // k-ω SST 渦粘性拡散（剪断層での乱流混合）＋実高さ整合重力・床衝突VOF保持
-  const nut_factor = 0.008 + 0.25 * I_turb;
+  // k-ω SST 渦粘性拡散＋実高さH_jetに整合した重力・VOF保持
+  const nut_factor = 0.005 + 0.18 * I_turb;
   const hDomainM = 8.2; // CFD領域の物理高さ [m]
   for (let j = 1; j < ny - 1; j++) {
     const yMeters = (1 - 0.5 * (CFD.yNorm[j] + CFD.yNorm[j + 1])) * hDomainM;
-    const aboveJet = yMeters > Math.max(0.15, state.jetHeight * 1.04);
+    const aboveJet = yMeters > Math.max(0.15, state.jetHeight * 1.02);
     for (let i = 1; i < nx - 1; i++) {
       const k = idx(i, j);
       const lapU = 0.25 * (CFD.u[idx(i - 1, j)] + CFD.u[idx(i + 1, j)] + CFD.u[idx(i, j - 1)] + CFD.u[idx(i, j + 1)]) - CFD.u[k];
       const lapV = 0.25 * (CFD.v[idx(i - 1, j)] + CFD.v[idx(i + 1, j)] + CFD.v[idx(i, j - 1)] + CFD.v[idx(i, j + 1)]) - CFD.v[k];
       const hasLiquid = CFD.dens[k] > 0.02;
-      const gravPull = hasLiquid ? (aboveJet ? 7.5 : 1.6) * dt : 0;
-      const damp = hasLiquid ? 0.975 : 0.90;
+      const gravPull = hasLiquid ? (aboveJet ? 12.0 : 0.35) * dt : 0;
+      const damp = hasLiquid ? (aboveJet ? 0.92 : 0.996) : 0.90;
       CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * damp;
       CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * damp + gravPull;
 
       // 床面近傍 (j >= ny - 3) では落下フラックスを受け取りつつ過度な蓄積を防ぐ
       if (j >= ny - 3) {
-        CFD.dens[k] = Math.min(1.0, CFD.dens[k] * 0.94);
+        CFD.dens[k] = Math.min(1.0, CFD.dens[k] * 0.95);
       } else if (aboveJet) {
-        CFD.dens[k] *= 0.88; // 頂点反転後は落下しながら希釈
+        CFD.dens[k] *= 0.80; // 到達高さHを超えた領域は落下・消散
       } else {
-        const a = CFD.dens[k] * 0.978;
-        CFD.dens[k] = a > 0.12 ? Math.min(1.0, a * 1.005) : a * 0.94;
+        const a = CFD.dens[k] * 0.996;
+        CFD.dens[k] = a > 0.10 ? Math.min(1.0, a * 1.003) : a * 0.94;
       }
     }
   }
