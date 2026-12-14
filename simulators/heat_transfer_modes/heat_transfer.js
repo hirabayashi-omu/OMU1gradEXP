@@ -105,8 +105,11 @@ function init() {
   ids.forEach(id => { el[id] = document.getElementById(id); });
 
   ['macroCanvas', 'circuitCanvas', 'conductionCanvas', 'convectionMicroCanvas', 'mbDistCanvas', 'radiationCanvas'].forEach(id => {
-    canvases[id] = document.getElementById(id);
-    ctxs[id] = canvases[id].getContext('2d');
+    const c = document.getElementById(id);
+    if (c) {
+      canvases[id] = c;
+      ctxs[id] = c.getContext('2d');
+    }
   });
 
   initParticles();
@@ -1175,6 +1178,7 @@ function drawRadiationSpectrum() {
 // ------------------------------------------------------------
 function drawEquivalentCircuit() {
   const ctx = ctxs.circuitCanvas;
+  if (!ctx || !canvases.circuitCanvas) return;
   const W = canvases.circuitCanvas.width;
   const H = canvases.circuitCanvas.height;
   ctx.clearRect(0, 0, W, H);
@@ -1382,7 +1386,7 @@ function updateReadouts() {
   el.barRad.style.width  = `${Math.min(100, (state.q_rad  / qSum) * 100)}%`;
 
   // ミクロ指標
-  el.badgeTotalR.textContent = `合成熱抵抗 R_total = ${state.R_total >= 99 ? '>99' : state.R_total.toFixed(3)} K/W`;
+  if (el.badgeTotalR) el.badgeTotalR.textContent = `合成熱抵抗 R_total = ${state.R_total >= 99 ? '>99' : state.R_total.toFixed(3)} K/W`;
   el.badgeCondSpeed.textContent = `v_th = ${state.v_e_th.toFixed(1)} km/s`;
   el.valElectronV.textContent = `${state.v_e_th.toFixed(1)} km/s`;
   el.valThermalK.textContent = `${MATERIALS[state.material].k} W/(m·K)`;
