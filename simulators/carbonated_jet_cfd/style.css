@@ -198,6 +198,30 @@ select {
   font-size: 0.77rem;
 }
 
+.mb-block { margin-bottom: 9px; }
+.mb-block:last-child { margin-bottom: 0; }
+.mb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  margin-bottom: 4px;
+}
+.mb-track {
+  display: flex;
+  height: 11px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+.mb-fill { height: 100%; transition: width 0.15s ease; }
+.mb-fill.liq  { background: #b45309; }
+.mb-fill.out  { background: #38bdf8; }
+.mb-fill.diss { background: #0284c7; }
+.mb-fill.head { background: #f97316; }
+.mb-fill.cout { background: #94a3b8; }
+.mb-sub { font-size: 0.71rem; color: var(--text-sub); margin-top: 4px; }
+
 /* モーダル */
 .modal-backdrop {
   position: fixed;

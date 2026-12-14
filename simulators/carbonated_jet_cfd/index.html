@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v3">
+  <link rel="stylesheet" href="style.css?v=20261214v4">
 </head>
 <body>
   <div class="app-shell">
@@ -177,6 +177,31 @@
             「🍬 メントス投入！」で発泡・噴流が開始します。「🚀 GA最適化を実行」で噴流高さ $H_{\max}$ を最大化するノズル形状を探索できます。
           </div>
         </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>⚖️ 1.5Lボトル 物質収支（液量 & CO₂）</span>
+            <span id="massBalanceBadge" class="badge-pill">初期CO₂: -- g</span>
+          </div>
+
+          <div class="mb-block">
+            <div class="mb-head"><span>🥤 液体収支（初期 1.40 L）</span><strong id="valLiqBalance">残 1.40 L / 吹出 0.00 L</strong></div>
+            <div class="mb-track">
+              <div id="barLiqRem" class="mb-fill liq" style="width:100%"></div>
+              <div id="barLiqOut" class="mb-fill out" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="mb-block">
+            <div class="mb-head"><span>🫧 CO₂ 収支（溶存＋気相＋吹出）</span><strong id="valCO2Balance">-- g</strong></div>
+            <div class="mb-track">
+              <div id="barCO2Diss" class="mb-fill diss" style="width:95%"></div>
+              <div id="barCO2Head" class="mb-fill head" style="width:5%"></div>
+              <div id="barCO2Out"  class="mb-fill cout" style="width:0%"></div>
+            </div>
+            <div class="mb-sub" id="valCO2Detail">液中溶存 -- g ｜ 気相 -- g ｜ 吹出 -- g</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -215,6 +240,6 @@
     </div>
   </div>
 
-  <script src="carbonated_jet.js?v=20261214v3"></script></script></script>
+  <script src="carbonated_jet.js?v=20261214v4"></script></script></script></script>
 </body>
 </html>
