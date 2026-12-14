@@ -111,6 +111,7 @@ function init() {
     'powerSlider', 'powerVal', 'flameTempLabel', 'materialSelect',
     'emissivitySlider', 'emissivityVal', 'waterMassSlider', 'waterMassVal',
     'ambientSlider', 'ambientVal', 'boilingBadge', 'badgeTotalR', 'btnRefillWater',
+    'cardConduction', 'cardConvection', 'cardRadiation',
     'qCondW', 'qConvW', 'qRadW', 'barCond', 'barConv', 'barRad', 'physicsInsight',
     'badgeCondSpeed', 'valElectronV', 'valThermalK', 'valQCond',
     'badgeFluidVel', 'lblMicroFluid1', 'lblMicroFluid2', 'valWaterRms', 'valSteamRms', 'valConvH', 'valMassTrans',
@@ -239,6 +240,7 @@ function bindEvents() {
       document.querySelectorAll('.focus-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
       state.focus = btn.dataset.focus;
+      updateFocusCards();
     });
   });
 
@@ -289,6 +291,23 @@ function bindEvents() {
 
 function clearActivePreset() {
   document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+}
+
+function updateFocusCards() {
+  const f = state.focus;
+  const map = [
+    { el: el.cardConduction, mode: 'conduction', cls: 'focused-cond' },
+    { el: el.cardConvection, mode: 'convection', cls: 'focused-conv' },
+    { el: el.cardRadiation,  mode: 'radiation',  cls: 'focused-rad' }
+  ];
+  map.forEach(({ el: card, mode, cls }) => {
+    if (!card) return;
+    card.classList.remove('focused-cond', 'focused-conv', 'focused-rad', 'dimmed');
+    if (f !== 'all') {
+      if (f === mode) card.classList.add(cls);
+      else card.classList.add('dimmed');
+    }
+  });
 }
 
 function applyPreset(name) {
@@ -1404,10 +1423,19 @@ function drawEquivalentCircuit() {
   const xWall = 530;
   const xAmb = 815;
 
+  const modeAlpha = (mode) => {
+    if (state.focus === 'all' || mode === 'src') return 1.0;
+    return state.focus === mode ? 1.0 : 0.22;
+  };
+  const modeHighlight = (mode) => state.focus !== 'all' && state.focus === mode;
+
   // --- 配線と熱流ドット ---
-  const drawBranch = (pts, qVal, color) => {
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2.2;
+  const drawBranch = (pts, qVal, color, mode = 'src') => {
+    ctx.save();
+    ctx.globalAlpha = modeAlpha(mode);
+    const hl = modeHighlight(mode);
+    ctx.strokeStyle = hl ? color : '#94a3b8';
+    ctx.lineWidth = hl ? 3.8 : 2.2;
     ctx.beginPath();
     pts.forEach(([x, y], i) => {
       if (i === 0) ctx.moveTo(x, y);
@@ -1438,7 +1466,7 @@ function drawEquivalentCircuit() {
             const py = s.y1 + s.dy * t;
             ctx.fillStyle = color;
             ctx.beginPath();
-            ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+            ctx.arc(px, py, hl ? 4.6 : 3.6, 0, Math.PI * 2);
             ctx.fill();
             break;
           }
@@ -1446,16 +1474,20 @@ function drawEquivalentCircuit() {
         }
       }
     }
+    ctx.restore();
   };
 
   // 抵抗記号描画（ギザギザ）
-  const drawResistor = (cx, cy, color, labelTop, labelBot) => {
+  const drawResistor = (cx, cy, color, labelTop, labelBot, mode = 'src') => {
+    ctx.save();
+    ctx.globalAlpha = modeAlpha(mode);
+    const hl = modeHighlight(mode);
     const rw = 64, rh = 11;
     ctx.fillStyle = '#fcfbf8';
     ctx.fillRect(cx - rw / 2 - 4, cy - rh - 2, rw + 8, rh * 2 + 4);
 
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = hl ? 3.2 : 2.4;
     ctx.beginPath();
     ctx.moveTo(cx - rw / 2 - 4, cy);
     ctx.lineTo(cx - rw / 2, cy);
@@ -1476,59 +1508,66 @@ function drawEquivalentCircuit() {
     ctx.font = '600 10.5px "Zen Maru Gothic", sans-serif';
     ctx.fillStyle = '#334155';
     ctx.fillText(labelBot, cx, cy + 23);
+    ctx.restore();
   };
 
   const hasWater = state.waterMass > 0.01;
 
   // 配線ルート
-  drawBranch([[xSrc + 24, yMid], [xBot, yMid]], state.Q_in_bot, '#f97316');
+  drawBranch([[xSrc + 24, yMid], [xBot, yMid]], state.Q_in_bot, '#f97316', 'src');
   // 上段：対流（水あり: 鍋底→水→周囲 / 空焚き: 鍋底→空気→周囲）
   if (hasWater) {
-    drawBranch([[xBot, yMid], [xBot, yTop], [xWater, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#0284c7');
+    drawBranch([[xBot, yMid], [xBot, yTop], [xWater, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#0284c7', 'convection');
   } else {
-    drawBranch([[xBot, yMid], [xBot, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#64748b');
+    drawBranch([[xBot, yMid], [xBot, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#64748b', 'convection');
   }
   // 中上段：鍋壁からの放射（鍋壁→周囲、交差なし）
-  drawBranch([[xWall, yMid], [xWall, yWallRad], [xAmb, yWallRad], [xAmb, yMid]], state.Q_rad_wall, '#f59e0b');
+  drawBranch([[xWall, yMid], [xWall, yWallRad], [xAmb, yWallRad], [xAmb, yMid]], state.Q_rad_wall, '#f59e0b', 'radiation');
   // 中段：伝導（鍋底→鍋壁）＋空気対流（鍋壁→周囲）
-  drawBranch([[xBot, yMid], [xWall, yMid]], state.q_cond, '#dc2626');
-  drawBranch([[xWall, yMid], [xAmb, yMid]], state.Q_conv_air, '#0d9488');
+  drawBranch([[xBot, yMid], [xWall, yMid]], state.q_cond, '#dc2626', 'conduction');
+  drawBranch([[xWall, yMid], [xAmb, yMid]], state.Q_conv_air, '#0d9488', 'convection');
   // 下段：鍋底からの放射（鍋底→周囲）
-  drawBranch([[xBot, yMid], [xBot, yBot], [xAmb, yBot], [xAmb, yMid]], state.Q_rad_bot, '#ea580c');
+  drawBranch([[xBot, yMid], [xBot, yBot], [xAmb, yBot], [xAmb, yMid]], state.Q_rad_bot, '#ea580c', 'radiation');
 
   // 抵抗記号配置
   if (hasWater) {
     drawResistor(
       (xBot + xWater) / 2 - 14, yTop, '#0284c7',
       `R_conv = ${fmtR(state.R_conv_w)} K/W`,
-      `水対流 Q = ${Math.round(state.Q_conv_water)} W`
+      `水対流 Q = ${Math.round(state.Q_conv_water)} W`,
+      'convection'
     );
   } else {
     drawResistor(
       (xBot + xAmb) / 2, yTop, '#64748b',
       `R_conv,dry = ${fmtR(state.R_conv_w)} K/W`,
-      `空焚き対流 Q = ${Math.round(state.Q_conv_water)} W`
+      `空焚き対流 Q = ${Math.round(state.Q_conv_water)} W`,
+      'convection'
     );
   }
   drawResistor(
     (xWall + xAmb) / 2, yWallRad, '#d97706',
     `R_rad,wall = ${fmtR(state.R_rad_wall)} K/W`,
-    `鍋壁放射 Q = ${Math.round(state.Q_rad_wall)} W`
+    `鍋壁放射 Q = ${Math.round(state.Q_rad_wall)} W`,
+    'radiation'
   );
   drawResistor(
     (xBot + xWall) / 2, yMid, '#dc2626',
     `R_cond = ${fmtR(state.R_cond)} K/W`,
-    `伝導 Q = ${Math.round(state.q_cond)} W`
+    `伝導 Q = ${Math.round(state.q_cond)} W`,
+    'conduction'
   );
   drawResistor(
     (xWall + xAmb) / 2, yMid, '#0d9488',
     `R_air = ${fmtR(state.R_conv_air)} K/W`,
-    `空冷 Q = ${Math.round(state.Q_conv_air)} W`
+    `空冷 Q = ${Math.round(state.Q_conv_air)} W`,
+    'convection'
   );
   drawResistor(
     (xBot + xAmb) / 2, yBot, '#ea580c',
     `R_rad,bot = ${fmtR(state.R_rad_bot)} K/W`,
-    `底面放射 Q = ${Math.round(state.Q_rad_bot)} W`
+    `底面放射 Q = ${Math.round(state.Q_rad_bot)} W`,
+    'radiation'
   );
 
   // 熱源シンボル（左端）
@@ -1578,7 +1617,9 @@ function drawEquivalentCircuit() {
   drawNode(xAmb, yMid, '室温 T_∞', T_amb, '#475569', '#f1f5f9');
 
   // --- 熱コンデンサ（熱容量 C_th = m c_p）描画ヘルパー ---
-  const drawCapacitor = (cx, yStart, yCap, color, labelC, qStore) => {
+  const drawCapacitor = (cx, yStart, yCap, color, labelC, qStore, mode = 'src') => {
+    ctx.save();
+    ctx.globalAlpha = modeAlpha(mode);
     // 縦線
     ctx.strokeStyle = '#94a3b8';
     ctx.lineWidth = 2;
@@ -1621,22 +1662,29 @@ function drawEquivalentCircuit() {
     ctx.fillStyle = '#475569';
     const sign = qStore >= 0.5 ? '+' : '';
     ctx.fillText(`蓄熱 ${sign}${Math.round(qStore)}W`, cx + 17, yCap + 11);
+    ctx.restore();
   };
 
   // 各ノードへの熱コンデンサ接続（配線と重ならない配置）
-  drawCapacitor(xBot + 48, yMid, 202, '#dc2626', `C_bot=${Math.round(state.C_bot_phys)} J/K`, state.Q_store_bot);
+  drawCapacitor(xBot + 48, yMid, 202, '#dc2626', `C_bot=${Math.round(state.C_bot_phys)} J/K`, state.Q_store_bot, 'conduction');
+  ctx.save();
+  ctx.globalAlpha = modeAlpha('conduction');
   ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(xBot + 42, yMid); ctx.lineTo(xBot + 48, yMid); ctx.stroke();
+  ctx.restore();
 
-  drawCapacitor(xWall, yMid + 19, 202, '#ea580c', `C_wall=${Math.round(state.C_wall_phys)} J/K`, state.Q_store_wall);
+  drawCapacitor(xWall, yMid + 19, 202, '#ea580c', `C_wall=${Math.round(state.C_wall_phys)} J/K`, state.Q_store_wall, 'conduction');
 
   if (hasWater) {
-    drawCapacitor(xWater - 68, yTop, 74, '#0284c7', `C_water=${(state.C_water_phys / 1000).toFixed(2)} kJ/K`, state.Q_store_water);
+    drawCapacitor(xWater - 68, yTop, 74, '#0284c7', `C_water=${(state.C_water_phys / 1000).toFixed(2)} kJ/K`, state.Q_store_water, 'convection');
     // 蒸発潜熱シンク表示（水→周囲）
+    ctx.save();
+    ctx.globalAlpha = modeAlpha('convection');
     ctx.fillStyle = '#0f766e';
     ctx.font = '700 10.5px "Zen Maru Gothic", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText(`潜熱 Q_evap = ${Math.round(state.Q_evap)} W →`, (xWater + xAmb) / 2 + 12, yTop - 10);
+    ctx.restore();
   }
 
   // 矢印ラベル（Q_in: 対流＋火炎放射）

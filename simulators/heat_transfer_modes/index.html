@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v9">
+  <link rel="stylesheet" href="style.css?v=20261214v10">
 </head>
 <body>
   <div class="app-shell">
@@ -69,7 +69,7 @@
         <!-- ミクロ＆スペクトル3大パネル -->
         <div class="micro-grid">
           <!-- パネルA：伝導（自由電子） -->
-          <div class="card micro-card">
+          <div id="cardConduction" class="card micro-card">
             <div class="card-title">
               <span>⚡ 伝導：結晶格子と自由電子</span>
               <span id="badgeCondSpeed" class="badge-pill cond">v_th = -- km/s</span>
@@ -86,7 +86,7 @@
           </div>
 
           <!-- パネルB：対流（液体・気体分子運動＆速度分布） -->
-          <div class="card micro-card">
+          <div id="cardConvection" class="card micro-card">
             <div class="card-title">
               <span>🌀 対流：液体・気体分子と速度分布</span>
               <span id="badgeFluidVel" class="badge-pill conv">Ra = --</span>
@@ -105,7 +105,7 @@
           </div>
 
           <!-- パネルC：放射（プランクスペクトル＆ステファン・ボルツマン則） -->
-          <div class="card micro-card">
+          <div id="cardRadiation" class="card micro-card">
             <div class="card-title">
               <span>☀️ 放射：電磁波スペクトル ($T^4$則)</span>
               <span id="badgeRadPeak" class="badge-pill rad">λ_max = -- μm</span>
@@ -276,6 +276,6 @@
     </div>
   </div>
 
-  <script src="heat_transfer.js?v=20261214v9"></script></script></script></script></script></script>
+  <script src="heat_transfer.js?v=20261214v10"></script></script></script></script></script></script></script>
 </body>
 </html>
