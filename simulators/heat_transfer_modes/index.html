@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v13">
+  <link rel="stylesheet" href="style.css?v=20261214v14">
 </head>
 <body>
   <div class="app-shell">
@@ -113,9 +113,15 @@
               <span id="badgeRadPeak" class="badge-pill rad">λ_max = -- μm</span>
             </div>
             <div class="carrier-pill rad">伝熱媒体：<strong>電磁波（赤外線～可視光線）</strong></div>
+            <div class="rad-compare-bar">
+              <span>比較重ね表示：</span>
+              <label><input type="checkbox" id="chkCompareBulb"> 💡電球(2800K)</label>
+              <label><input type="checkbox" id="chkCompareSun"> ☀️太陽(5800K)</label>
+            </div>
             <div class="canvas-wrap">
               <canvas id="radiationCanvas" width="380" height="230"></canvas>
             </div>
+            <div id="radSourcesList" class="rad-sources-list"></div>
             <div class="micro-metrics">
               <div class="m-row"><span>鍋ピーク波長 $\lambda_{\max}$</span><strong id="valLambdaPot">--</strong></div>
               <div class="m-row"><span>炎ピーク波長 $\lambda_{\max,\mathrm{flame}}$</span><strong id="valLambdaFlame">--</strong></div>
@@ -279,6 +285,6 @@
     </div>
   </div>
 
-  <script src="heat_transfer.js?v=20261214v13"></script></script></script></script></script></script></script></script></script></script>
+  <script src="heat_transfer.js?v=20261214v14"></script></script></script></script></script></script></script></script></script></script></script>
 </body>
 </html>

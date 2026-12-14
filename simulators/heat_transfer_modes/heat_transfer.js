@@ -34,6 +34,8 @@ const PRESETS = {
 const state = {
   running: true,
   focus: 'all', // 'all' | 'conduction' | 'convection' | 'radiation'
+  compareBulb: false,
+  compareSun: false,
   power: 1500,
   material: 'sus304',
   emissivity: 0.35,
@@ -115,7 +117,8 @@ function init() {
     'qCondW', 'qConvW', 'qRadW', 'barCond', 'barConv', 'barRad', 'physicsInsight',
     'badgeCondSpeed', 'valElectronV', 'valThermalK', 'valQCond',
     'badgeFluidVel', 'lblMicroFluid1', 'lblMicroFluid2', 'noteConvection', 'valWaterRms', 'valSteamRms', 'valConvH', 'valMassTrans',
-    'badgeRadPeak', 'valLambdaPot', 'valLambdaFlame', 'valStefanPot'
+    'badgeRadPeak', 'valLambdaPot', 'valLambdaFlame', 'valStefanPot',
+    'chkCompareBulb', 'chkCompareSun', 'radSourcesList'
   ];
   ids.forEach(id => { el[id] = document.getElementById(id); });
 
@@ -234,6 +237,13 @@ function bindEvents() {
   el.theoryModal.addEventListener('click', (e) => {
     if (e.target === el.theoryModal) el.theoryModal.classList.add('hidden');
   });
+
+  if (el.chkCompareBulb) {
+    el.chkCompareBulb.addEventListener('change', () => { state.compareBulb = el.chkCompareBulb.checked; });
+  }
+  if (el.chkCompareSun) {
+    el.chkCompareSun.addEventListener('change', () => { state.compareSun = el.chkCompareSun.checked; });
+  }
 
   document.querySelectorAll('.focus-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1262,39 +1272,107 @@ function drawMBDistribution() {
 }
 
 // ------------------------------------------------------------
-// 4. 熱放射スペクトル（プランクの法則＆ウィーンの変位則）
+// 4. 熱放射スペクトル（プランクの法則・帯域分類・黒体発光色）
 // ------------------------------------------------------------
+function planckRadiance(lam_um, T) {
+  const lam = lam_um * 1e-6;
+  const c1 = 2 * CONST.h * CONST.c * CONST.c;
+  const c2 = (CONST.h * CONST.c) / (lam * CONST.kB * T);
+  if (c2 > 700) return 0;
+  return (c1 / Math.pow(lam, 5)) / (Math.exp(c2) - 1) * 1e-6;
+}
+
+function computeBandRatios(T) {
+  // 0.05 〜 80 μm を対数刻みで数値積分
+  const N = 120;
+  const lMin = Math.log(0.05), lMax = Math.log(80);
+  const dl = (lMax - lMin) / N;
+  let uv = 0, vis = 0, nir = 0, mir = 0, fir = 0, total = 0;
+  for (let i = 0; i < N; i++) {
+    const lam = Math.exp(lMin + (i + 0.5) * dl);
+    const dLam = lam * dl;
+    const e = planckRadiance(lam, T) * dLam;
+    total += e;
+    if (lam < 0.38) uv += e;
+    else if (lam < 0.78) vis += e;
+    else if (lam < 3.0) nir += e;
+    else if (lam < 8.0) mir += e;
+    else fir += e;
+  }
+  if (total <= 0) return { uv: 0, vis: 0, nir: 0, mir: 0, fir: 100 };
+  return {
+    uv: (uv / total) * 100,
+    vis: (vis / total) * 100,
+    nir: (nir / total) * 100,
+    mir: (mir / total) * 100,
+    fir: (fir / total) * 100
+  };
+}
+
+function blackbodyColorInfo(T) {
+  if (T < 750) return { css: '#1e293b', name: '不可視(暗)' };
+  if (T < 1150) {
+    const t = (T - 750) / 400;
+    const r = Math.round(90 + t * 155);
+    const g = Math.round(10 + t * 35);
+    return { css: `rgb(${r},${g},10)`, name: t < 0.45 ? '暗赤色' : '赤色' };
+  }
+  // 1150K〜6500K 黒体色温度近似
+  const temp = T / 100;
+  const r = temp <= 66 ? 255 : Math.max(0, Math.min(255, Math.round(329.7 * Math.pow(temp - 60, -0.1332))));
+  const g = temp <= 66
+    ? Math.max(0, Math.min(255, Math.round(99.47 * Math.log(temp) - 161.12)))
+    : Math.max(0, Math.min(255, Math.round(288.12 * Math.pow(temp - 60, -0.0755))));
+  const b = temp >= 66 ? 255 : (temp <= 19 ? 0 : Math.max(0, Math.min(255, Math.round(138.52 * Math.log(temp - 10) - 305.04))));
+  const name = T < 1500 ? '赤橙色' : (T < 2300 ? '橙黄色' : (T < 4200 ? '電球色' : '白色'));
+  return { css: `rgb(${r},${g},${b})`, name };
+}
+
 function drawRadiationSpectrum() {
   const ctx = ctxs.radiationCanvas;
   const W = canvases.radiationCanvas.width;
   const H = canvases.radiationCanvas.height;
   ctx.clearRect(0, 0, W, H);
 
-  const padL = 36, padR = 14, padT = 22, padB = 26;
+  const padL = 36, padR = 14, padT = 24, padB = 26;
   const gw = W - padL - padR;
   const gh = H - padT - padB;
 
-  const lamMin = 0.3;  // μm
+  const lamMin = 0.25; // μm (UV端含む)
   const lamMax = 14.0; // μm
 
   // 可視光帯（0.38〜0.78 μm）をレインボー表示
   const visX1 = padL + ((0.38 - lamMin) / (lamMax - lamMin)) * gw;
   const visX2 = padL + ((0.78 - lamMin) / (lamMax - lamMin)) * gw;
   const visGrad = ctx.createLinearGradient(visX1, 0, visX2, 0);
-  visGrad.addColorStop(0, 'rgba(139, 92, 246, 0.35)');
-  visGrad.addColorStop(0.3, 'rgba(59, 130, 246, 0.35)');
-  visGrad.addColorStop(0.55, 'rgba(34, 197, 94, 0.35)');
-  visGrad.addColorStop(0.8, 'rgba(234, 179, 8, 0.35)');
-  visGrad.addColorStop(1, 'rgba(239, 68, 68, 0.45)');
+  visGrad.addColorStop(0, 'rgba(139, 92, 246, 0.42)');
+  visGrad.addColorStop(0.3, 'rgba(59, 130, 246, 0.42)');
+  visGrad.addColorStop(0.55, 'rgba(34, 197, 94, 0.42)');
+  visGrad.addColorStop(0.8, 'rgba(234, 179, 8, 0.42)');
+  visGrad.addColorStop(1, 'rgba(239, 68, 68, 0.52)');
   ctx.fillStyle = visGrad;
   ctx.fillRect(visX1, padT, Math.max(8, visX2 - visX1), gh);
 
+  // 電磁波帯域境界線（NIR 3μm, MIR 8μm）
+  const x3 = padL + ((3.0 - lamMin) / (lamMax - lamMin)) * gw;
+  const x8 = padL + ((8.0 - lamMin) / (lamMax - lamMin)) * gw;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(x3, padT); ctx.lineTo(x3, padT + gh);
+  ctx.moveTo(x8, padT); ctx.lineTo(x8, padT + gh);
+  ctx.stroke();
+  ctx.restore();
+
   ctx.font = '700 9px sans-serif';
+  ctx.textAlign = 'center';
   ctx.fillStyle = '#b91c1c';
-  ctx.textAlign = 'left';
-  ctx.fillText('可視光', visX1, padT - 4);
+  ctx.fillText('可視', (visX1 + visX2) / 2, padT - 6);
   ctx.fillStyle = '#64748b';
-  ctx.fillText('← 赤外線領域 (IR) →', visX2 + 12, padT - 4);
+  ctx.fillText('近赤外(NIR)', (visX2 + x3) / 2, padT - 6);
+  ctx.fillText('中赤外(MIR)', (x3 + x8) / 2, padT - 6);
+  ctx.fillText('遠赤外(FIR)', (x8 + padL + gw) / 2, padT - 6);
 
   // 軸
   ctx.strokeStyle = '#cbd5e1';
@@ -1305,18 +1383,11 @@ function drawRadiationSpectrum() {
   ctx.lineTo(padL + gw, padT + gh);
   ctx.stroke();
 
-  // プランク分光放射輝度 B(λ, T) [W / (m^2 · sr · μm)]
-  const planck = (lam_um, T) => {
-    const lam = lam_um * 1e-6;
-    const c1 = 2 * CONST.h * CONST.c * CONST.c;
-    const c2 = (CONST.h * CONST.c) / (lam * CONST.kB * T);
-    if (c2 > 700) return 0;
-    return (c1 / Math.pow(lam, 5)) / (Math.exp(c2) - 1) * 1e-6;
-  };
+  const planck = planckRadiance;
 
-  // 対数スケール（10^-1.2 〜 10^5.3 W/(m^2·sr·μm)）で室温〜鍋底〜炎までダイナミック比較
+  // 対数スケール（10^-1.2 〜 10^6.5 W/(m^2·sr·μm)）で室温〜太陽まで表示
   const logMin = -1.2;
-  const logMax = 5.3;
+  const logMax = (state.compareSun || state.compareBulb) ? 6.8 : 5.3;
 
   const drawCurve = (T, color, width, label, dashed = false, fillColor = null) => {
     ctx.save();
@@ -1374,6 +1445,12 @@ function drawRadiationSpectrum() {
   // 炎温度
   if (state.power > 10) {
     drawCurve(state.T_flame, '#dc2626', 1.8, `炎 ${Math.round(state.T_flame)}K`, true, null);
+  }
+  if (state.compareBulb) {
+    drawCurve(2800, '#ca8a04', 1.7, '電球2800K', true, null);
+  }
+  if (state.compareSun) {
+    drawCurve(5800, '#0284c7', 1.7, '太陽5800K', true, null);
   }
 
   // 右上にステファン・ボルツマン則 T^4 強度倍率表示
@@ -1768,6 +1845,42 @@ function updateReadouts() {
   el.valLambdaPot.textContent = `${state.lambda_pot.toFixed(2)} μm`;
   el.valLambdaFlame.textContent = state.power > 0 ? `${state.lambda_flame.toFixed(2)} μm` : '--';
   el.valStefanPot.textContent = `${Math.round(state.E_pot)} W/m²`;
+
+  // 各放射源の色・電磁波帯域シミュレーションリスト更新
+  if (el.radSourcesList) {
+    const T_amb = state.ambientC + 273.15;
+    const sources = [
+      { label: `鍋底 (${Math.round(state.T_bottom)}K)`, T: state.T_bottom },
+      { label: `鍋壁 (${Math.round(state.T_wall)}K)`, T: state.T_wall }
+    ];
+    if (state.power > 10) {
+      sources.push({ label: `炎 (${Math.round(state.T_flame)}K)`, T: state.T_flame, isFlame: true });
+    }
+    sources.push({ label: `室温 (${Math.round(T_amb)}K)`, T: T_amb });
+    if (state.compareBulb) sources.push({ label: '電球 (2800K)', T: 2800 });
+    if (state.compareSun)  sources.push({ label: '太陽 (5800K)', T: 5800 });
+
+    const key = sources.map(s => `${s.label}`).join('|');
+    if (el.radSourcesList.dataset.lastKey !== key) {
+      el.radSourcesList.dataset.lastKey = key;
+      el.radSourcesList.innerHTML = sources.map(s => {
+        const col = blackbodyColorInfo(s.T);
+        const b = computeBandRatios(s.T);
+        const parts = [];
+        if (b.uv >= 1) parts.push(`UV ${Math.round(b.uv)}%`);
+        if (b.vis >= 0.5) parts.push(`可視 ${b.vis >= 1 ? Math.round(b.vis) : b.vis.toFixed(1)}%`);
+        if (b.nir >= 1) parts.push(`近IR ${Math.round(b.nir)}%`);
+        if (b.mir >= 1) parts.push(`中IR ${Math.round(b.mir)}%`);
+        if (b.fir >= 1) parts.push(`遠IR ${Math.round(b.fir)}%`);
+        const colorTxt = s.isFlame ? `${col.name}(+青化学発光)` : col.name;
+        return `<div class="rad-src-row">`
+          + `<span class="rad-swatch" style="background:${col.css};" title="${colorTxt}"></span>`
+          + `<span class="rad-src-name">${s.label} · ${colorTxt}</span>`
+          + `<span class="rad-src-band">${parts.join(' / ')}</span>`
+          + `</div>`;
+      }).join('');
+    }
+  }
 
   // 物理インサイト
   if (state.waterMass <= 0.01 && state.T_bottom > 700) {

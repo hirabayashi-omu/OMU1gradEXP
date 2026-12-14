@@ -237,6 +237,61 @@ canvas {
 .carrier-pill.conv { background: #f0f9ff; border-left-color: var(--conv); }
 .carrier-pill.rad  { background: #fff7ed; border-left-color: var(--rad); }
 
+.rad-compare-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.72rem;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+.rad-compare-bar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  background: var(--bg-soft);
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+.rad-sources-list {
+  margin-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.rad-src-row {
+  display: grid;
+  grid-template-columns: 18px minmax(72px, auto) 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  background: #faf8f3;
+  border: 1px solid #ece8df;
+  border-radius: 7px;
+  font-size: 0.72rem;
+}
+.rad-swatch {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  display: inline-block;
+}
+.rad-src-name {
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+.rad-src-band {
+  color: var(--text-sub);
+  text-align: right;
+  font-size: 0.69rem;
+}
+
 .badge-pill {
   font-size: 0.72rem;
   font-weight: 700;
