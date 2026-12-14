@@ -688,8 +688,16 @@ function drawCFDScene(dt) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
-  // ボトル上空の 2D CFD領域（非均等メッシュ：出口・中心軸高解像度、領域 30D × 15D）
-  const cfdX = 110, cfdW = 440, cfdY = 10, cfdH = 264;
+  // ==========================================================
+  // 左側 (x: 0..445)：実スケール全体CFD噴流ビュー (0m〜8m, ボトル実寸0.30m)
+  // ==========================================================
+  const groundY = 434;
+  const pxPerM = 48.0; // 1m = 48px (8m = 384px -> y=50)
+  const realBottleH = 16; // 0.305m ≒ 15~16px
+  const nozX = 235;
+  const nozY = groundY - realBottleH - 3;
+
+  const cfdX = 60, cfdW = 350, cfdY = 20, cfdH = nozY - cfdY;
 
   // CFD流速コンター・VOF・非均等メッシュ・ベクトル
   for (let j = 0; j < CFD.ny; j++) {
@@ -750,58 +758,57 @@ function drawCFDScene(dt) {
   ctx.textAlign = 'left';
   ctx.fillText(`CFD: k-ω SST (I=${state.turbIntensityPct.toFixed(1)}%)｜interFoam｜30D×15D`, cfdX + 12, cfdY + 17);
 
-  // 高さ目盛り (0m 〜 8m)
+  // 高さ目盛り (0m 〜 8m 実スケール)
   ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
   ctx.font = '600 10px sans-serif';
   ctx.fillStyle = '#475569';
   ctx.textAlign = 'left';
-  for (let m = 2; m <= 8; m += 2) {
-    const yy = 274 - (m / 8.5) * 260;
-    ctx.setLineDash([4, 4]);
+  for (let m = 0; m <= 8; m += 2) {
+    const yy = groundY - m * pxPerM;
+    ctx.setLineDash(m === 0 ? [] : [4, 4]);
     ctx.beginPath();
-    ctx.moveTo(40, yy);
-    ctx.lineTo(W - 20, yy);
+    ctx.moveTo(38, yy);
+    ctx.lineTo(432, yy);
     ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillText(`${m} m`, 12, yy + 3);
+    ctx.fillText(`${m} m`, 8, yy + 3);
   }
 
-  // --- リアルな噴流（中心ジェットコア + 気液混相飛沫・ミスト） ---
-  const nozLenPx = 8 + (state.nozzleLenMm / 50) * 14;
-  const nozX = W / 2;
-  const nozY = 276 - nozLenPx * 0.5;
-  const nozW = Math.max(4, (state.nozzleDiaMm / 22) * 14);
-
+  // --- 実スケール噴流（左：全体CFDビュー） ---
+  const nozW_real = Math.max(2.5, (state.nozzleDiaMm / 22) * 5);
+  const g_px = PHYS.g * pxPerM; // 470.7 px/s^2
   if (state.v_exit > 0.3 && state.running) {
-    const emitN = Math.min(28, Math.max(4, Math.round(state.v_exit * 1.15)));
+    const emitN = Math.min(45, Math.max(8, Math.round(state.v_exit * 2.0)));
+    const H_jet_px = state.jetHeight * pxPerM;
+    const v0_px = Math.sqrt(2 * g_px * Math.max(0, H_jet_px));
     for (let k = 0; k < emitN; k++) {
       const isCore = k % 3 !== 0;
-      const spreadAngle = isCore ? (0.04 + 0.06 * (4 / Math.max(3, state.nozzleDiaMm))) : 0.22;
+      const spreadAngle = isCore ? (0.025 + 0.04 * (4 / Math.max(3, state.nozzleDiaMm))) : 0.14;
       jetParticles.push({
-        x: nozX + (Math.random() - 0.5) * nozW * 0.85,
+        x: nozX + (Math.random() - 0.5) * nozW_real,
         y: nozY,
-        vx: (Math.random() - 0.5) * state.v_exit * spreadAngle * 35,
-        vy: -(state.v_exit * 14.8) * (isCore ? (0.94 + 0.14 * Math.random()) : (0.72 + 0.32 * Math.random())),
-        r: isCore ? (1.8 + Math.random() * 2.2) : (1.2 + Math.random() * 2.8),
+        vx: (Math.random() - 0.5) * v0_px * spreadAngle,
+        vy: -v0_px * (isCore ? (0.94 + 0.10 * Math.random()) : (0.68 + 0.30 * Math.random())),
+        r: isCore ? (0.55 + Math.random() * 0.45) : (0.40 + Math.random() * 0.55),
         life: 1.0,
-        isFoam: Math.random() < 0.55
+        isFoam: Math.random() < 0.58
       });
     }
   }
 
-  // 中心高流速ジェットコア柱（白い炭酸ジェットの筋）
+  // 中心高流速ジェットコア柱（VOF気液コア：実スケール幅）
   if (state.v_exit > 0.8) {
-    const coreH = Math.min(275, (state.jetHeight / 8.5) * 285 * 0.72);
+    const coreH = Math.min(395, state.jetHeight * pxPerM * 0.88);
     const coreGrad = ctx.createLinearGradient(0, nozY, 0, nozY - coreH);
     coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
     coreGrad.addColorStop(0.35, 'rgba(186, 230, 253, 0.72)');
     coreGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
     ctx.fillStyle = coreGrad;
     ctx.beginPath();
-    ctx.moveTo(nozX - nozW * 0.45, nozY);
-    ctx.lineTo(nozX - nozW * 0.85 - 5, nozY - coreH);
-    ctx.lineTo(nozX + nozW * 0.85 + 5, nozY - coreH);
-    ctx.lineTo(nozX + nozW * 0.45, nozY);
+    ctx.moveTo(nozX - nozW_real * 0.5, nozY);
+    ctx.lineTo(nozX - nozW_real * 1.1 - 2, nozY - coreH);
+    ctx.lineTo(nozX + nozW_real * 1.1 + 2, nozY - coreH);
+    ctx.lineTo(nozX + nozW_real * 0.5, nozY);
     ctx.closePath();
     ctx.fill();
   }
@@ -812,28 +819,82 @@ function drawCFDScene(dt) {
       const gi = Math.max(0, Math.min(CFD.nx - 1, Math.floor(((p.x - cfdX) / cfdW) * CFD.nx)));
       const gj = Math.max(0, Math.min(CFD.ny - 1, Math.floor(((p.y - cfdY) / cfdH) * CFD.ny)));
       const idx = gi + gj * CFD.nx;
-      p.vx += CFD.u[idx] * 28 * dt;
-      p.vy += 260 * dt;
+      p.vx += CFD.u[idx] * 18 * dt;
+      p.vy += g_px * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.life -= 0.36 * dt;
+      p.life -= 0.34 * dt;
     }
-    if (p.y > 448 || p.life <= 0) {
+    if (p.y > groundY || p.life <= 0) {
       jetParticles.splice(i, 1);
       continue;
     }
     ctx.fillStyle = p.isFoam
-      ? `rgba(255, 255, 255, ${0.82 * p.life})`
+      ? `rgba(255, 255, 255, ${0.84 * p.life})`
       : `rgba(56, 189, 248, ${0.65 * p.life})`;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // --- リアルなペットボトル本体（1.5L 炭酸ボトルの実物比 1:3.2、ペタロイド底＋くびれ＋サポートリング） ---
-  const cx = W / 2;
-  const byBot = 446, byBodyTop = 328, byShoulder = 298, byNeck = 286;
-  const bodyHalfW = 26, neckHalfW = 9;
+  // 左側地面上の実寸1.5Lペットボトル (高さ16px ≒ 0.305m)
+  ctx.fillStyle = '#92400e';
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.2;
+  ctx.fillRect(nozX - 3, groundY - realBottleH, 6, realBottleH);
+  ctx.strokeRect(nozX - 3, groundY - realBottleH, 6, realBottleH);
+  ctx.fillStyle = '#2563eb';
+  ctx.fillRect(nozX - 2, nozY, 4, 3);
+
+  // 実寸ボトルを囲む拡大ズーム枠
+  ctx.strokeStyle = '#6366f1';
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([3, 3]);
+  ctx.strokeRect(nozX - 11, nozY - 4, 22, realBottleH + 10);
+  ctx.beginPath();
+  ctx.moveTo(nozX + 11, nozY - 4);
+  ctx.lineTo(454, 155);
+  ctx.moveTo(nozX + 11, groundY + 6);
+  ctx.lineTo(454, 446);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 現在の噴流高さマーカー（実スケール一致）
+  if (state.jetHeight > 0.05) {
+    const markerY = Math.max(20, groundY - state.jetHeight * pxPerM);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(nozX - 48, markerY);
+    ctx.lineTo(nozX + 48, markerY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#dc2626';
+    ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`H = ${state.jetHeight.toFixed(2)} m`, nozX + 52, markerY + 4);
+  }
+
+  // ==========================================================
+  // 右側 (x: 454..650)：1.5Lペットボトル拡大断面ビュー（実寸比1:3.2 & ノズル寸法整合）
+  // ==========================================================
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(454, 155, 196, 294, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#334155';
+  ctx.font = '700 10.5px "Zen Maru Gothic", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('🔍 1.5Lボトル拡大 (0.305m)', 552, 173);
+
+  const cx = 552;
+  const byBot = 438, byBodyTop = 312, byShoulder = 282, byNeck = 268;
+  const bodyHalfW = 28, neckHalfW = 10; // 口内径22mm ≒ 18px (1mm = 0.818px)
 
   const traceBottlePath = () => {
     ctx.beginPath();
@@ -1008,51 +1069,55 @@ function drawCFDScene(dt) {
   ctx.fillRect(cx - neckHalfW - 4, byNeck + 6, (neckHalfW + 4) * 2, 4);
   ctx.strokeRect(cx - neckHalfW - 4, byNeck + 6, (neckHalfW + 4) * 2, 4);
 
-  // --- 改造キャップノズル（ペットボトルキャップをノズルに改造） ---
+  // --- 改造キャップノズル（拡大ボトル口内径22mmに対するmm比例寸法で右断面図と1:1整合） ---
+  const mmToPx = (neckHalfW * 2) / 22.0; // 約 0.91 px/mm
   const capH = 10;
   const capW = neckHalfW + 3;
   // 青いキャップ本体（ねじ込みベース）
   ctx.fillStyle = '#2563eb';
   ctx.strokeStyle = '#1e3a8a';
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.roundRect(cx - capW, byNeck - capH + 3, capW * 2, capH, 2);
   ctx.fill();
   ctx.stroke();
 
-  // キャップ上に取り付けた改造テーパノズル（d, θ, L に連動変形）
+  // キャップ上に取り付けた自由進化ノズル（r1, r2, d_exit, L_noz を正確に反映）
   const coneBaseY = byNeck - capH + 3;
-  const coneTopY = coneBaseY - Math.max(6, Math.min(18, (capW - nozW / 2) / Math.tan(Math.max(0.15, state.nozzleAngleDeg * Math.PI / 180)) * 0.45));
-  const tipTopY = nozY;
+  const lenZoomPx = Math.max(5, state.nozzleLenMm * mmToPx);
+  const yZ1 = coneBaseY - lenZoomPx * 0.33;
+  const yZ2 = coneBaseY - lenZoomPx * 0.67;
+  const yZTop = coneBaseY - lenZoomPx;
+  const hw1 = Math.max(2, state.nozzleR1 * neckHalfW);
+  const hw2 = Math.max(1.5, state.nozzleR2 * neckHalfW);
+  const hwOut = Math.max(1.5, (state.nozzleDiaMm / 2) * mmToPx);
+
   ctx.fillStyle = '#60a5fa';
   ctx.strokeStyle = '#1e40af';
-  ctx.lineWidth = 1.6;
+  ctx.lineWidth = 1.4;
   ctx.beginPath();
-  ctx.moveTo(cx - capW + 2, coneBaseY);
-  ctx.lineTo(cx - nozW / 2, coneTopY);
-  ctx.lineTo(cx - nozW / 2, tipTopY);
-  ctx.lineTo(cx + nozW / 2, tipTopY);
-  ctx.lineTo(cx + nozW / 2, coneTopY);
-  ctx.lineTo(cx + capW - 2, coneBaseY);
+  ctx.moveTo(cx - capW + 1, coneBaseY);
+  ctx.lineTo(cx - hw1 - 2, yZ1);
+  ctx.lineTo(cx - hw2 - 2, yZ2);
+  ctx.lineTo(cx - hwOut - 1.5, yZTop);
+  ctx.lineTo(cx + hwOut + 1.5, yZTop);
+  ctx.lineTo(cx + hw2 + 2, yZ2);
+  ctx.lineTo(cx + hw1 + 2, yZ1);
+  ctx.lineTo(cx + capW - 1, coneBaseY);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // 現在の噴流高さマーカー
-  if (state.jetHeight > 0.05) {
-    const markerY = Math.max(16, 274 - (state.jetHeight / 8.5) * 260);
-    ctx.strokeStyle = '#dc2626';
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([5, 3]);
+  // 拡大ボトル口から噴き上がるミニ噴流表現
+  if (state.v_exit > 0.3) {
+    ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
     ctx.beginPath();
-    ctx.moveTo(W / 2 - 55, markerY);
-    ctx.lineTo(W / 2 + 55, markerY);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.fillStyle = '#dc2626';
-    ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`H = ${state.jetHeight.toFixed(2)} m`, W / 2 + 60, markerY + 4);
+    ctx.moveTo(cx - hwOut, yZTop);
+    ctx.lineTo(cx - hwOut - 6, 182);
+    ctx.lineTo(cx + hwOut + 6, 182);
+    ctx.lineTo(cx + hwOut, yZTop);
+    ctx.closePath();
+    ctx.fill();
   }
 }
 
