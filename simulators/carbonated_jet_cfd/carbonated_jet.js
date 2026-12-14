@@ -58,10 +58,12 @@ const state = {
   material: 'mentos',
   mentosCount: 5,
 
-  // ノズル設計変数 (GA染色体)
+  // ノズル設計変数 (GA自由進化染色体：出口径・長さ・多点流路プロファイル)
   nozzleDiaMm: 12.0,
   nozzleAngleDeg: 25,
   nozzleLenMm: 20,
+  nozzleR1: 0.72, // 入口側中間流路比 (0.25..1.15)
+  nozzleR2: 0.48, // 出口側中間流路比 (0.18..1.10)
 
   // ボトル物理状態
   time: 0,
@@ -244,19 +246,29 @@ function bindEvents() {
   });
   el.nozzleDiaSlider.addEventListener('input', () => {
     state.nozzleDiaMm = parseFloat(el.nozzleDiaSlider.value);
+    updateProfileFromSliders();
     syncUI();
   });
   el.nozzleAngleSlider.addEventListener('input', () => {
     state.nozzleAngleDeg = parseFloat(el.nozzleAngleSlider.value);
+    updateProfileFromSliders();
     syncUI();
   });
   el.nozzleLenSlider.addEventListener('input', () => {
     state.nozzleLenMm = parseFloat(el.nozzleLenSlider.value);
+    updateProfileFromSliders();
     syncUI();
   });
   if (el.btnRunGA) {
     el.btnRunGA.addEventListener('click', startGAOptimization);
   }
+}
+
+function updateProfileFromSliders() {
+  const rOutRatio = Math.max(0.12, state.nozzleDiaMm / 22.0);
+  const bell = Math.max(0.2, Math.min(1.0, state.nozzleAngleDeg / 60));
+  state.nozzleR1 = rOutRatio + (1.0 - rOutRatio) * (1 - 0.35 * bell);
+  state.nozzleR2 = rOutRatio + (1.0 - rOutRatio) * (1 - 0.75 * bell);
 }
 
 function syncUI() {
@@ -267,21 +279,38 @@ function syncUI() {
   el.nozzleAngleVal.textContent = `${state.nozzleAngleDeg}°`;
   el.nozzleLenVal.textContent = `${state.nozzleLenMm} mm`;
   if (el.nozzleDesc) {
-    el.nozzleDesc.textContent = `出口径 d=${state.nozzleDiaMm.toFixed(1)}mm / テーパ θ=${state.nozzleAngleDeg}° / 長さ L=${state.nozzleLenMm}mm`;
+    el.nozzleDesc.textContent = `出口 d=${state.nozzleDiaMm.toFixed(1)}mm / 流路比(${state.nozzleR1.toFixed(2)}, ${state.nozzleR2.toFixed(2)}) / L=${state.nozzleLenMm}mm`;
   }
 }
 
 // ------------------------------------------------------------
-// 物理モデル（ヘンリー則 + 発泡核生成 + 内圧 + ノズル損失）
+// 物理モデル（ヘンリー則 + 発泡核生成 + 内圧 + 自由形状ノズル損失）
 // ------------------------------------------------------------
-function nozzleLossCoeff(d_m, theta_deg, L_m) {
-  // 縮流損失 Kc(θ): 最適角(~26°)付近で最小、急縮小(>45°)や極端な狭角で増大
-  const rad = (theta_deg * Math.PI) / 180;
-  const Kc = 0.08 + 0.38 * Math.pow(Math.sin(rad), 1.4) + 0.06 * Math.pow(15 / Math.max(5, theta_deg), 1.2);
-  // 管摩擦損失 f * L / d (乱流摩擦係数 f ≈ 0.028)
+function nozzleLossCoeff(d_m, theta_deg, L_m, r1 = state.nozzleR1, r2 = state.nozzleR2) {
+  // 多点流路 [r0=1.0(22mm), r1, r2, r3=d/22mm] に沿った急縮小/急拡大剥離損失＋管摩擦損失
+  const r3 = Math.max(0.10, d_m / 0.022);
+  const pts = [1.0, r1, r2, r3];
   const f = 0.028;
-  const Kf = f * (L_m / Math.max(0.001, d_m));
-  return Kc + Kf;
+  const ds = L_m / 3;
+  let K_total = 0;
+  for (let i = 0; i < 3; i++) {
+    const a1 = pts[i] * pts[i];
+    const a2 = pts[i + 1] * pts[i + 1];
+    const d_seg = Math.max(0.002, 0.022 * 0.5 * (pts[i] + pts[i + 1]));
+    const velRatioSq = Math.pow(r3 / Math.max(0.1, pts[i + 1]), 4); // 出口速度基準への換算
+
+    if (a2 < a1) {
+      // 縮小剥離損失（急激な縮小ほど増大、ベルマウス状なら小さい）
+      const ratio = a2 / a1;
+      const slope = (pts[i] - pts[i + 1]) * 0.011 / Math.max(0.002, ds);
+      K_total += 0.42 * (1 - ratio) * Math.min(1.5, 0.35 + slope * 0.45) * velRatioSq;
+    } else if (a2 > a1) {
+      // 拡大損失（Borda-Carnot）
+      K_total += Math.pow(1 - a1 / a2, 2) * velRatioSq;
+    }
+    K_total += f * (ds / d_seg) * velRatioSq;
+  }
+  return K_total;
 }
 
 function stepBottlePhysics(dt, simState = state, record = true) {
@@ -320,7 +349,7 @@ function stepBottlePhysics(dt, simState = state, record = true) {
 
       // ノズル噴出計算（大口径ほど内圧が抜けやすく、小口径ほど摩擦・空気抗力が増大）
       const dP = Math.max(0, P_gas - PHYS.P_atm);
-      const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m);
+      const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m, simState.nozzleR1, simState.nozzleR2);
       const rho_mix = (1 - simState.voidFrac) * PHYS.rho_w + simState.voidFrac * 2.0;
 
       const v_exit = Math.sqrt((2 * dP) / (rho_mix * (1 + K_loss)));
@@ -442,7 +471,7 @@ function stepCFD(dt) {
 // ------------------------------------------------------------
 // 遺伝的アルゴリズム (GA) によるノズル形状最適化
 // ------------------------------------------------------------
-function evaluateNozzle(diaMm, angleDeg, lenMm) {
+function evaluateNozzle(diaMm, angleDeg, lenMm, r1 = 0.72, r2 = 0.48) {
   const sim = {
     dropped: true,
     tempC: state.tempC,
@@ -452,6 +481,8 @@ function evaluateNozzle(diaMm, angleDeg, lenMm) {
     nozzleDiaMm: diaMm,
     nozzleAngleDeg: angleDeg,
     nozzleLenMm: lenMm,
+    nozzleR1: r1,
+    nozzleR2: r2,
     time: 0,
     V_liq: PHYS.V_liq0,
     C_CO2: henryConstant(state.tempC) * (state.sealPressureMPa * 1e6),
@@ -479,16 +510,18 @@ function startGAOptimization() {
   state.gaAvgHistory = [];
   state.gaBest = null;
 
-  const popSize = 22;
+  const popSize = 26;
   state.gaPop = [];
   for (let i = 0; i < popSize; i++) {
     const ind = {
       d: 2.5 + Math.random() * 19.5,
       theta: 5 + Math.random() * 55,
       L: 5 + Math.random() * 45,
+      r1: 0.25 + Math.random() * 0.90,
+      r2: 0.18 + Math.random() * 0.92,
       fit: 0
     };
-    ind.fit = evaluateNozzle(ind.d, ind.theta, ind.L);
+    ind.fit = evaluateNozzle(ind.d, ind.theta, ind.L, ind.r1, ind.r2);
     state.gaPop.push(ind);
   }
   el.btnRunGA.disabled = true;
@@ -509,6 +542,8 @@ function stepGA() {
   state.nozzleDiaMm = Math.round(best.d * 2) / 2;
   state.nozzleAngleDeg = Math.round(best.theta);
   state.nozzleLenMm = Math.round(best.L);
+  state.nozzleR1 = best.r1;
+  state.nozzleR2 = best.r2;
   el.nozzleDiaSlider.value = state.nozzleDiaMm;
   el.nozzleAngleSlider.value = state.nozzleAngleDeg;
   el.nozzleLenSlider.value = state.nozzleLenMm;
@@ -521,8 +556,8 @@ function stepGA() {
     state.gaRunning = false;
     el.btnRunGA.disabled = false;
     el.btnRunGA.textContent = '🚀 GA最適化を実行';
-    el.gaResultBox.innerHTML = `✅ <strong>GA最適ノズル発見！</strong><br>`
-      + `出口径 <b>${state.nozzleDiaMm.toFixed(1)} mm</b> / テーパ角 <b>${state.nozzleAngleDeg}°</b> / 長さ <b>${state.nozzleLenMm} mm</b><br>`
+    el.gaResultBox.innerHTML = `✅ <strong>GA最適ノズル進化完了！</strong><br>`
+      + `出口径 <b>${state.nozzleDiaMm.toFixed(1)} mm</b> / 長さ <b>${state.nozzleLenMm} mm</b> / 流路比(${best.r1.toFixed(2)}, ${best.r2.toFixed(2)})<br>`
       + `予測最大噴流高さ：<b>${best.fit.toFixed(2)} m</b>（「🍬 メントス投入！」で実演可能）`;
     return;
   }
@@ -542,15 +577,21 @@ function stepGA() {
       d: 0.5 * (p1.d + p2.d) + (Math.random() - 0.5) * Math.abs(p1.d - p2.d) * 1.1,
       theta: 0.5 * (p1.theta + p2.theta) + (Math.random() - 0.5) * Math.abs(p1.theta - p2.theta) * 1.1,
       L: 0.5 * (p1.L + p2.L) + (Math.random() - 0.5) * Math.abs(p1.L - p2.L) * 1.1,
+      r1: 0.5 * (p1.r1 + p2.r1) + (Math.random() - 0.5) * Math.abs(p1.r1 - p2.r1) * 1.1,
+      r2: 0.5 * (p1.r2 + p2.r2) + (Math.random() - 0.5) * Math.abs(p1.r2 - p2.r2) * 1.1,
       fit: 0
     };
     if (Math.random() < 0.25) child.d += (Math.random() - 0.5) * 4.0;
     if (Math.random() < 0.25) child.theta += (Math.random() - 0.5) * 12;
     if (Math.random() < 0.25) child.L += (Math.random() - 0.5) * 10;
+    if (Math.random() < 0.25) child.r1 += (Math.random() - 0.5) * 0.28;
+    if (Math.random() < 0.25) child.r2 += (Math.random() - 0.5) * 0.28;
     child.d = clamp(child.d, 2.5, 22.0);
     child.theta = clamp(child.theta, 5, 60);
     child.L = clamp(child.L, 5, 50);
-    child.fit = evaluateNozzle(child.d, child.theta, child.L);
+    child.r1 = clamp(child.r1, 0.22, 1.15);
+    child.r2 = clamp(child.r2, 0.15, 1.10);
+    child.fit = evaluateNozzle(child.d, child.theta, child.L, child.r1, child.r2);
     next.push(child);
   }
   state.gaPop = next;
@@ -916,12 +957,15 @@ function drawNozzleProfile() {
 
   const cx = W / 2;
   const rBottleNeck = 44; // ペットボトル口内径(約22mm相当)
-  const rOut = Math.max(4, (state.nozzleDiaMm / 22) * 38);
-  const lenPx = 18 + (state.nozzleLenMm / 50) * 52;
+  const r1 = Math.max(5, state.nozzleR1 * rBottleNeck);
+  const r2 = Math.max(4, state.nozzleR2 * rBottleNeck);
+  const rOut = Math.max(4, (state.nozzleDiaMm / 22) * rBottleNeck);
+  const lenPx = 28 + (state.nozzleLenMm / 50) * 76;
   const yBot = H - 14;
   const yCapBot = yBot - 22;
-  const yNeck = Math.max(36, yCapBot - Math.min(44, (rBottleNeck - rOut) / Math.tan(Math.max(0.12, state.nozzleAngleDeg * Math.PI / 180)) * 0.72));
-  const yTop = Math.max(16, yNeck - lenPx * 0.7);
+  const yTop = Math.max(16, yCapBot - lenPx);
+  const y1 = yCapBot - lenPx * 0.33;
+  const y2 = yCapBot - lenPx * 0.67;
 
   // ペットボトル口部（透明PETネック）
   ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
@@ -932,15 +976,17 @@ function drawNozzleProfile() {
   ctx.fillRect(cx + rBottleNeck, yCapBot, 6, yBot - yCapBot);
   ctx.strokeRect(cx + rBottleNeck, yCapBot, 6, yBot - yCapBot);
 
-  // 内部流路（気液二相流）
+  // 内部流路（自由進化多点プロファイル）
   ctx.fillStyle = '#e0f2fe';
   ctx.beginPath();
   ctx.moveTo(cx - rBottleNeck, yBot);
   ctx.lineTo(cx - rBottleNeck, yCapBot);
-  ctx.lineTo(cx - rOut, yNeck);
+  ctx.lineTo(cx - r1, y1);
+  ctx.lineTo(cx - r2, y2);
   ctx.lineTo(cx - rOut, yTop);
   ctx.lineTo(cx + rOut, yTop);
-  ctx.lineTo(cx + rOut, yNeck);
+  ctx.lineTo(cx + r2, y2);
+  ctx.lineTo(cx + r1, y1);
   ctx.lineTo(cx + rBottleNeck, yCapBot);
   ctx.lineTo(cx + rBottleNeck, yBot);
   ctx.closePath();
@@ -954,10 +1000,12 @@ function drawNozzleProfile() {
   ctx.beginPath();
   ctx.moveTo(cx - rBottleNeck - 10, yBot - 4);
   ctx.lineTo(cx - rBottleNeck - 10, yCapBot - 4);
-  ctx.lineTo(cx - rOut - 5, yNeck);
+  ctx.lineTo(cx - r1 - 6, y1);
+  ctx.lineTo(cx - r2 - 6, y2);
   ctx.lineTo(cx - rOut - 5, yTop);
   ctx.lineTo(cx - rOut, yTop);
-  ctx.lineTo(cx - rOut, yNeck);
+  ctx.lineTo(cx - r2, y2);
+  ctx.lineTo(cx - r1, y1);
   ctx.lineTo(cx - rBottleNeck, yCapBot);
   ctx.lineTo(cx - rBottleNeck, yBot - 4);
   ctx.closePath();
@@ -967,10 +1015,12 @@ function drawNozzleProfile() {
   ctx.beginPath();
   ctx.moveTo(cx + rBottleNeck + 10, yBot - 4);
   ctx.lineTo(cx + rBottleNeck + 10, yCapBot - 4);
-  ctx.lineTo(cx + rOut + 5, yNeck);
+  ctx.lineTo(cx + r1 + 6, y1);
+  ctx.lineTo(cx + r2 + 6, y2);
   ctx.lineTo(cx + rOut + 5, yTop);
   ctx.lineTo(cx + rOut, yTop);
-  ctx.lineTo(cx + rOut, yNeck);
+  ctx.lineTo(cx + r2, y2);
+  ctx.lineTo(cx + r1, y1);
   ctx.lineTo(cx + rBottleNeck, yCapBot);
   ctx.lineTo(cx + rBottleNeck, yBot - 4);
   ctx.closePath();
