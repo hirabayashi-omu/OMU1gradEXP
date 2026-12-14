@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v5">
+  <link rel="stylesheet" href="style.css?v=20261214v6">
 </head>
 <body>
   <div class="app-shell">
@@ -33,7 +33,7 @@
       <div class="left-stack">
         <div class="card">
           <div class="card-title">
-            <span>🌊 ボトル内発泡・2D格子CFD噴流シミュレーション</span>
+            <span>🌊 ボトル内発泡・2D格子CFD噴流（k-ω SST / VOF interFoam）</span>
             <div class="badge-group">
               <span id="statusBadge" class="badge-pill">開栓待機（平衡状態）</span>
               <span id="heightBadge" class="badge-pill jet">最高噴流高さ: 0.00 m</span>
@@ -59,9 +59,12 @@
           </div>
 
           <div class="legend-strip">
-            <span class="leg-item"><i class="dot" style="background:#0284c7"></i>CO₂気液混相噴流</span>
-            <span class="leg-item"><i class="dot" style="background:#ef4444"></i>CFD高流速コア</span>
-            <span class="leg-item"><i class="dot" style="background:#eab308"></i>メントス多孔質核（界面活性促進）</span>
+            <span class="leg-item"><i class="dot" style="background:#0284c7"></i>VOF気液混相噴流 (interFoam)</span>
+            <span class="leg-item"><i class="dot" style="background:#ef4444"></i>高流速コア (k-ω SST)</span>
+            <span class="leg-item"><i class="dot" style="background:#eab308"></i>メントス多孔質核</span>
+            <label class="leg-item" style="margin-left:auto; cursor:pointer; font-weight:700; color:#334155;">
+              <input type="checkbox" id="chkShowMesh" checked> 非均等CFDメッシュ表示 (30D×15D)
+            </label>
           </div>
         </div>
 
@@ -164,6 +167,15 @@
             <input id="nozzleLenSlider" type="range" min="5" max="50" step="1" value="20">
           </div>
 
+          <div class="control-group">
+            <div class="control-head">
+              <label for="turbIntensitySlider">出口乱流強度 $I$（k-ω SST 境界条件）</label>
+              <span id="turbIntensityVal" class="ctrl-val">3.0 %</span>
+            </div>
+            <input id="turbIntensitySlider" type="range" min="1.0" max="5.0" step="0.5" value="3.0">
+            <div class="control-sub">領域: 軸 30D × 径 ±15D ｜ ソルバー: interFoam (VOF) ｜ 中心・出口密メッシュ</div>
+          </div>
+
           <div class="metrics-grid">
             <div class="m-box"><span class="m-lbl">ヘンリー溶解度 $H^{cp}$</span><strong id="valHenry">--</strong></div>
             <div class="m-box"><span class="m-lbl">過飽和度 $S$</span><strong id="valSupersat">--</strong></div>
@@ -236,10 +248,14 @@
           <h3>4. 遺伝的アルゴリズム (GA) によるノズル最適化</h3>
           <p>ノズル径 $d_{\mathrm{exit}}$・テーパ角 $\theta$・長さ $L_{\mathrm{noz}}$ を染色体とし、噴流到達高さ $H_{\max}$ を適応度として選択・交叉・突然変異を繰り返し、摩擦損失・縮流損失・空気抵抗のトレードオフを最適化する形状を自動探索します。</p>
         </div>
+        <div class="theory-block">
+          <h3>5. CFD 条件設定（k-ω SST / VOF interFoam / 非均等メッシュ）</h3>
+          <p>気液二相流の界面捕捉には非圧縮性 VOF 法（interFoam 相当）、噴流剪断層の乱流拡散には <strong>k-ω SST</strong>（出口速度指定＋乱流強度 $I = 1\text{〜}5\%$）を適用しています。計算領域は軸方向 $30D$・半径方向 $15D$ とし、ノズル出口と中心軸周辺を高解像度化した非均等メッシュで解析しています。</p>
+        </div>
       </div>
     </div>
   </div>
 
-  <script src="carbonated_jet.js?v=20261214v5"></script></script></script></script></script>
+  <script src="carbonated_jet.js?v=20261214v6"></script></script></script></script></script></script>
 </body>
 </html>

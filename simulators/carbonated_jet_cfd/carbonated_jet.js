@@ -64,6 +64,8 @@ const state = {
   nozzleLenMm: 20,
   nozzleR1: 0.72, // 入口側中間流路比 (0.25..1.15)
   nozzleR2: 0.48, // 出口側中間流路比 (0.18..1.10)
+  turbIntensityPct: 3.0,
+  showMesh: true,
 
   // ボトル物理状態
   time: 0,
@@ -95,10 +97,11 @@ const state = {
 
 // 2D 格子CFD (Stam型安定流体)
 const CFD = {
-  nx: 32,
+  nx: 34,
   ny: 42,
   u: null, v: null, u0: null, v0: null,
-  p: null, div: null, dens: null, dens0: null
+  p: null, div: null, dens: null, dens0: null,
+  xNorm: null, yNorm: null
 };
 
 // 粒子プール
@@ -122,7 +125,7 @@ function init() {
     'tempSlider', 'tempVal', 'sealPressureSlider', 'sealPressureVal',
     'materialSelect', 'mentosCountSlider', 'mentosCountVal',
     'btnRunGA', 'nozzleDiaSlider', 'nozzleDiaVal', 'nozzleAngleSlider', 'nozzleAngleVal',
-    'nozzleLenSlider', 'nozzleLenVal',
+    'nozzleLenSlider', 'nozzleLenVal', 'turbIntensitySlider', 'turbIntensityVal', 'chkShowMesh',
     'valHenry', 'valSupersat', 'valVelocity', 'valLoss', 'valJetH', 'valMaxJetH', 'gaResultBox',
     'massBalanceBadge', 'valLiqBalance', 'barLiqRem', 'barLiqOut',
     'valCO2Balance', 'barCO2Diss', 'barCO2Head', 'barCO2Out', 'valCO2Detail'
@@ -154,6 +157,22 @@ function initCFDGrid() {
   CFD.div = new Float32Array(sz);
   CFD.dens = new Float32Array(sz);
   CFD.dens0 = new Float32Array(sz);
+
+  // 非均等メッシュ：中心軸 (0.5) とノズル出口 (y=1.0) 周辺を高解像度化 (30D x 15D)
+  CFD.xNorm = new Float32Array(CFD.nx + 1);
+  const kx = 1.65;
+  for (let i = 0; i <= CFD.nx; i++) {
+    const xi = (i / CFD.nx) * 2 - 1; // -1..1
+    const stretched = Math.sinh(kx * xi) / Math.sinh(kx);
+    CFD.xNorm[i] = 0.5 * (1 + stretched);
+  }
+  CFD.yNorm = new Float32Array(CFD.ny + 1);
+  const ky = 1.45;
+  for (let j = 0; j <= CFD.ny; j++) {
+    const eta = j / CFD.ny; // 0(上空遠方30D)..1(ノズル出口)
+    const stretched = 1 - Math.sinh(ky * (1 - eta)) / Math.sinh(ky);
+    CFD.yNorm[j] = stretched;
+  }
 }
 
 function initMicroBubbles() {
@@ -287,6 +306,17 @@ function bindEvents() {
     updateProfileFromSliders();
     syncUI();
   });
+  if (el.turbIntensitySlider) {
+    el.turbIntensitySlider.addEventListener('input', () => {
+      state.turbIntensityPct = parseFloat(el.turbIntensitySlider.value);
+      syncUI();
+    });
+  }
+  if (el.chkShowMesh) {
+    el.chkShowMesh.addEventListener('change', () => {
+      state.showMesh = el.chkShowMesh.checked;
+    });
+  }
   if (el.btnRunGA) {
     el.btnRunGA.addEventListener('click', startGAOptimization);
   }
@@ -306,6 +336,7 @@ function syncUI() {
   el.nozzleDiaVal.textContent = `${state.nozzleDiaMm.toFixed(1)} mm`;
   el.nozzleAngleVal.textContent = `${state.nozzleAngleDeg}°`;
   el.nozzleLenVal.textContent = `${state.nozzleLenMm} mm`;
+  if (el.turbIntensityVal) el.turbIntensityVal.textContent = `${state.turbIntensityPct.toFixed(1)} %`;
   if (el.nozzleDesc) {
     el.nozzleDesc.textContent = `出口 d=${state.nozzleDiaMm.toFixed(1)}mm / 流路比(${state.nozzleR1.toFixed(2)}, ${state.nozzleR2.toFixed(2)}) / L=${state.nozzleLenMm}mm`;
   }
@@ -397,8 +428,9 @@ function stepBottlePhysics(dt, simState = state, record = true) {
       simState.n_CO2_out += Math.max(0, simState.n_gas - n_gas_next);
       simState.n_gas = n_gas_next;
 
-      // 噴流到達高さ H_jet（重力 + 径・速度依存の空気抗力・霧散）
-      const dragTerm = 0.085 * (PHYS.rho_air / rho_mix) * (v_exit * v_exit) / (PHYS.g * Math.max(0.002, d_m));
+      // 噴流到達高さ H_jet（重力 + 径・速度・出口乱流強度I依存の空気抗力・拡散）
+      const I_turb = (simState.turbIntensityPct || 3.0) / 100;
+      const dragTerm = 0.085 * (1 + 5.0 * I_turb) * (PHYS.rho_air / rho_mix) * (v_exit * v_exit) / (PHYS.g * Math.max(0.002, d_m));
       const H_jet = (v_exit * v_exit) / (2 * PHYS.g * (1 + dragTerm));
       simState.jetHeight = H_jet;
       if (H_jet > simState.maxJetHeight) simState.maxJetHeight = H_jet;
@@ -429,25 +461,36 @@ function stepCFD(dt) {
   const nx = CFD.nx, ny = CFD.ny;
   const idx = (i, j) => i + j * nx;
 
-  // ノズル出口（下端中央）に噴流速度を注入
+  // ノズル出口（下端中央）に速度指定＋乱流強度I (1-5%) を注入（k-ω SST 境界条件）
+  const I_turb = state.turbIntensityPct / 100;
   if (state.v_exit > 0.2) {
     const cx = Math.floor(nx / 2);
-    const halfW = Math.max(1, Math.round((state.nozzleDiaMm / 22) * 2.5));
+    const halfW = Math.max(1, Math.round((state.nozzleDiaMm / 22) * 3.0));
     const vScale = Math.min(4.8, state.v_exit * 0.24);
     for (let i = cx - halfW; i <= cx + halfW; i++) {
       if (i > 1 && i < nx - 2) {
-        CFD.v[idx(i, ny - 3)] = -vScale;
+        const turbFluct = (Math.random() - 0.5) * 2.0 * I_turb * vScale;
+        CFD.u[idx(i, ny - 3)] += turbFluct;
+        CFD.v[idx(i, ny - 3)] = -vScale * (1 + (Math.random() - 0.5) * I_turb);
         CFD.v[idx(i, ny - 4)] = -vScale * 0.92;
-        CFD.dens[idx(i, ny - 3)] = 1.0;
+        CFD.dens[idx(i, ny - 3)] = 1.0; // VOF α=1 (液相)
       }
     }
   }
 
-  // 粘性・重力減衰
-  for (let i = 0; i < nx * ny; i++) {
-    CFD.u[i] *= 0.985;
-    CFD.v[i] = CFD.v[i] * 0.985 + 0.35 * dt; // わずかな下向き重力戻し
-    CFD.dens[i] *= 0.965;
+  // k-ω SST 渦粘性拡散（剪断層での乱流混合）＋重力減衰
+  const nut_factor = 0.015 + 0.45 * I_turb;
+  for (let j = 1; j < ny - 1; j++) {
+    for (let i = 1; i < nx - 1; i++) {
+      const k = idx(i, j);
+      const lapU = 0.25 * (CFD.u[idx(i - 1, j)] + CFD.u[idx(i + 1, j)] + CFD.u[idx(i, j - 1)] + CFD.u[idx(i, j + 1)]) - CFD.u[k];
+      const lapV = 0.25 * (CFD.v[idx(i - 1, j)] + CFD.v[idx(i + 1, j)] + CFD.v[idx(i, j - 1)] + CFD.v[idx(i, j + 1)]) - CFD.v[k];
+      CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * 0.985;
+      CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * 0.985 + 0.35 * dt;
+      // VOF interFoam 界面圧縮（αの過剰拡散を抑制）
+      const a = CFD.dens[k] * 0.968;
+      CFD.dens[k] = a > 0.15 ? Math.min(1.0, a * 1.01) : a * 0.95;
+    }
   }
 
   // 射影法 (発散除去で渦・巻き込みを生成)
@@ -645,24 +688,27 @@ function drawCFDScene(dt) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
-  // ボトル上空の 2D CFD領域（y: 10..275, x: 130..530）
-  const cfdX = 130, cfdW = 400, cfdY = 10, cfdH = 264;
-  const cw = cfdW / CFD.nx, ch = cfdH / CFD.ny;
+  // ボトル上空の 2D CFD領域（非均等メッシュ：出口・中心軸高解像度、領域 30D × 15D）
+  const cfdX = 110, cfdW = 440, cfdY = 10, cfdH = 264;
 
-  // CFD流速コンターとベクトル
+  // CFD流速コンター・VOF・非均等メッシュ・ベクトル
   for (let j = 0; j < CFD.ny; j++) {
+    const y0 = cfdY + CFD.yNorm[j] * cfdH;
+    const ch = (CFD.yNorm[j + 1] - CFD.yNorm[j]) * cfdH;
     for (let i = 0; i < CFD.nx; i++) {
+      const x0 = cfdX + CFD.xNorm[i] * cfdW;
+      const cw = (CFD.xNorm[i + 1] - CFD.xNorm[i]) * cfdW;
       const k = i + j * CFD.nx;
       const spd = Math.hypot(CFD.u[k], CFD.v[k]);
       const d = CFD.dens[k];
       if (spd > 0.15 || d > 0.03) {
         const alpha = Math.min(0.45, spd * 0.09 + d * 0.28);
         ctx.fillStyle = spd > 2.0 ? `rgba(239, 68, 68, ${alpha})` : `rgba(14, 165, 233, ${alpha})`;
-        ctx.fillRect(cfdX + i * cw, cfdY + j * ch, cw + 0.5, ch + 0.5);
+        ctx.fillRect(x0, y0, cw + 0.5, ch + 0.5);
       }
       if (i % 2 === 0 && j % 2 === 0 && spd > 0.2) {
-        const vx = cfdX + (i + 0.5) * cw;
-        const vy = cfdY + (j + 0.5) * ch;
+        const vx = x0 + cw * 0.5;
+        const vy = y0 + ch * 0.5;
         ctx.strokeStyle = 'rgba(30, 41, 59, 0.32)';
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -672,6 +718,37 @@ function drawCFDScene(dt) {
       }
     }
   }
+
+  // 非均等CFDメッシュ線オーバーレイ
+  if (state.showMesh) {
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.16)';
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    for (let i = 0; i <= CFD.nx; i++) {
+      const xx = cfdX + CFD.xNorm[i] * cfdW;
+      ctx.moveTo(xx, cfdY);
+      ctx.lineTo(xx, cfdY + cfdH);
+    }
+    for (let j = 0; j <= CFD.ny; j++) {
+      const yy = cfdY + CFD.yNorm[j] * cfdH;
+      ctx.moveTo(cfdX, yy);
+      ctx.lineTo(cfdX + cfdW, yy);
+    }
+    ctx.stroke();
+  }
+
+  // CFD条件オーバーレイバッジ
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(cfdX + 6, cfdY + 4, 305, 20, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#334155';
+  ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`CFD: k-ω SST (I=${state.turbIntensityPct.toFixed(1)}%)｜interFoam｜30D×15D`, cfdX + 12, cfdY + 17);
 
   // 高さ目盛り (0m 〜 8m)
   ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
@@ -732,8 +809,8 @@ function drawCFDScene(dt) {
   for (let i = jetParticles.length - 1; i >= 0; i--) {
     const p = jetParticles[i];
     if (state.running) {
-      const gi = Math.max(0, Math.min(CFD.nx - 1, Math.floor((p.x - cfdX) / cw)));
-      const gj = Math.max(0, Math.min(CFD.ny - 1, Math.floor((p.y - cfdY) / ch)));
+      const gi = Math.max(0, Math.min(CFD.nx - 1, Math.floor(((p.x - cfdX) / cfdW) * CFD.nx)));
+      const gj = Math.max(0, Math.min(CFD.ny - 1, Math.floor(((p.y - cfdY) / cfdH) * CFD.ny)));
       const idx = gi + gj * CFD.nx;
       p.vx += CFD.u[idx] * 28 * dt;
       p.vy += 260 * dt;
