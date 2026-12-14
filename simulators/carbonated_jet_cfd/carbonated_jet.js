@@ -1183,6 +1183,30 @@ function drawCFDScene(dt) {
   ctx.stroke();
   ctx.setLineDash([]);
 
+  // 最大到達高さホールドマーカー（ピーク位置を保持表示）
+  if (state.maxJetHeight > 0.05) {
+    const maxMarkerY = Math.max(20, groundY - state.maxJetHeight * pxPerM);
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([7, 3, 2, 3]);
+    ctx.beginPath();
+    ctx.moveTo(nozX - 56, maxMarkerY);
+    ctx.lineTo(nozX + 56, maxMarkerY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    // 左端にピーク三角ピン
+    ctx.fillStyle = '#7c3aed';
+    ctx.beginPath();
+    ctx.moveTo(nozX - 56, maxMarkerY);
+    ctx.lineTo(nozX - 63, maxMarkerY - 4);
+    ctx.lineTo(nozX - 63, maxMarkerY + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`H_max = ${state.maxJetHeight.toFixed(2)} m`, nozX - 66, maxMarkerY + 4);
+  }
+
   // 現在の噴流高さマーカー（実スケール一致）
   if (state.jetHeight > 0.05) {
     const markerY = Math.max(20, groundY - state.jetHeight * pxPerM);
