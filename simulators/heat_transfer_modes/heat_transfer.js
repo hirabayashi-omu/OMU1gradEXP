@@ -52,12 +52,17 @@ const state = {
   q_conv: 0,
   q_rad: 0,
   Q_in_bot: 0,
+  Q_flame_rad: 0,
+  Q_flame_conv: 0,
   Q_conv_water: 0,
   Q_conv_air: 0,
+  Q_rad_bot: 0,
+  Q_rad_wall: 0,
   R_cond: 0,
   R_conv_w: 0,
   R_conv_air: 0,
-  R_rad: 0,
+  R_rad_bot: 0,
+  R_rad_wall: 0,
   R_total: 0,
   C_bot_phys: 0,
   C_wall_phys: 0,
@@ -365,40 +370,41 @@ function stepPhysics(dt) {
   const h_dt = dt / subSteps;
 
   for (let s = 0; s < subSteps; s++) {
-    // 1. 炎から鍋底への入熱（効率約68%）
+    // 1. 炎から鍋底への入熱（火炎放射 + 火炎対流）
     const Q_in_bot = state.power * 0.68;
+    const eps_flame = state.power > 10 ? 0.032 : 0;
+    const Q_flame_rad = state.power > 10
+      ? Math.min(Q_in_bot * 0.45, Math.max(0, eps_flame * CONST.sigma * A_bot * (Math.pow(state.T_flame, 4) - Math.pow(state.T_bottom, 4))))
+      : 0;
+    const Q_flame_conv = Math.max(0, Q_in_bot - Q_flame_rad);
 
     // 2. 鍋底 → 鍋側面への熱伝導（フーリエの法則）
-    // Q_cond = k * A_cross * (T_bottom - T_wall) / L_wall
     const G_cond = (mat.k * A_cross / L_wall) * 8.5;
     const Q_cond = G_cond * (state.T_bottom - state.T_wall);
 
-    // 3. 鍋底 → 水（または内部空気）への自然対流
+    // 3. 鍋底 → 水（または空焚き時は鍋内空気）への自然対流
+    const hasWater = state.waterMass > 0.01;
     let Q_conv_water = 0;
     let Ra = 0, Nu = 1, h_conv = 10;
-    if (state.waterMass > 0.01) {
+    if (hasWater) {
       const dT_w = Math.max(0.1, state.T_bottom - state.T_water);
-      // 水の物性値（温度依存の近似）
       const T_film = Math.min(373, 0.5 * (state.T_bottom + state.T_water));
-      const beta = 2.1e-4 + 4.5e-6 * Math.max(0, T_film - 293); // 体膨張率 [1/K]
-      const nu = Math.max(2.9e-7, 1.0e-6 - 1.0e-8 * (T_film - 293)); // 動粘度 [m^2/s]
-      const alpha = 1.5e-7; // 熱拡散率 [m^2/s]
-      const k_water = 0.64; // 熱伝導率 [W/(m·K)]
-      const L_char = D / 4; // 水平円板の特性長さ A/P
+      const beta = 2.1e-4 + 4.5e-6 * Math.max(0, T_film - 293);
+      const nu = Math.max(2.9e-7, 1.0e-6 - 1.0e-8 * (T_film - 293));
+      const alpha = 1.5e-7;
+      const k_water = 0.64;
+      const L_char = D / 4;
 
       Ra = (CONST.g * beta * dT_w * Math.pow(L_char, 3)) / (nu * alpha);
       Nu = Ra < 1e7 ? 0.54 * Math.pow(Math.max(1, Ra), 0.25) : 0.15 * Math.pow(Ra, 1 / 3);
       h_conv = (Nu * k_water) / L_char;
 
-      // 沸騰域（100℃付近で鍋底が過熱される場合）は核沸騰による促進
       if (state.T_water >= 371.5 && state.T_bottom > 373.15) {
         const superheat = state.T_bottom - 373.15;
         h_conv += 180 * Math.pow(superheat, 1.3);
       }
-      Q_conv_water = h_conv * A_bot * (state.T_bottom - state.T_water)
-                   + (h_conv * 0.45) * (A_wall * 0.6) * (state.T_wall - state.T_water);
+      Q_conv_water = h_conv * A_bot * (state.T_bottom - state.T_water);
     } else {
-      // 空焚き時は鍋底から室内空気への自然対流
       const dT_a = Math.max(0.1, state.T_bottom - T_amb);
       Ra = 1.2e6 * (dT_a / 100);
       Nu = 0.54 * Math.pow(Math.max(1, Ra), 0.25);
@@ -406,14 +412,14 @@ function stepPhysics(dt) {
       Q_conv_water = h_conv * A_bot * (state.T_bottom - T_amb);
     }
 
-    // 4. 鍋側面・底面からの周囲空気への自然対流放熱
+    // 4. 鍋側面からの周囲空気への自然対流放熱
     const h_air = 8 + 0.03 * Math.max(0, state.T_wall - T_amb);
     const Q_conv_air = h_air * A_wall * (state.T_wall - T_amb);
 
-    // 5. 熱放射（ステファン・ボルツマン則）
-    const Q_rad_bot = state.emissivity * CONST.sigma * A_bot * (Math.pow(state.T_bottom, 4) - Math.pow(T_amb, 4));
-    const Q_rad_wall = state.emissivity * CONST.sigma * A_wall * (Math.pow(state.T_wall, 4) - Math.pow(T_amb, 4));
-    const Q_rad_total = Math.max(0, Q_rad_bot + Q_rad_wall);
+    // 5. 熱放射（ステファン・ボルツマン則：鍋底放射・鍋壁放射を分離）
+    const Q_rad_bot = Math.max(0, state.emissivity * CONST.sigma * A_bot * (Math.pow(state.T_bottom, 4) - Math.pow(T_amb, 4)));
+    const Q_rad_wall = Math.max(0, state.emissivity * CONST.sigma * A_wall * (Math.pow(state.T_wall, 4) - Math.pow(T_amb, 4)));
+    const Q_rad_total = Q_rad_bot + Q_rad_wall;
 
     // 6. 水の蒸発物質移動（Sh, Sc, k_c）と潜熱消費・水量減少
     let m_evap = 0;
@@ -459,9 +465,9 @@ function stepPhysics(dt) {
       state.waterMass = Math.max(0, state.waterMass - m_evap * h_dt * 12.0);
     }
 
-    // 温度更新
-    const Q_net_bot = Q_in_bot - Q_cond - (state.waterMass > 0.01 ? Q_conv_water * 0.78 : Q_conv_water) - Q_rad_bot;
-    const Q_net_wall = Q_cond - Q_conv_air - Q_rad_wall - (state.waterMass > 0.01 ? Q_conv_water * 0.22 : 0);
+    // 温度更新（各ノードで流入 = 流出 + 蓄熱 の熱バランスを厳密維持）
+    const Q_net_bot = Q_in_bot - Q_cond - Q_conv_water - Q_rad_bot;
+    const Q_net_wall = Q_cond - Q_conv_air - Q_rad_wall;
     const dT_bot = Q_net_bot / C_bot;
     const dT_wall = Q_net_wall / C_wall;
 
@@ -478,6 +484,7 @@ function stepPhysics(dt) {
       if (state.T_water >= 373.15 && prevTw >= 373.15) Q_net_water = 0;
       state.T_steam = state.T_water + 4 + 0.08 * Math.max(0, state.T_bottom - state.T_water);
     } else {
+      state.waterMass = 0;
       state.T_water = T_amb;
       state.T_steam = T_amb + 0.45 * (state.T_bottom - T_amb);
     }
@@ -487,8 +494,12 @@ function stepPhysics(dt) {
     state.q_conv = Math.max(0, Q_conv_water + Q_conv_air);
     state.q_rad = Q_rad_total;
     state.Q_in_bot = Q_in_bot;
+    state.Q_flame_rad = Q_flame_rad;
+    state.Q_flame_conv = Q_flame_conv;
     state.Q_conv_water = Math.max(0, Q_conv_water);
     state.Q_conv_air = Math.max(0, Q_conv_air);
+    state.Q_rad_bot = Q_rad_bot;
+    state.Q_rad_wall = Q_rad_wall;
     state.Q_evap = Q_evap;
     state.k_c = k_c;
     state.Sh = Sh;
@@ -496,8 +507,8 @@ function stepPhysics(dt) {
     state.R_cond = 1 / G_cond;
     state.R_conv_w = 1 / Math.max(1e-4, h_conv * A_bot);
     state.R_conv_air = 1 / Math.max(1e-4, h_air * A_wall);
-    const T_avg_rad = 0.5 * (state.T_bottom + state.T_wall);
-    state.R_rad = Q_rad_total > 0.05 ? (T_avg_rad - T_amb) / Q_rad_total : 99.9;
+    state.R_rad_bot = Q_rad_bot > 0.05 ? (state.T_bottom - T_amb) / Q_rad_bot : 99.9;
+    state.R_rad_wall = Q_rad_wall > 0.05 ? (state.T_wall - T_amb) / Q_rad_wall : 99.9;
     const Q_total_out = Math.max(1e-3, state.Q_conv_water + state.Q_conv_air + Q_rad_total);
     state.R_total = Math.max(0, (state.T_bottom - T_amb) / Q_total_out);
     state.C_bot_phys = mat.rho * mat.cp * (A_bot * t_metal);
@@ -820,10 +831,10 @@ function drawMacro(dt) {
   ctx.font = '700 13px "Zen Maru Gothic", sans-serif';
   ctx.fillStyle = '#0369a1';
   ctx.textAlign = 'center';
-  ctx.fillText(state.waterMass > 0 ? '🌀 自然対流（液体：水分子循環）' : '⚠️ 空焚き状態（空気対流のみ）', potX + potW / 2, potY + potH - 22);
+  ctx.fillText(state.waterMass > 0.01 ? '🌀 自然対流（液体：水分子循環）' : '⚠️ 空焚き状態（空気対流のみ）', potX + potW / 2, potY + potH - 22);
 
   ctx.fillStyle = '#0d9488';
-  ctx.fillText(state.waterMass > 0 ? '☁️ 気体対流（蒸発・水蒸気上昇）' : '高温上昇気流', potX + potW / 2, 34);
+  ctx.fillText(state.waterMass > 0.01 ? '☁️ 気体対流（蒸発・水蒸気上昇）' : '高温上昇気流', potX + potW / 2, 34);
 
   ctx.font = '700 13px "Zen Maru Gothic", sans-serif';
   ctx.fillStyle = radColor;
@@ -1330,22 +1341,39 @@ function drawEquivalentCircuit() {
     ctx.fillText(labelBot, cx, cy + 23);
   };
 
+  const hasWater = state.waterMass > 0.01;
+  const yBotWall = 296;
+
   // 配線ルート
   drawBranch([[xSrc + 24, yMid], [xBot, yMid]], state.Q_in_bot, '#f97316');
-  // 上段：対流（鍋底→水→周囲）
-  drawBranch([[xBot, yMid], [xBot, yTop], [xWater, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#0284c7');
+  // 上段：対流（水あり: 鍋底→水→周囲 / 空焚き: 鍋底→空気→周囲）
+  if (hasWater) {
+    drawBranch([[xBot, yMid], [xBot, yTop], [xWater, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#0284c7');
+  } else {
+    drawBranch([[xBot, yMid], [xBot, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#64748b');
+  }
   // 中段：伝導（鍋底→鍋壁）＋空気対流（鍋壁→周囲）
   drawBranch([[xBot, yMid], [xWall, yMid]], state.q_cond, '#dc2626');
   drawBranch([[xWall, yMid], [xAmb, yMid]], state.Q_conv_air, '#0d9488');
-  // 下段：放射（鍋表面→周囲）
-  drawBranch([[xBot, yMid], [xBot, yBot], [xAmb, yBot], [xAmb, yMid]], state.q_rad, '#ea580c');
+  // 下段1：鍋底からの放射（鍋底→周囲）
+  drawBranch([[xBot, yMid], [xBot, yBot], [xAmb, yBot], [xAmb, yMid]], state.Q_rad_bot, '#ea580c');
+  // 下段2：鍋壁からの放射（鍋壁→周囲）
+  drawBranch([[xWall, yMid], [xWall, yBotWall], [xAmb, yBotWall], [xAmb, yMid]], state.Q_rad_wall, '#f59e0b');
 
   // 抵抗記号配置
-  drawResistor(
-    (xBot + xWater) / 2, yTop, '#0284c7',
-    `R_conv = ${fmtR(state.R_conv_w)} K/W`,
-    `対流 Q = ${Math.round(state.Q_conv_water)} W`
-  );
+  if (hasWater) {
+    drawResistor(
+      (xBot + xWater) / 2, yTop, '#0284c7',
+      `R_conv = ${fmtR(state.R_conv_w)} K/W`,
+      `水対流 Q = ${Math.round(state.Q_conv_water)} W`
+    );
+  } else {
+    drawResistor(
+      (xBot + xAmb) / 2, yTop, '#64748b',
+      `R_conv,dry = ${fmtR(state.R_conv_w)} K/W`,
+      `空焚き対流 Q = ${Math.round(state.Q_conv_water)} W`
+    );
+  }
   drawResistor(
     (xBot + xWall) / 2, yMid, '#dc2626',
     `R_cond = ${fmtR(state.R_cond)} K/W`,
@@ -1357,9 +1385,14 @@ function drawEquivalentCircuit() {
     `空冷 Q = ${Math.round(state.Q_conv_air)} W`
   );
   drawResistor(
-    (xBot + xAmb) / 2 - 20, yBot, '#ea580c',
-    `R_rad(T⁴) = ${fmtR(state.R_rad)} K/W`,
-    `放射 Q = ${Math.round(state.q_rad)} W`
+    xBot + 145, yBot, '#ea580c',
+    `R_rad,bot = ${fmtR(state.R_rad_bot)} K/W`,
+    `底面放射 Q = ${Math.round(state.Q_rad_bot)} W`
+  );
+  drawResistor(
+    (xWall + xAmb) / 2, yBotWall, '#d97706',
+    `R_rad,wall = ${fmtR(state.R_rad_wall)} K/W`,
+    `鍋壁放射 Q = ${Math.round(state.Q_rad_wall)} W`
   );
 
   // 熱源シンボル（左端）
@@ -1377,8 +1410,10 @@ function drawEquivalentCircuit() {
   ctx.font = '700 10.5px sans-serif';
   ctx.fillText(`${Math.round(state.Q_in_bot)} W`, xSrc, yMid + 11);
   ctx.fillStyle = '#64748b';
-  ctx.font = '600 10px sans-serif';
-  ctx.fillText(`T_flame=${Math.round(state.T_flame)}K`, xSrc, yMid + 38);
+  ctx.font = '600 9.5px sans-serif';
+  ctx.fillText(`T_flame=${Math.round(state.T_flame)}K`, xSrc, yMid + 37);
+  ctx.fillStyle = '#ea580c';
+  ctx.fillText(`内 火炎放射 ${Math.round(state.Q_flame_rad)}W`, xSrc + 12, yMid + 49);
 
   // ノード描画ヘルパー
   const drawNode = (x, y, title, T_k, borderColor, bgColor) => {
@@ -1401,7 +1436,9 @@ function drawEquivalentCircuit() {
 
   drawNode(xBot, yMid, '鍋底 T_bot', state.T_bottom, '#dc2626', '#fef2f2');
   drawNode(xWall, yMid, '鍋壁 T_wall', state.T_wall, '#ea580c', '#fff7ed');
-  drawNode(xWater, yTop, state.waterMass > 0 ? '水 T_water' : '内部空気', state.T_water, '#0284c7', '#f0f9ff');
+  if (hasWater) {
+    drawNode(xWater, yTop, '水 T_water', state.T_water, '#0284c7', '#f0f9ff');
+  }
   drawNode(xAmb, yMid, '室温 T_∞', T_amb, '#475569', '#f1f5f9');
 
   // --- 熱コンデンサ（熱容量 C_th = m c_p）描画ヘルパー ---
@@ -1470,11 +1507,14 @@ function drawEquivalentCircuit() {
     ctx.fillText(`潜熱 Q_evap = ${Math.round(state.Q_evap)} W →`, (xWater + xAmb) / 2 + 12, yTop - 10);
   }
 
-  // 矢印ラベル（Q_in）
+  // 矢印ラベル（Q_in: 対流＋火炎放射）
   ctx.fillStyle = '#ea580c';
-  ctx.font = '700 10.5px "Zen Maru Gothic", sans-serif';
+  ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`Q_in = ${Math.round(state.Q_in_bot)} W →`, (xSrc + xBot) / 2, yMid - 10);
+  ctx.fillText(`Q_in=${Math.round(state.Q_in_bot)}W →`, (xSrc + xBot) / 2 + 4, yMid - 10);
+  ctx.font = '600 9.5px sans-serif';
+  ctx.fillStyle = '#c2410c';
+  ctx.fillText(`(対流${Math.round(state.Q_flame_conv)} + 放射${Math.round(state.Q_flame_rad)})`, (xSrc + xBot) / 2 + 4, yMid + 14);
 }
 
 // ------------------------------------------------------------
