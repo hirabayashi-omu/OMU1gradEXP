@@ -1208,10 +1208,10 @@ function drawEquivalentCircuit() {
   const fmtR = (r) => r >= 99 ? '>99' : (r >= 10 ? r.toFixed(1) : r.toFixed(3));
 
   // 主要座標
-  const xSrc = 78, yMid = 114;
+  const xSrc = 78, yMid = 148;
   const xBot = 245;
-  const yTop = 44, yBot = 232;
-  const xWater = 585;
+  const yTop = 46, yBot = 258;
+  const xWater = 575;
   const xWall = 530;
   const xAmb = 815;
 
@@ -1410,17 +1410,17 @@ function drawEquivalentCircuit() {
   };
 
   // 各ノードへの熱コンデンサ接続
-  drawCapacitor(xBot + 48, yMid, 166, '#dc2626', `C_bot=${Math.round(state.C_bot_phys)} J/K`, state.Q_store_bot);
+  drawCapacitor(xBot + 48, yMid, 196, '#dc2626', `C_bot=${Math.round(state.C_bot_phys)} J/K`, state.Q_store_bot);
   // 鍋底ノードから横接続
   ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(xBot + 42, yMid); ctx.lineTo(xBot + 48, yMid); ctx.stroke();
 
-  drawCapacitor(xWall, yMid + 19, 166, '#ea580c', `C_wall=${Math.round(state.C_wall_phys)} J/K`, state.Q_store_wall);
+  drawCapacitor(xWall, yMid + 19, 196, '#ea580c', `C_wall=${Math.round(state.C_wall_phys)} J/K`, state.Q_store_wall);
 
   if (state.waterMass > 0.01) {
-    drawCapacitor(xWater + 72, yTop, 74, '#0284c7', `C_water=${(state.C_water_phys / 1000).toFixed(2)} kJ/K`, state.Q_store_water);
+    drawCapacitor(xWater + 85, yTop, 78, '#0284c7', `C_water=${(state.C_water_phys / 1000).toFixed(2)} kJ/K`, state.Q_store_water);
     ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(xWater + 42, yTop); ctx.lineTo(xWater + 72, yTop); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xWater + 42, yTop); ctx.lineTo(xWater + 85, yTop); ctx.stroke();
   }
 
   // 矢印ラベル（Q_in）
