@@ -104,8 +104,7 @@ const CFD = {
   xNorm: null, yNorm: null
 };
 
-// 粒子プール
-const jetParticles = [];
+// 粒子プール（ボトル内気泡・ミクロ発泡・メントス）
 const bottleBubbles = [];
 const microBubbles = [];
 const mentosDrops = [];
@@ -224,7 +223,6 @@ function resetBottle() {
   state.maxJetHeight = 0;
   state.supersat = Math.max(0, state.C_CO2 / (state.H_henry * PHYS.P_atm) - 1);
   state.history = [{ t: 0, P: 0.101, H: 0, C: state.C_CO2 }];
-  jetParticles.length = 0;
   mentosDrops.length = 0;
   initCFDGrid();
   syncUI();
@@ -466,14 +464,15 @@ function stepCFD(dt) {
   if (state.v_exit > 0.2) {
     const cx = Math.floor(nx / 2);
     const halfW = Math.max(1, Math.round((state.nozzleDiaMm / 22) * 3.0));
-    const vScale = Math.min(4.8, state.v_exit * 0.24);
+    const vScale = Math.min(6.2, Math.sqrt(Math.max(0, state.jetHeight)) * 1.95);
     for (let i = cx - halfW; i <= cx + halfW; i++) {
       if (i > 1 && i < nx - 2) {
         const turbFluct = (Math.random() - 0.5) * 2.0 * I_turb * vScale;
         CFD.u[idx(i, ny - 3)] += turbFluct;
         CFD.v[idx(i, ny - 3)] = -vScale * (1 + (Math.random() - 0.5) * I_turb);
-        CFD.v[idx(i, ny - 4)] = -vScale * 0.92;
+        CFD.v[idx(i, ny - 4)] = -vScale * 0.94;
         CFD.dens[idx(i, ny - 3)] = 1.0; // VOF α=1 (液相)
+        CFD.dens[idx(i, ny - 4)] = 0.95;
       }
     }
   }
@@ -774,69 +773,6 @@ function drawCFDScene(dt) {
     ctx.fillText(`${m} m`, 8, yy + 3);
   }
 
-  // --- 実スケール噴流（左：全体CFDビュー） ---
-  const nozW_real = Math.max(2.5, (state.nozzleDiaMm / 22) * 5);
-  const g_px = PHYS.g * pxPerM; // 470.7 px/s^2
-  if (state.v_exit > 0.3 && state.running) {
-    const emitN = Math.min(45, Math.max(8, Math.round(state.v_exit * 2.0)));
-    const H_jet_px = state.jetHeight * pxPerM;
-    const v0_px = Math.sqrt(2 * g_px * Math.max(0, H_jet_px));
-    for (let k = 0; k < emitN; k++) {
-      const isCore = k % 3 !== 0;
-      const spreadAngle = isCore ? (0.025 + 0.04 * (4 / Math.max(3, state.nozzleDiaMm))) : 0.14;
-      jetParticles.push({
-        x: nozX + (Math.random() - 0.5) * nozW_real,
-        y: nozY,
-        vx: (Math.random() - 0.5) * v0_px * spreadAngle,
-        vy: -v0_px * (isCore ? (0.94 + 0.10 * Math.random()) : (0.68 + 0.30 * Math.random())),
-        r: isCore ? (0.55 + Math.random() * 0.45) : (0.40 + Math.random() * 0.55),
-        life: 1.0,
-        isFoam: Math.random() < 0.58
-      });
-    }
-  }
-
-  // 中心高流速ジェットコア柱（VOF気液コア：実スケール幅）
-  if (state.v_exit > 0.8) {
-    const coreH = Math.min(395, state.jetHeight * pxPerM * 0.88);
-    const coreGrad = ctx.createLinearGradient(0, nozY, 0, nozY - coreH);
-    coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
-    coreGrad.addColorStop(0.35, 'rgba(186, 230, 253, 0.72)');
-    coreGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
-    ctx.fillStyle = coreGrad;
-    ctx.beginPath();
-    ctx.moveTo(nozX - nozW_real * 0.5, nozY);
-    ctx.lineTo(nozX - nozW_real * 1.1 - 2, nozY - coreH);
-    ctx.lineTo(nozX + nozW_real * 1.1 + 2, nozY - coreH);
-    ctx.lineTo(nozX + nozW_real * 0.5, nozY);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  for (let i = jetParticles.length - 1; i >= 0; i--) {
-    const p = jetParticles[i];
-    if (state.running) {
-      const gi = Math.max(0, Math.min(CFD.nx - 1, Math.floor(((p.x - cfdX) / cfdW) * CFD.nx)));
-      const gj = Math.max(0, Math.min(CFD.ny - 1, Math.floor(((p.y - cfdY) / cfdH) * CFD.ny)));
-      const idx = gi + gj * CFD.nx;
-      p.vx += CFD.u[idx] * 18 * dt;
-      p.vy += g_px * dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= 0.34 * dt;
-    }
-    if (p.y > groundY || p.life <= 0) {
-      jetParticles.splice(i, 1);
-      continue;
-    }
-    ctx.fillStyle = p.isFoam
-      ? `rgba(255, 255, 255, ${0.84 * p.life})`
-      : `rgba(56, 189, 248, ${0.65 * p.life})`;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
   // 左側地面上の実寸1.5Lペットボトル (高さ16px ≒ 0.305m)
   ctx.fillStyle = '#92400e';
   ctx.strokeStyle = '#475569';
@@ -1108,18 +1044,6 @@ function drawCFDScene(dt) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-
-  // 拡大ボトル口から噴き上がるミニ噴流表現
-  if (state.v_exit > 0.3) {
-    ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
-    ctx.beginPath();
-    ctx.moveTo(cx - hwOut, yZTop);
-    ctx.lineTo(cx - hwOut - 6, 182);
-    ctx.lineTo(cx + hwOut + 6, 182);
-    ctx.lineTo(cx + hwOut, yZTop);
-    ctx.closePath();
-    ctx.fill();
-  }
 }
 
 function drawNucleationMicro(dt) {
