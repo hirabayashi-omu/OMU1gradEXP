@@ -138,7 +138,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (viewParam) {
         switchView(viewParam);
     } else {
-        switchView(appState.activeView);
+        if (appState.activeView && appState.activeView.startsWith('sim-')) {
+            appState.activeView = 'dashboard';
+        }
+        switchView(appState.activeView || 'dashboard', true);
     }
 
     // Save on exit safety
@@ -2288,6 +2291,8 @@ function switchView(vid, skipHistory = false) {
             if (!window.history.state || window.history.state.view !== 'sim-hub') {
                 window.history.pushState({ view: 'sim-hub' }, '', '#sim-hub');
             }
+        } else if (window.location.hash) {
+            window.history.replaceState({ view: vid }, '', window.location.pathname + window.location.search);
         }
     }
 
@@ -2423,6 +2428,8 @@ if (typeof window !== 'undefined') {
             switchView(e.state.view, true);
         } else if (window.location.hash === '#sim-hub' || (appState.activeView && appState.activeView.startsWith('sim-') && appState.activeView !== 'sim-hub')) {
             switchView('sim-hub', true);
+        } else if (!window.location.hash) {
+            switchView('dashboard', true);
         }
     });
 }
