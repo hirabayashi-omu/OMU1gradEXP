@@ -488,8 +488,11 @@ function stepCFD(dt) {
       const k = idx(i, j);
       const lapU = 0.25 * (CFD.u[idx(i - 1, j)] + CFD.u[idx(i + 1, j)] + CFD.u[idx(i, j - 1)] + CFD.u[idx(i, j + 1)]) - CFD.u[k];
       const lapV = 0.25 * (CFD.v[idx(i - 1, j)] + CFD.v[idx(i + 1, j)] + CFD.v[idx(i, j - 1)] + CFD.v[idx(i, j + 1)]) - CFD.v[k];
-      CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * 0.96;
-      CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * 0.97 + (aboveJet ? 12.0 : 1.6) * dt;
+      const hasLiquid = CFD.dens[k] > 0.02;
+      const gravPull = hasLiquid ? (aboveJet ? 6.5 : 1.2) * dt : 0;
+      const damp = hasLiquid ? 0.97 : 0.90;
+      CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * damp;
+      CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * damp + gravPull;
       // VOF interFoam 界面圧縮（到達高さHを超えた領域は重力落下・消散）
       if (aboveJet) {
         CFD.dens[k] *= 0.72;
