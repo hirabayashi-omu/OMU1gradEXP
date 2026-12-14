@@ -463,32 +463,40 @@ function stepCFD(dt) {
   const I_turb = state.turbIntensityPct / 100;
   if (state.v_exit > 0.2) {
     const cx = Math.floor(nx / 2);
-    const halfW = Math.max(1, Math.round((state.nozzleDiaMm / 22) * 3.0));
-    const vScale = Math.min(6.2, Math.sqrt(Math.max(0, state.jetHeight)) * 1.95);
+    const halfW = state.nozzleDiaMm > 14 ? 1 : 0; // 実寸ボトル口幅に合わせた細い注入幅
+    const vScale = Math.min(5.5, Math.sqrt(Math.max(0, state.jetHeight)) * 1.45);
+    const fillAlpha = Math.min(1.0, 0.55 + (state.nozzleDiaMm / 22) * 0.45);
     for (let i = cx - halfW; i <= cx + halfW; i++) {
       if (i > 1 && i < nx - 2) {
-        const turbFluct = (Math.random() - 0.5) * 2.0 * I_turb * vScale;
+        const turbFluct = (Math.random() - 0.5) * 1.2 * I_turb * vScale;
         CFD.u[idx(i, ny - 3)] += turbFluct;
         CFD.v[idx(i, ny - 3)] = -vScale * (1 + (Math.random() - 0.5) * I_turb);
         CFD.v[idx(i, ny - 4)] = -vScale * 0.94;
-        CFD.dens[idx(i, ny - 3)] = 1.0; // VOF α=1 (液相)
-        CFD.dens[idx(i, ny - 4)] = 0.95;
+        CFD.dens[idx(i, ny - 3)] = fillAlpha;
+        CFD.dens[idx(i, ny - 4)] = fillAlpha * 0.95;
       }
     }
   }
 
-  // k-ω SST 渦粘性拡散（剪断層での乱流混合）＋重力減衰
-  const nut_factor = 0.015 + 0.45 * I_turb;
+  // k-ω SST 渦粘性拡散（剪断層での乱流混合）＋実高さ整合重力・VOF保持
+  const nut_factor = 0.008 + 0.25 * I_turb;
+  const hDomainM = 8.2; // CFD領域の物理高さ [m]
   for (let j = 1; j < ny - 1; j++) {
+    const yMeters = (1 - 0.5 * (CFD.yNorm[j] + CFD.yNorm[j + 1])) * hDomainM;
+    const aboveJet = yMeters > Math.max(0.15, state.jetHeight * 1.04);
     for (let i = 1; i < nx - 1; i++) {
       const k = idx(i, j);
       const lapU = 0.25 * (CFD.u[idx(i - 1, j)] + CFD.u[idx(i + 1, j)] + CFD.u[idx(i, j - 1)] + CFD.u[idx(i, j + 1)]) - CFD.u[k];
       const lapV = 0.25 * (CFD.v[idx(i - 1, j)] + CFD.v[idx(i + 1, j)] + CFD.v[idx(i, j - 1)] + CFD.v[idx(i, j + 1)]) - CFD.v[k];
-      CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * 0.985;
-      CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * 0.985 + 0.22 * dt;
-      // VOF interFoam 界面圧縮（コーラ液相αの保持）
-      const a = CFD.dens[k] * 0.988;
-      CFD.dens[k] = a > 0.12 ? Math.min(1.0, a * 1.008) : a * 0.95;
+      CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * 0.96;
+      CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * 0.97 + (aboveJet ? 12.0 : 1.6) * dt;
+      // VOF interFoam 界面圧縮（到達高さHを超えた領域は重力落下・消散）
+      if (aboveJet) {
+        CFD.dens[k] *= 0.72;
+      } else {
+        const a = CFD.dens[k] * 0.965;
+        CFD.dens[k] = a > 0.14 ? Math.min(1.0, a * 1.006) : a * 0.92;
+      }
     }
   }
 
@@ -696,7 +704,7 @@ function drawCFDScene(dt) {
   const nozX = 235;
   const nozY = groundY - realBottleH - 3;
 
-  const cfdX = 60, cfdW = 350, cfdY = 20, cfdH = nozY - cfdY;
+  const cfdX = 145, cfdW = 180, cfdY = 20, cfdH = nozY - cfdY;
 
   // CFD流速コンター・VOF・非均等メッシュ・ベクトル
   for (let j = 0; j < CFD.ny; j++) {
