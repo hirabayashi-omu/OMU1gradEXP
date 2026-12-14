@@ -336,10 +336,13 @@ function bindEvents() {
 }
 
 function updateProfileFromSliders() {
-  const rOutRatio = Math.max(0.12, state.nozzleDiaMm / 22.0);
-  const bell = Math.max(0.1, Math.min(1.0, state.nozzleAngleDeg / 90));
-  state.nozzleR1 = rOutRatio + (1.0 - rOutRatio) * (1 - 0.35 * bell);
-  state.nozzleR2 = rOutRatio + (1.0 - rOutRatio) * (1 - 0.78 * bell);
+  const rOutRatio = Math.max(0.11, state.nozzleDiaMm / 22.0);
+  // θ=90° で出口径のままのストロー型 (r1 = r2 = rOutRatio)、θ小で緩やかテーパへ連続遷移
+  const strawBlend = Math.max(0, Math.min(1, (state.nozzleAngleDeg - 5) / 85));
+  const r1Taper = rOutRatio + (1.0 - rOutRatio) * 0.67;
+  const r2Taper = rOutRatio + (1.0 - rOutRatio) * 0.33;
+  state.nozzleR1 = r1Taper + (rOutRatio - r1Taper) * strawBlend;
+  state.nozzleR2 = r2Taper + (rOutRatio - r2Taper) * strawBlend;
 }
 
 function syncUI() {
@@ -372,10 +375,10 @@ function nozzleLossCoeff(d_m, theta_deg, L_m, r1 = state.nozzleR1, r2 = state.no
     const velRatioSq = Math.pow(r3 / Math.max(0.1, pts[i + 1]), 4); // 出口速度基準への換算
 
     if (a2 < a1) {
-      // 縮小剥離損失（急激な縮小ほど増大、ベルマウス状なら小さい）
+      // 縮小剥離損失（θ=90°ストロー型の急縮小 Kc = 0.5*(1 - a2/a1) と連続一致）
       const ratio = a2 / a1;
       const slope = (pts[i] - pts[i + 1]) * 0.011 / Math.max(0.002, ds);
-      K_total += 0.42 * (1 - ratio) * Math.min(1.5, 0.35 + slope * 0.45) * velRatioSq;
+      K_total += 0.50 * (1 - ratio) * Math.min(1.0, 0.20 + slope * 0.45) * velRatioSq;
     } else if (a2 > a1) {
       // 拡大損失（Borda-Carnot）
       K_total += Math.pow(1 - a1 / a2, 2) * velRatioSq;
