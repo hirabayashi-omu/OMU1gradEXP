@@ -51,6 +51,14 @@ const state = {
   q_cond: 0,
   q_conv: 0,
   q_rad: 0,
+  Q_in_bot: 0,
+  Q_conv_water: 0,
+  Q_conv_air: 0,
+  R_cond: 0,
+  R_conv_w: 0,
+  R_conv_air: 0,
+  R_rad: 0,
+  R_total: 0,
   Ra: 0,
   Nu: 0,
   h_conv: 0,
@@ -87,7 +95,7 @@ function init() {
     'btnPlayPause', 'btnReset', 'btnTheory', 'btnCloseTheory', 'theoryModal',
     'powerSlider', 'powerVal', 'flameTempLabel', 'materialSelect',
     'emissivitySlider', 'emissivityVal', 'waterMassSlider', 'waterMassVal',
-    'ambientSlider', 'ambientVal', 'boilingBadge',
+    'ambientSlider', 'ambientVal', 'boilingBadge', 'badgeTotalR',
     'dispTFlame', 'dispTBottom', 'dispTWall', 'dispTWater', 'dispTSteam', 'dispEvapRate',
     'qCondW', 'qConvW', 'qRadW', 'barCond', 'barConv', 'barRad', 'physicsInsight',
     'badgeCondSpeed', 'valElectronV', 'valThermalK', 'valQCond',
@@ -96,7 +104,7 @@ function init() {
   ];
   ids.forEach(id => { el[id] = document.getElementById(id); });
 
-  ['macroCanvas', 'conductionCanvas', 'convectionMicroCanvas', 'mbDistCanvas', 'radiationCanvas'].forEach(id => {
+  ['macroCanvas', 'circuitCanvas', 'conductionCanvas', 'convectionMicroCanvas', 'mbDistCanvas', 'radiationCanvas'].forEach(id => {
     canvases[id] = document.getElementById(id);
     ctxs[id] = canvases[id].getContext('2d');
   });
@@ -426,6 +434,16 @@ function stepPhysics(dt) {
     state.q_cond = Math.max(0, Q_cond);
     state.q_conv = Math.max(0, Q_conv_water + Q_conv_air);
     state.q_rad = Q_rad_total;
+    state.Q_in_bot = Q_in_bot;
+    state.Q_conv_water = Math.max(0, Q_conv_water);
+    state.Q_conv_air = Math.max(0, Q_conv_air);
+    state.R_cond = 1 / G_cond;
+    state.R_conv_w = 1 / Math.max(1e-4, h_conv * A_bot);
+    state.R_conv_air = 1 / Math.max(1e-4, h_air * A_wall);
+    const T_avg_rad = 0.5 * (state.T_bottom + state.T_wall);
+    state.R_rad = Q_rad_total > 0.05 ? (T_avg_rad - T_amb) / Q_rad_total : 99.9;
+    const Q_total_out = Math.max(1e-3, state.Q_conv_water + state.Q_conv_air + Q_rad_total);
+    state.R_total = Math.max(0, (state.T_bottom - T_amb) / Q_total_out);
     state.Ra = Ra;
     state.Nu = Nu;
     state.h_conv = h_conv;
@@ -1153,6 +1171,184 @@ function drawRadiationSpectrum() {
 }
 
 // ------------------------------------------------------------
+// 5. 鍋モデルの熱等価回路（温度＝電位・熱流＝電流・熱抵抗）
+// ------------------------------------------------------------
+function drawEquivalentCircuit() {
+  const ctx = ctxs.circuitCanvas;
+  const W = canvases.circuitCanvas.width;
+  const H = canvases.circuitCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = '#fcfbf8';
+  ctx.fillRect(0, 0, W, H);
+
+  const T_amb = state.ambientC + 273.15;
+  const fmtR = (r) => r >= 99 ? '>99' : (r >= 10 ? r.toFixed(1) : r.toFixed(3));
+
+  // 主要座標
+  const xSrc = 78, yMid = 114;
+  const xBot = 245;
+  const yTop = 44, yBot = 184;
+  const xWater = 575;
+  const xWall = 530;
+  const xAmb = 815;
+
+  // --- 配線と熱流ドット ---
+  const drawBranch = (pts, qVal, color) => {
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => {
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // 熱流ドットアニメーション
+    if (qVal > 1) {
+      let totalLen = 0;
+      const segs = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i + 1][0] - pts[i][0];
+        const dy = pts[i + 1][1] - pts[i][1];
+        const len = Math.hypot(dx, dy);
+        segs.push({ x1: pts[i][0], y1: pts[i][1], dx, dy, len });
+        totalLen += len;
+      }
+      const speed = 28 + Math.min(140, qVal * 0.08);
+      const count = Math.max(2, Math.min(8, Math.round(totalLen / 75)));
+      for (let k = 0; k < count; k++) {
+        const dist = ((state.time * speed + (k * totalLen) / count) % totalLen);
+        let acc = 0;
+        for (const s of segs) {
+          if (dist <= acc + s.len) {
+            const t = (dist - acc) / s.len;
+            const px = s.x1 + s.dx * t;
+            const py = s.y1 + s.dy * t;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+            ctx.fill();
+            break;
+          }
+          acc += s.len;
+        }
+      }
+    }
+  };
+
+  // 抵抗記号描画（ギザギザ）
+  const drawResistor = (cx, cy, color, labelTop, labelBot) => {
+    const rw = 64, rh = 11;
+    ctx.fillStyle = '#fcfbf8';
+    ctx.fillRect(cx - rw / 2 - 4, cy - rh - 2, rw + 8, rh * 2 + 4);
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - rw / 2 - 4, cy);
+    ctx.lineTo(cx - rw / 2, cy);
+    const teeth = 6;
+    for (let i = 0; i < teeth; i++) {
+      const tx = cx - rw / 2 + ((i + 0.5) / teeth) * rw;
+      const ty = cy + (i % 2 === 0 ? -rh : rh);
+      ctx.lineTo(tx, ty);
+    }
+    ctx.lineTo(cx + rw / 2, cy);
+    ctx.lineTo(cx + rw / 2 + 4, cy);
+    ctx.stroke();
+
+    ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.fillText(labelTop, cx, cy - 16);
+    ctx.font = '600 10.5px "Zen Maru Gothic", sans-serif';
+    ctx.fillStyle = '#334155';
+    ctx.fillText(labelBot, cx, cy + 23);
+  };
+
+  // 配線ルート
+  drawBranch([[xSrc + 24, yMid], [xBot, yMid]], state.Q_in_bot, '#f97316');
+  // 上段：対流（鍋底→水→周囲）
+  drawBranch([[xBot, yMid], [xBot, yTop], [xWater, yTop], [xAmb, yTop], [xAmb, yMid]], state.Q_conv_water, '#0284c7');
+  // 中段：伝導（鍋底→鍋壁）＋空気対流（鍋壁→周囲）
+  drawBranch([[xBot, yMid], [xWall, yMid]], state.q_cond, '#dc2626');
+  drawBranch([[xWall, yMid], [xAmb, yMid]], state.Q_conv_air, '#0d9488');
+  // 下段：放射（鍋表面→周囲）
+  drawBranch([[xBot, yMid], [xBot, yBot], [xAmb, yBot], [xAmb, yMid]], state.q_rad, '#ea580c');
+
+  // 抵抗記号配置
+  drawResistor(
+    (xBot + xWater) / 2, yTop, '#0284c7',
+    `R_conv = ${fmtR(state.R_conv_w)} K/W`,
+    `対流 Q = ${Math.round(state.Q_conv_water)} W`
+  );
+  drawResistor(
+    (xBot + xWall) / 2, yMid, '#dc2626',
+    `R_cond = ${fmtR(state.R_cond)} K/W`,
+    `伝導 Q = ${Math.round(state.q_cond)} W`
+  );
+  drawResistor(
+    (xWall + xAmb) / 2, yMid, '#0d9488',
+    `R_air = ${fmtR(state.R_conv_air)} K/W`,
+    `空冷 Q = ${Math.round(state.Q_conv_air)} W`
+  );
+  drawResistor(
+    (xBot + xAmb) / 2 - 20, yBot, '#ea580c',
+    `R_rad(T⁴) = ${fmtR(state.R_rad)} K/W`,
+    `放射 Q = ${Math.round(state.q_rad)} W`
+  );
+
+  // 熱源シンボル（左端）
+  ctx.fillStyle = '#fff7ed';
+  ctx.strokeStyle = '#f97316';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(xSrc, yMid, 24, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#c2410c';
+  ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('炎熱源', xSrc, yMid - 4);
+  ctx.font = '700 10.5px sans-serif';
+  ctx.fillText(`${Math.round(state.Q_in_bot)} W`, xSrc, yMid + 11);
+  ctx.fillStyle = '#64748b';
+  ctx.font = '600 10px sans-serif';
+  ctx.fillText(`T_flame=${Math.round(state.T_flame)}K`, xSrc, yMid + 38);
+
+  // ノード描画ヘルパー
+  const drawNode = (x, y, title, T_k, borderColor, bgColor) => {
+    ctx.fillStyle = bgColor;
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.roundRect(x - 42, y - 19, 84, 38, 9);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#1e293b';
+    ctx.font = '700 10.5px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, x, y - 3);
+    ctx.fillStyle = borderColor;
+    ctx.font = '700 11px sans-serif';
+    ctx.fillText(`${Math.round(T_k - 273.15)}℃ (${Math.round(T_k)}K)`, x, y + 12);
+  };
+
+  drawNode(xBot, yMid, '鍋底 T_bot', state.T_bottom, '#dc2626', '#fef2f2');
+  drawNode(xWall, yMid, '鍋壁 T_wall', state.T_wall, '#ea580c', '#fff7ed');
+  drawNode(xWater, yTop, state.waterMass > 0 ? '水 T_water' : '内部空気', state.T_water, '#0284c7', '#f0f9ff');
+  drawNode(xAmb, yMid, '室温 T_∞', T_amb, '#475569', '#f1f5f9');
+
+  // 矢印ラベル（Q_in）
+  ctx.fillStyle = '#ea580c';
+  ctx.font = '700 10.5px "Zen Maru Gothic", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`Q_in = ${Math.round(state.Q_in_bot)} W →`, (xSrc + xBot) / 2, yMid - 10);
+}
+
+// ------------------------------------------------------------
 // UI数値更新
 // ------------------------------------------------------------
 function updateReadouts() {
@@ -1186,6 +1382,7 @@ function updateReadouts() {
   el.barRad.style.width  = `${Math.min(100, (state.q_rad  / qSum) * 100)}%`;
 
   // ミクロ指標
+  el.badgeTotalR.textContent = `合成熱抵抗 R_total = ${state.R_total >= 99 ? '>99' : state.R_total.toFixed(3)} K/W`;
   el.badgeCondSpeed.textContent = `v_th = ${state.v_e_th.toFixed(1)} km/s`;
   el.valElectronV.textContent = `${state.v_e_th.toFixed(1)} km/s`;
   el.valThermalK.textContent = `${MATERIALS[state.material].k} W/(m·K)`;
@@ -1225,6 +1422,7 @@ function loop(ts) {
   }
 
   drawMacro(state.running ? dt : 0);
+  drawEquivalentCircuit();
   drawConductionMicro(state.running ? dt : 0);
   drawConvectionMicro(state.running ? dt : 0);
   drawRadiationSpectrum();

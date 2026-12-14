@@ -52,6 +52,20 @@
           </div>
         </div>
 
+        <!-- 熱等価回路カード -->
+        <div class="card">
+          <div class="card-title">
+            <span>🔌 鍋モデルの熱等価回路（温度 $T$＝電位・熱流 $Q$＝電流・熱抵抗 $R_{\mathrm{th}} = \Delta T / Q$）</span>
+            <span id="badgeTotalR" class="badge-pill">合成熱抵抗 R_total = -- K/W</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="circuitCanvas" width="900" height="225"></canvas>
+          </div>
+          <div class="circuit-legend">
+            <span><strong>💡 読み方：</strong> 材質を Cu/Al に変えると伝導抵抗 $R_{\mathrm{cond}}$ が激減し、沸騰時は対流抵抗 $R_{\mathrm{conv}}$ が低下、空焚き高温時は放射抵抗 $R_{\mathrm{rad}}$ が急低下して放射ルートへ熱が流れます。</span>
+          </div>
+        </div>
+
         <!-- ミクロ＆スペクトル3大パネル -->
         <div class="micro-grid">
           <!-- パネルA：伝導（自由電子） -->
@@ -262,6 +276,14 @@
             $$B(\lambda, T) = \frac{2 h c^2}{\lambda^5} \frac{1}{\exp\left(\frac{h c}{\lambda k_B T}\right) - 1}, \qquad \lambda_{\max} T = 2897.8\ \mathrm{\mu m\cdot K}, \qquad E = \varepsilon \sigma T^4$$
           </div>
           <p>室温付近（300 K）ではピークが約 $9.7\ \mathrm{\mu m}$ の遠赤外線ですが、空焚きなどで 900 K 以上になると短波長側の可視光（赤〜橙色）にも放射が伸び、目に見える輝き（赤熱）が現れます。</p>
+        </div>
+
+        <div class="theory-block">
+          <h3>4. 熱等価回路（Thermal Equivalent Circuit）</h3>
+          <p>定常・準定常の伝熱ネットワークは、電気回路とのアナロジー（温度差 $\Delta T \leftrightarrow$ 電圧 $V$、熱流 $Q \leftrightarrow$ 電流 $I$、熱抵抗 $R_{\mathrm{th}} \leftrightarrow$ 電気抵抗 $R$）として直列・並列回路で表せます。</p>
+          <div class="eq-box">
+            $$R_{\mathrm{cond}} = \frac{L}{k A}, \qquad R_{\mathrm{conv}} = \frac{1}{h A}, \qquad R_{\mathrm{rad}} = \frac{T_s - T_\infty}{\varepsilon \sigma A (T_s^4 - T_\infty^4)}, \qquad Q = \frac{\Delta T}{R_{\mathrm{th}}}$$
+          </div>
         </div>
       </div>
     </div>
