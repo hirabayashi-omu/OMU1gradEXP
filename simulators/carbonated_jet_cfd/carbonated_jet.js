@@ -617,99 +617,209 @@ function drawCFDScene(dt) {
     ctx.fillText(`${m} m`, 12, yy + 3);
   }
 
-  // 噴流パーティクル生成＆更新
-  const nozX = W / 2, nozY = 302;
+  // --- リアルな噴流（中心ジェットコア + 気液混相飛沫・ミスト） ---
+  const nozLenPx = 10 + (state.nozzleLenMm / 50) * 18;
+  const nozX = W / 2;
+  const nozY = 304 - nozLenPx * 0.5;
+  const nozW = Math.max(4, (state.nozzleDiaMm / 22) * 16);
+
   if (state.v_exit > 0.3 && state.running) {
-    const emitN = Math.min(18, Math.max(2, Math.round(state.v_exit * 0.7)));
+    const emitN = Math.min(28, Math.max(4, Math.round(state.v_exit * 1.15)));
     for (let k = 0; k < emitN; k++) {
+      const isCore = k % 3 !== 0;
+      const spreadAngle = isCore ? (0.04 + 0.06 * (4 / Math.max(3, state.nozzleDiaMm))) : 0.22;
       jetParticles.push({
-        x: nozX + (Math.random() - 0.5) * Math.max(4, state.nozzleDiaMm * 0.9),
+        x: nozX + (Math.random() - 0.5) * nozW * 0.85,
         y: nozY,
-        vx: (Math.random() - 0.5) * (15 + state.v_exit * 1.4),
-        vy: -(state.v_exit * 14.5) * (0.88 + 0.24 * Math.random()),
-        r: 2.0 + Math.random() * 2.5,
-        life: 1.0
+        vx: (Math.random() - 0.5) * state.v_exit * spreadAngle * 35,
+        vy: -(state.v_exit * 14.8) * (isCore ? (0.94 + 0.14 * Math.random()) : (0.72 + 0.32 * Math.random())),
+        r: isCore ? (1.8 + Math.random() * 2.2) : (1.2 + Math.random() * 2.8),
+        life: 1.0,
+        isFoam: Math.random() < 0.55
       });
     }
   }
+
+  // 中心高流速ジェットコア柱（白い炭酸ジェットの筋）
+  if (state.v_exit > 0.8) {
+    const coreH = Math.min(275, (state.jetHeight / 8.5) * 285 * 0.72);
+    const coreGrad = ctx.createLinearGradient(0, nozY, 0, nozY - coreH);
+    coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+    coreGrad.addColorStop(0.35, 'rgba(186, 230, 253, 0.72)');
+    coreGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.moveTo(nozX - nozW * 0.45, nozY);
+    ctx.lineTo(nozX - nozW * 0.85 - 5, nozY - coreH);
+    ctx.lineTo(nozX + nozW * 0.85 + 5, nozY - coreH);
+    ctx.lineTo(nozX + nozW * 0.45, nozY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   for (let i = jetParticles.length - 1; i >= 0; i--) {
     const p = jetParticles[i];
     if (state.running) {
-      // CFD速度場からの移流 + 重力
       const gi = Math.max(0, Math.min(CFD.nx - 1, Math.floor((p.x - cfdX) / cw)));
       const gj = Math.max(0, Math.min(CFD.ny - 1, Math.floor((p.y - cfdY) / ch)));
       const idx = gi + gj * CFD.nx;
-      p.vx += CFD.u[idx] * 25 * dt;
-      p.vy += 260 * dt; // 画面スケール重力
+      p.vx += CFD.u[idx] * 28 * dt;
+      p.vy += 260 * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.life -= 0.38 * dt;
+      p.life -= 0.36 * dt;
     }
-    if (p.y > 445 || p.life <= 0) {
+    if (p.y > 448 || p.life <= 0) {
       jetParticles.splice(i, 1);
       continue;
     }
-    ctx.fillStyle = `rgba(2, 132, 199, ${0.75 * p.life})`;
+    ctx.fillStyle = p.isFoam
+      ? `rgba(255, 255, 255, ${0.82 * p.life})`
+      : `rgba(56, 189, 248, ${0.65 * p.life})`;
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // --- ペットボトル本体 ---
-  const bx = W / 2 - 44, bw = 88, by = 326, bh = 122;
-  const nozW = Math.max(6, state.nozzleDiaMm * 1.3);
+  // --- リアルなペットボトル本体（1.5L 炭酸ボトル形状＋ペタロイド底＋リブ＋サポートリング） ---
+  const cx = W / 2;
+  const byBot = 446, byBodyTop = 356, byShoulder = 326, byNeck = 314;
+  const bodyHalfW = 44, neckHalfW = 14;
 
-  // ノズル首部
-  ctx.fillStyle = '#e2e8f0';
-  ctx.strokeStyle = '#334155';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(W / 2 - nozW / 2, nozY);
-  ctx.lineTo(W / 2 - 22, by);
-  ctx.lineTo(W / 2 + 22, by);
-  ctx.lineTo(W / 2 + nozW / 2, nozY);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  const traceBottlePath = () => {
+    ctx.beginPath();
+    // 左首〜肩〜胴体〜くびれ〜ペタロイド底
+    ctx.moveTo(cx - neckHalfW, byNeck);
+    ctx.lineTo(cx - neckHalfW, byShoulder);
+    ctx.bezierCurveTo(cx - neckHalfW - 4, byShoulder + 12, cx - bodyHalfW, byShoulder + 14, cx - bodyHalfW, byBodyTop);
+    ctx.lineTo(cx - bodyHalfW, byBodyTop + 34);
+    ctx.quadraticCurveTo(cx - bodyHalfW + 5, byBodyTop + 44, cx - bodyHalfW, byBodyTop + 54);
+    ctx.lineTo(cx - bodyHalfW, byBot - 12);
+    // ペタロイド底（炭酸ボトル特有の丸い足）
+    ctx.quadraticCurveTo(cx - bodyHalfW, byBot + 2, cx - 22, byBot);
+    ctx.quadraticCurveTo(cx - 10, byBot - 5, cx, byBot);
+    ctx.quadraticCurveTo(cx + 10, byBot - 5, cx + 22, byBot);
+    ctx.quadraticCurveTo(cx + bodyHalfW, byBot + 2, cx + bodyHalfW, byBot - 12);
+    // 右胴体〜くびれ〜肩〜右首
+    ctx.lineTo(cx + bodyHalfW, byBodyTop + 54);
+    ctx.quadraticCurveTo(cx + bodyHalfW - 5, byBodyTop + 44, cx + bodyHalfW, byBodyTop + 34);
+    ctx.lineTo(cx + bodyHalfW, byBodyTop);
+    ctx.bezierCurveTo(cx + bodyHalfW, byShoulder + 14, cx + neckHalfW + 4, byShoulder + 12, cx + neckHalfW, byShoulder);
+    ctx.lineTo(cx + neckHalfW, byNeck);
+    ctx.closePath();
+  };
 
-  // ボトル胴体
+  // ボトル内部クリップして液体・泡・メントスを描画
+  ctx.save();
+  traceBottlePath();
   ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.beginPath();
-  ctx.roundRect(bx, by, bw, bh, 12);
   ctx.fill();
-  ctx.stroke();
+  ctx.clip();
 
-  // 炭酸飲料液面
+  // 炭酸飲料液体（コーラ色グラデーション）
   const fillRatio = Math.max(0.05, Math.min(0.95, state.V_liq / PHYS.V_bottle));
-  const liqH = (bh - 8) * fillRatio;
-  const liqY = by + bh - 4 - liqH;
-  ctx.fillStyle = 'rgba(180, 83, 9, 0.75)'; // コーラ/炭酸色
-  ctx.fillRect(bx + 3, liqY, bw - 6, liqH);
+  const totalH = byBot - byNeck;
+  const liqH = totalH * fillRatio * 0.88;
+  const liqY = byBot - liqH;
+  const colaGrad = ctx.createLinearGradient(cx - bodyHalfW, 0, cx + bodyHalfW, 0);
+  colaGrad.addColorStop(0, 'rgba(120, 53, 15, 0.88)');
+  colaGrad.addColorStop(0.45, 'rgba(180, 83, 9, 0.82)');
+  colaGrad.addColorStop(1, 'rgba(120, 53, 15, 0.88)');
+  ctx.fillStyle = colaGrad;
+  ctx.fillRect(cx - bodyHalfW - 4, liqY, bodyHalfW * 2 + 8, liqH + 10);
 
-  // ボトル内気泡上昇
+  // 発泡時の水面フォーム層（泡立ち盛り上がり）
+  if (state.dropped && state.supersat > 0.05) {
+    const foamH = Math.min(26, 6 + state.voidFrac * 48);
+    const foamGrad = ctx.createLinearGradient(0, liqY - foamH, 0, liqY + 8);
+    foamGrad.addColorStop(0, 'rgba(254, 243, 199, 0.92)');
+    foamGrad.addColorStop(1, 'rgba(217, 119, 6, 0.35)');
+    ctx.fillStyle = foamGrad;
+    ctx.fillRect(cx - bodyHalfW - 4, liqY - foamH, bodyHalfW * 2 + 8, foamH + 8);
+  }
+
+  // リアルな泡の発生（底部投入物からの気泡柱＋成長）
   if (state.dropped) {
-    for (const b of bottleBubbles) {
+    const mat = MATERIALS[state.material];
+    const bubbleDensity = 0.25 + 0.75 * mat.siteDensity;
+    const activeBubbles = Math.round(bottleBubbles.length * bubbleDensity);
+    for (let i = 0; i < activeBubbles; i++) {
+      const b = bottleBubbles[i];
       if (state.running) {
-        b.y -= (0.4 + state.supersat * 0.25) * dt;
-        if (b.y < 0.05) { b.y = 0.94; b.x = 0.25 + Math.random() * 0.5; }
+        const riseRate = (0.35 + state.supersat * 0.32) * (0.7 + 0.6 * (1 - b.y));
+        b.y -= riseRate * dt;
+        b.x += Math.sin(state.time * 8 + i) * 0.08 * dt;
+        if (b.y < 0.02) {
+          b.y = 0.94;
+          b.x = 0.32 + Math.random() * 0.36; // メントス付近から発生
+        }
       }
+      // 上昇するほど圧力低下とCO2吸収で気泡が成長
+      const rGrow = b.r * (0.65 + 0.95 * (1 - b.y));
+      const px = cx - bodyHalfW + 8 + b.x * (bodyHalfW * 2 - 16);
+      const py = liqY + b.y * liqH;
       ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.beginPath();
-      ctx.arc(bx + 6 + b.x * (bw - 12), liqY + b.y * liqH, b.r, 0, Math.PI * 2);
+      ctx.arc(px, py, rGrow, 0, Math.PI * 2);
       ctx.fill();
     }
-    // 投入メントス/物体
-    const mat = MATERIALS[state.material];
+
+    // 投入メントス/物体（底部）
     ctx.fillStyle = mat.color;
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 1;
     for (let m = 0; m < Math.min(6, state.mentosCount); m++) {
       ctx.beginPath();
-      ctx.ellipse(bx + 24 + (m % 3) * 20, by + bh - 12 - Math.floor(m / 3) * 8, 7, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx - 18 + (m % 3) * 18, byBot - 11 - Math.floor(m / 3) * 8, 7, 4, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
   }
+
+  // PETボトル光沢ハイライト
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.fillRect(cx - bodyHalfW + 7, byBodyTop + 4, 7, byBot - byBodyTop - 18);
+  ctx.restore();
+
+  // ボトル輪郭＆ネックリング
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 2;
+  traceBottlePath();
+  ctx.stroke();
+  // 首元のサポートリング（鍔）
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(cx - neckHalfW - 4, byNeck + 6, (neckHalfW + 4) * 2, 4);
+  ctx.strokeRect(cx - neckHalfW - 4, byNeck + 6, (neckHalfW + 4) * 2, 4);
+
+  // --- 改造キャップノズル（ペットボトルキャップをノズルに改造） ---
+  const capH = 10;
+  const capW = neckHalfW + 3;
+  // 青いキャップ本体（ねじ込みベース）
+  ctx.fillStyle = '#2563eb';
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(cx - capW, byNeck - capH + 3, capW * 2, capH, 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // キャップ上に取り付けた改造テーパノズル（d, θ, L に連動変形）
+  const coneBaseY = byNeck - capH + 3;
+  const coneTopY = coneBaseY - Math.max(6, Math.min(18, (capW - nozW / 2) / Math.tan(Math.max(0.15, state.nozzleAngleDeg * Math.PI / 180)) * 0.45));
+  const tipTopY = nozY;
+  ctx.fillStyle = '#60a5fa';
+  ctx.strokeStyle = '#1e40af';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(cx - capW + 2, coneBaseY);
+  ctx.lineTo(cx - nozW / 2, coneTopY);
+  ctx.lineTo(cx - nozW / 2, tipTopY);
+  ctx.lineTo(cx + nozW / 2, tipTopY);
+  ctx.lineTo(cx + nozW / 2, coneTopY);
+  ctx.lineTo(cx + capW - 2, coneBaseY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
 
   // 現在の噴流高さマーカー
   if (state.jetHeight > 0.05) {
@@ -805,31 +915,82 @@ function drawNozzleProfile() {
   ctx.fillRect(0, 0, W, H);
 
   const cx = W / 2;
-  const rIn = 46;
-  const rOut = Math.max(4, (state.nozzleDiaMm / 22) * 34);
-  const lenPx = 22 + (state.nozzleLenMm / 50) * 65;
-  const yBot = H - 22;
-  const yNeck = yBot - Math.min(48, (rIn - rOut) / Math.tan(Math.max(0.1, state.nozzleAngleDeg * Math.PI / 180)) * 0.7);
-  const yTop = Math.max(18, yNeck - lenPx * 0.7);
+  const rBottleNeck = 44; // ペットボトル口内径(約22mm相当)
+  const rOut = Math.max(4, (state.nozzleDiaMm / 22) * 38);
+  const lenPx = 18 + (state.nozzleLenMm / 50) * 52;
+  const yBot = H - 14;
+  const yCapBot = yBot - 22;
+  const yNeck = Math.max(36, yCapBot - Math.min(44, (rBottleNeck - rOut) / Math.tan(Math.max(0.12, state.nozzleAngleDeg * Math.PI / 180)) * 0.72));
+  const yTop = Math.max(16, yNeck - lenPx * 0.7);
 
-  ctx.fillStyle = '#bae6fd';
-  ctx.strokeStyle = '#0284c7';
-  ctx.lineWidth = 2.2;
+  // ペットボトル口部（透明PETネック）
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.45)';
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 2;
+  ctx.fillRect(cx - rBottleNeck - 6, yCapBot, 6, yBot - yCapBot);
+  ctx.strokeRect(cx - rBottleNeck - 6, yCapBot, 6, yBot - yCapBot);
+  ctx.fillRect(cx + rBottleNeck, yCapBot, 6, yBot - yCapBot);
+  ctx.strokeRect(cx + rBottleNeck, yCapBot, 6, yBot - yCapBot);
+
+  // 内部流路（気液二相流）
+  ctx.fillStyle = '#e0f2fe';
   ctx.beginPath();
-  ctx.moveTo(cx - rIn, yBot);
+  ctx.moveTo(cx - rBottleNeck, yBot);
+  ctx.lineTo(cx - rBottleNeck, yCapBot);
   ctx.lineTo(cx - rOut, yNeck);
   ctx.lineTo(cx - rOut, yTop);
   ctx.lineTo(cx + rOut, yTop);
   ctx.lineTo(cx + rOut, yNeck);
-  ctx.lineTo(cx + rIn, yBot);
+  ctx.lineTo(cx + rBottleNeck, yCapBot);
+  ctx.lineTo(cx + rBottleNeck, yBot);
+  ctx.closePath();
+  ctx.fill();
+
+  // 改造キャップの青い樹脂壁断面（左右）
+  ctx.fillStyle = '#2563eb';
+  ctx.strokeStyle = '#1e3a8a';
+  ctx.lineWidth = 1.6;
+  // 左壁
+  ctx.beginPath();
+  ctx.moveTo(cx - rBottleNeck - 10, yBot - 4);
+  ctx.lineTo(cx - rBottleNeck - 10, yCapBot - 4);
+  ctx.lineTo(cx - rOut - 5, yNeck);
+  ctx.lineTo(cx - rOut - 5, yTop);
+  ctx.lineTo(cx - rOut, yTop);
+  ctx.lineTo(cx - rOut, yNeck);
+  ctx.lineTo(cx - rBottleNeck, yCapBot);
+  ctx.lineTo(cx - rBottleNeck, yBot - 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // 右壁
+  ctx.beginPath();
+  ctx.moveTo(cx + rBottleNeck + 10, yBot - 4);
+  ctx.lineTo(cx + rBottleNeck + 10, yCapBot - 4);
+  ctx.lineTo(cx + rOut + 5, yNeck);
+  ctx.lineTo(cx + rOut + 5, yTop);
+  ctx.lineTo(cx + rOut, yTop);
+  ctx.lineTo(cx + rOut, yNeck);
+  ctx.lineTo(cx + rBottleNeck, yCapBot);
+  ctx.lineTo(cx + rBottleNeck, yBot - 4);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
+  // 中心流線矢印
+  ctx.strokeStyle = '#0284c7';
+  ctx.lineWidth = 1.8;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.moveTo(cx, yBot - 4);
+  ctx.lineTo(cx, yTop + 4);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
   ctx.fillStyle = '#0369a1';
   ctx.font = '700 10px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(`d=${state.nozzleDiaMm.toFixed(1)}mm`, cx, yTop - 5);
+  ctx.fillText(`改造キャップ出口 d=${state.nozzleDiaMm.toFixed(1)}mm`, cx, yTop - 4);
 }
 
 function drawTimeChart() {
