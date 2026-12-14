@@ -114,7 +114,7 @@ function init() {
     'dispTFlame', 'dispTBottom', 'dispTWall', 'dispTWater', 'dispTSteam', 'dispEvapRate',
     'qCondW', 'qConvW', 'qRadW', 'barCond', 'barConv', 'barRad', 'physicsInsight',
     'badgeCondSpeed', 'valElectronV', 'valThermalK', 'valQCond',
-    'badgeFluidVel', 'valWaterRms', 'valSteamRms', 'valConvH', 'valMassTrans',
+    'badgeFluidVel', 'lblMicroFluid1', 'lblMicroFluid2', 'valWaterRms', 'valSteamRms', 'valConvH', 'valMassTrans',
     'badgeRadPeak', 'valLambdaPot', 'valLambdaFlame', 'valStefanPot'
   ];
   ids.forEach(id => { el[id] = document.getElementById(id); });
@@ -528,9 +528,15 @@ function stepPhysics(dt) {
   const T_metal_avg = 0.5 * (state.T_bottom + state.T_wall);
   state.v_e_th = Math.sqrt((3 * CONST.kB * T_metal_avg) / CONST.me) / 1000; // km/s
 
-  // 2. 水分子（液体）および水蒸気（気体）のRMS速度 v_rms = sqrt(3 R T / M) [m/s]
-  state.v_water_rms = Math.sqrt((3 * CONST.R * state.T_water) / CONST.M_H2O);
-  state.v_steam_rms = Math.sqrt((3 * CONST.R * state.T_steam) / CONST.M_H2O);
+  // 2. 水分子（液体）/ 水蒸気（気体）または空焚き空気（M_air=0.02897）のRMS速度 [m/s]
+  const M_air = 0.02897;
+  if (state.waterMass > 0.01) {
+    state.v_water_rms = Math.sqrt((3 * CONST.R * state.T_water) / CONST.M_H2O);
+    state.v_steam_rms = Math.sqrt((3 * CONST.R * state.T_steam) / CONST.M_H2O);
+  } else {
+    state.v_water_rms = Math.sqrt((3 * CONST.R * T_amb) / M_air);
+    state.v_steam_rms = Math.sqrt((3 * CONST.R * state.T_steam) / M_air);
+  }
 
   // 3. ウィーンの変位則ピーク波長 [μm] & ステファン・ボルツマン放射強度 [W/m^2]
   state.lambda_pot = CONST.wien / T_metal_avg;
@@ -988,10 +994,13 @@ function drawConvectionMicro(dt) {
   const H = canvases.convectionMicroCanvas.height;
   ctx.clearRect(0, 0, W, H);
 
-  // 左：液体領域、右：気体領域
-  ctx.fillStyle = '#eff6ff';
+  const hasWater = state.waterMass > 0.01;
+  const T_amb = state.ambientC + 273.15;
+
+  // 左：液体領域(または室温空気)、右：気体領域(水蒸気または加熱空気)
+  ctx.fillStyle = hasWater ? '#eff6ff' : '#f8fafc';
   ctx.fillRect(0, 0, W / 2, H);
-  ctx.fillStyle = '#f0fdfa';
+  ctx.fillStyle = hasWater ? '#f0fdfa' : '#fff7ed';
   ctx.fillRect(W / 2, 0, W / 2, H);
 
   ctx.strokeStyle = '#cbd5e1';
@@ -1001,25 +1010,46 @@ function drawConvectionMicro(dt) {
   ctx.lineTo(W / 2, H);
   ctx.stroke();
 
-  // 液体分子（密で振動・短い自由行程）
-  const liqSpd = (state.v_water_rms / 650) * 42;
-  for (const m of microLiquids) {
-    m.ang += (Math.random() - 0.5) * 1.4; // 頻繁な衝突
-    m.x += Math.cos(m.ang) * liqSpd * dt;
-    m.y += (Math.sin(m.ang) * liqSpd - 6) * dt;
-    if (m.x < 8) m.x = W / 2 - 10;
-    if (m.x > W / 2 - 8) m.x = 10;
-    if (m.y < 20) m.y = H - 8;
-    if (m.y > H - 6) m.y = 22;
+  if (hasWater) {
+    // 液体分子（密で振動・短い自由行程）
+    const liqSpd = (state.v_water_rms / 650) * 42;
+    for (const m of microLiquids) {
+      m.ang += (Math.random() - 0.5) * 1.4; // 頻繁な衝突
+      m.x += Math.cos(m.ang) * liqSpd * dt;
+      m.y += (Math.sin(m.ang) * liqSpd - 6) * dt;
+      if (m.x < 8) m.x = W / 2 - 10;
+      if (m.x > W / 2 - 8) m.x = 10;
+      if (m.y < 20) m.y = H - 8;
+      if (m.y > H - 6) m.y = 22;
 
-    ctx.fillStyle = '#0284c7';
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, 4.0, 0, Math.PI * 2);
-    ctx.fill();
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 4.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // 空焚き時：左半分は室温空気（低密度気体）
+    const airAmbSpd = (state.v_water_rms / 500) * 115;
+    for (let i = 0; i < 20; i++) {
+      const m = microLiquids[i];
+      m.x += Math.cos(m.ang) * airAmbSpd * dt;
+      m.y += Math.sin(m.ang) * airAmbSpd * dt;
+      if (m.x < 8) { m.x = 8; m.ang = Math.PI - m.ang; }
+      if (m.x > W / 2 - 8) { m.x = W / 2 - 8; m.ang = Math.PI - m.ang; }
+      if (m.y < 22) { m.y = 22; m.ang = -m.ang; }
+      if (m.y > H - 8) { m.y = H - 8; m.ang = -m.ang; }
+
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, 3.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
-  // 気体分子（疎で高速直線運動）
+  // 右半分：気体分子（水蒸気 or 加熱空気）
   const gasSpd = (state.v_steam_rms / 650) * 165;
+  const gasColor = hasWater ? '#0d9488' : '#ea580c';
+  const tailColor = hasWater ? 'rgba(13,148,136,0.35)' : 'rgba(234,88,12,0.38)';
   for (const g of microGases) {
     g.x += g.dx * gasSpd * dt;
     g.y += g.dy * gasSpd * dt;
@@ -1028,14 +1058,14 @@ function drawConvectionMicro(dt) {
     if (g.y < 22) { g.y = 22; g.dy = Math.abs(g.dy); }
     if (g.y > H - 8) { g.y = H - 8; g.dy = -Math.abs(g.dy); }
 
-    ctx.strokeStyle = 'rgba(13,148,136,0.35)';
+    ctx.strokeStyle = tailColor;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(g.x, g.y);
     ctx.lineTo(g.x - g.dx * 12, g.y - g.dy * 12);
     ctx.stroke();
 
-    ctx.fillStyle = '#0d9488';
+    ctx.fillStyle = gasColor;
     ctx.beginPath();
     ctx.arc(g.x, g.y, 3.2, 0, Math.PI * 2);
     ctx.fill();
@@ -1043,10 +1073,17 @@ function drawConvectionMicro(dt) {
 
   ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#0369a1';
-  ctx.fillText(`液体（水 ${Math.round(state.T_water - 273.15)}℃）高密度`, 8, 14);
-  ctx.fillStyle = '#0f766e';
-  ctx.fillText(`気体（水蒸気 ${Math.round(state.T_steam - 273.15)}℃）高速`, W / 2 + 8, 14);
+  if (hasWater) {
+    ctx.fillStyle = '#0369a1';
+    ctx.fillText(`液体（水 ${Math.round(state.T_water - 273.15)}℃）高密度`, 8, 14);
+    ctx.fillStyle = '#0f766e';
+    ctx.fillText(`気体（水蒸気 ${Math.round(state.T_steam - 273.15)}℃）高速`, W / 2 + 8, 14);
+  } else {
+    ctx.fillStyle = '#475569';
+    ctx.fillText(`気体（室温空気 ${Math.round(T_amb - 273.15)}℃）`, 8, 14);
+    ctx.fillStyle = '#c2410c';
+    ctx.fillText(`気体（加熱空気 ${Math.round(state.T_steam - 273.15)}℃）高速`, W / 2 + 8, 14);
+  }
 
   // --- Maxwell-Boltzmann 速度分布グラフ ---
   drawMBDistribution();
@@ -1057,6 +1094,11 @@ function drawMBDistribution() {
   const W = canvases.mbDistCanvas.width;
   const H = canvases.mbDistCanvas.height;
   ctx.clearRect(0, 0, W, H);
+
+  const hasWater = state.waterMass > 0.01;
+  const T_amb = state.ambientC + 273.15;
+  const M_mol = hasWater ? CONST.M_H2O : 0.02897;
+  const m_mol = M_mol / CONST.NA;
 
   const padL = 32, padR = 12, padT = 16, padB = 20;
   const gw = W - padL - padR;
@@ -1073,14 +1115,13 @@ function drawMBDistribution() {
   ctx.stroke();
 
   const mb = (v, T) => {
-    const a = CONST.m_H2O / (2 * CONST.kB * T);
+    const a = m_mol / (2 * CONST.kB * T);
     return 4 * Math.PI * Math.pow(a / Math.PI, 1.5) * v * v * Math.exp(-a * v * v);
   };
 
-  // 最大値で正規化（見やすさのため 293K 基準）
-  const fPeakRef = mb(Math.sqrt((2 * CONST.R * 293) / CONST.M_H2O), 293);
+  const fPeakRef = mb(Math.sqrt((2 * CONST.R * 293) / M_mol), 293);
 
-  const plotCurve = (T, color, label) => {
+  const plotCurve = (T, color) => {
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1095,7 +1136,7 @@ function drawMBDistribution() {
     ctx.stroke();
 
     // v_rms 縦線
-    const vrms = Math.sqrt((3 * CONST.R * T) / CONST.M_H2O);
+    const vrms = Math.sqrt((3 * CONST.R * T) / M_mol);
     const vx = padL + (vrms / vMax) * gw;
     ctx.save();
     ctx.setLineDash([3, 3]);
@@ -1106,13 +1147,18 @@ function drawMBDistribution() {
     ctx.restore();
   };
 
-  plotCurve(state.T_water, '#0284c7');
-  plotCurve(state.T_steam, '#0d9488');
+  if (hasWater) {
+    plotCurve(state.T_water, '#0284c7');
+    plotCurve(state.T_steam, '#0d9488');
+  } else {
+    plotCurve(T_amb, '#64748b');
+    plotCurve(state.T_steam, '#ea580c');
+  }
 
   ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
   ctx.fillStyle = '#475569';
   ctx.textAlign = 'left';
-  ctx.fillText('Maxwell-Boltzmann 分子速度分布 [m/s]', padL + 4, 11);
+  ctx.fillText(hasWater ? 'Maxwell-Boltzmann 分子速度分布 (H₂O) [m/s]' : 'Maxwell-Boltzmann 分子速度分布 (空気) [m/s]', padL + 4, 11);
   ctx.textAlign = 'center';
   [0, 600, 1200, 1800].forEach(v => {
     const px = padL + (v / vMax) * gw;
@@ -1173,35 +1219,42 @@ function drawRadiationSpectrum() {
     return (c1 / Math.pow(lam, 5)) / (Math.exp(c2) - 1) * 1e-6;
   };
 
-  // 対数スケール（10^0 〜 10^6 W/(m^2·sr·μm)）で室温〜炎まで同時比較
-  const logMin = 0.0;
-  const logMax = 5.5;
+  // 対数スケール（10^-1.2 〜 10^5.3 W/(m^2·sr·μm)）で室温〜鍋底〜炎までダイナミック比較
+  const logMin = -1.2;
+  const logMax = 5.3;
 
-  const drawCurve = (T, color, width, label, dashed = false) => {
+  const drawCurve = (T, color, width, label, dashed = false, fillColor = null) => {
     ctx.save();
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     if (dashed) ctx.setLineDash([4, 3]);
     ctx.beginPath();
-    let started = false;
     for (let i = 0; i <= 110; i++) {
       const lam = lamMin + (i / 110) * (lamMax - lamMin);
       const B = planck(lam, T);
-      const logB = B > 1 ? Math.log10(B) : 0;
+      const logB = B > 1e-2 ? Math.log10(B) : logMin;
       const norm = Math.max(0, Math.min(1, (logB - logMin) / (logMax - logMin)));
       const px = padL + (i / 110) * gw;
       const py = padT + gh - norm * gh;
-      if (!started) { ctx.moveTo(px, py); started = true; }
+      if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     }
     ctx.stroke();
+
+    if (fillColor) {
+      ctx.lineTo(padL + gw, padT + gh);
+      ctx.lineTo(padL, padT + gh);
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+    }
     ctx.restore();
 
     // ピークマーカー（ウィーンの変位則）
     const lamPeak = CONST.wien / T;
     if (lamPeak >= lamMin && lamPeak <= lamMax) {
       const Bp = planck(lamPeak, T);
-      const logBp = Bp > 1 ? Math.log10(Bp) : 0;
+      const logBp = Bp > 1e-2 ? Math.log10(Bp) : logMin;
       const normP = Math.max(0, Math.min(1, (logBp - logMin) / (logMax - logMin)));
       const px = padL + ((lamPeak - lamMin) / (lamMax - lamMin)) * gw;
       const py = padT + gh - normP * gh;
@@ -1212,20 +1265,28 @@ function drawRadiationSpectrum() {
       if (label) {
         ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(label, Math.min(W - 72, px + 5), Math.max(padT + 10, py - 4));
+        ctx.fillText(label, Math.min(W - 80, px + 5), Math.max(padT + 11, py - 4));
       }
     }
   };
 
   // 室温基準 (300K)
-  drawCurve(300, '#94a3b8', 1.4, '室温300K', true);
-  // 鍋平均温度
-  const T_pot_avg = 0.5 * (state.T_bottom + state.T_wall);
-  drawCurve(T_pot_avg, '#ea580c', 2.4, `鍋 ${Math.round(T_pot_avg)}K`);
+  drawCurve(300, '#94a3b8', 1.4, '室温300K', true, null);
+  // 鍋壁温度
+  drawCurve(state.T_wall, '#f59e0b', 1.8, `壁 ${Math.round(state.T_wall)}K`, false, null);
+  // 鍋底温度（塗りつぶし付きで温度変化を強調）
+  drawCurve(state.T_bottom, '#ea580c', 2.4, `鍋底 ${Math.round(state.T_bottom)}K`, false, 'rgba(234, 88, 12, 0.14)');
   // 炎温度
   if (state.power > 10) {
-    drawCurve(state.T_flame, '#dc2626', 2.0, `炎 ${Math.round(state.T_flame)}K`);
+    drawCurve(state.T_flame, '#dc2626', 1.8, `炎 ${Math.round(state.T_flame)}K`, true, null);
   }
+
+  // 右上にステファン・ボルツマン則 T^4 強度倍率表示
+  const ratioT4 = Math.pow(state.T_bottom / 300, 4);
+  ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+  ctx.fillStyle = '#c2410c';
+  ctx.textAlign = 'right';
+  ctx.fillText(`鍋底放射 (T/300)⁴ = ${ratioT4.toFixed(1)}倍`, W - 16, padT + 12);
 
   // X軸目盛り
   ctx.font = '600 10px sans-serif';
@@ -1558,6 +1619,9 @@ function updateReadouts() {
   el.valQCond.textContent = `${Math.round(state.q_cond)} W`;
 
   el.badgeFluidVel.textContent = `Ra = ${state.Ra.toExponential(1)}`;
+  const hasWaterUI = state.waterMass > 0.01;
+  if (el.lblMicroFluid1) el.lblMicroFluid1.textContent = hasWaterUI ? '水分子 RMS速度（液）' : '室温空気 RMS速度（気）';
+  if (el.lblMicroFluid2) el.lblMicroFluid2.textContent = hasWaterUI ? '水蒸気 RMS速度（気）' : '加熱空気 RMS速度（気）';
   el.valWaterRms.textContent = `${Math.round(state.v_water_rms)} m/s`;
   el.valSteamRms.textContent = `${Math.round(state.v_steam_rms)} m/s`;
   el.valConvH.textContent = `${Math.round(state.h_conv)} W/(m²·K) / Nu=${state.Nu.toFixed(1)}`;

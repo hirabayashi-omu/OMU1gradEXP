@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v6">
+  <link rel="stylesheet" href="style.css?v=20261214v7">
 </head>
 <body>
   <div class="app-shell">
@@ -96,8 +96,8 @@
               <canvas id="mbDistCanvas" width="380" height="115" style="border-top:1px solid #e5e0d5;"></canvas>
             </div>
             <div class="micro-metrics">
-              <div class="m-row"><span>水分子 RMS速度（液）</span><strong id="valWaterRms">--</strong></div>
-              <div class="m-row"><span>水蒸気 RMS速度（気）</span><strong id="valSteamRms">--</strong></div>
+              <div class="m-row"><span id="lblMicroFluid1">水分子 RMS速度（液）</span><strong id="valWaterRms">--</strong></div>
+              <div class="m-row"><span id="lblMicroFluid2">水蒸気 RMS速度（気）</span><strong id="valSteamRms">--</strong></div>
               <div class="m-row"><span>対流熱伝達率 $h$ / $Nu$</span><strong id="valConvH">--</strong></div>
               <div class="m-row"><span>物質伝達 $k_c$ / $Sh$</span><strong id="valMassTrans">--</strong></div>
             </div>
@@ -302,6 +302,6 @@
     </div>
   </div>
 
-  <script src="heat_transfer.js?v=20261214v6"></script></script></script>
+  <script src="heat_transfer.js?v=20261214v7"></script></script></script></script>
 </body>
 </html>
