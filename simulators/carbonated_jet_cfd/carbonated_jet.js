@@ -485,10 +485,10 @@ function stepCFD(dt) {
       const lapU = 0.25 * (CFD.u[idx(i - 1, j)] + CFD.u[idx(i + 1, j)] + CFD.u[idx(i, j - 1)] + CFD.u[idx(i, j + 1)]) - CFD.u[k];
       const lapV = 0.25 * (CFD.v[idx(i - 1, j)] + CFD.v[idx(i + 1, j)] + CFD.v[idx(i, j - 1)] + CFD.v[idx(i, j + 1)]) - CFD.v[k];
       CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * 0.985;
-      CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * 0.985 + 0.35 * dt;
-      // VOF interFoam 界面圧縮（αの過剰拡散を抑制）
-      const a = CFD.dens[k] * 0.968;
-      CFD.dens[k] = a > 0.15 ? Math.min(1.0, a * 1.01) : a * 0.95;
+      CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * 0.985 + 0.22 * dt;
+      // VOF interFoam 界面圧縮（コーラ液相αの保持）
+      const a = CFD.dens[k] * 0.988;
+      CFD.dens[k] = a > 0.12 ? Math.min(1.0, a * 1.008) : a * 0.95;
     }
   }
 
@@ -708,9 +708,19 @@ function drawCFDScene(dt) {
       const k = i + j * CFD.nx;
       const spd = Math.hypot(CFD.u[k], CFD.v[k]);
       const d = CFD.dens[k];
-      if (spd > 0.15 || d > 0.03) {
-        const alpha = Math.min(0.45, spd * 0.09 + d * 0.28);
-        ctx.fillStyle = spd > 2.0 ? `rgba(239, 68, 68, ${alpha})` : `rgba(14, 165, 233, ${alpha})`;
+      if (spd > 0.12 || d > 0.03) {
+        if (d > 0.05) {
+          // VOF液相（コーラ色＋泡フォーム混合：背景に隠れない高コントラスト）
+          const alphaC = Math.min(0.90, 0.22 + d * 0.72);
+          const r = Math.round(138 + (1 - d) * 65);
+          const g = Math.round(68 + (1 - d) * 65);
+          const b = Math.round(18 + (1 - d) * 35);
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alphaC})`;
+        } else {
+          // 周囲気流の速度場コンター
+          const alpha = Math.min(0.32, spd * 0.08);
+          ctx.fillStyle = spd > 2.0 ? `rgba(239, 68, 68, ${alpha})` : `rgba(14, 165, 233, ${alpha})`;
+        }
         ctx.fillRect(x0, y0, cw + 0.5, ch + 0.5);
       }
       if (i % 2 === 0 && j % 2 === 0 && spd > 0.2) {
