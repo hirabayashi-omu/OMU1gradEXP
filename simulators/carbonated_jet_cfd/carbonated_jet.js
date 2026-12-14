@@ -116,6 +116,7 @@ const mentosDrops = [];
 const el = {};
 const canvases = {};
 const ctxs = {};
+const view = { zoom: 1.0, panX: 0, panY: 0, dragging: false, lastX: 0, lastY: 0 };
 
 // ------------------------------------------------------------
 // 初期化
@@ -129,6 +130,7 @@ function init() {
     'materialSelect', 'mentosCountSlider', 'mentosCountVal',
     'btnRunGA', 'btnStraightNozzle', 'nozzleDiaSlider', 'nozzleDiaVal', 'nozzleAngleSlider', 'nozzleAngleVal',
     'nozzleLenSlider', 'nozzleLenVal', 'turbIntensitySlider', 'turbIntensityVal', 'chkShowMesh',
+    'btnZoomIn', 'btnZoomOut', 'btnZoomReset', 'zoomLabel',
     'valHenry', 'valSupersat', 'valVelocity', 'valLoss', 'valJetH', 'valMaxJetH', 'gaResultBox',
     'massBalanceBadge', 'valLiqBalance', 'barLiqRem', 'barLiqOut',
     'valCO2Balance', 'barCO2Diss', 'barCO2Head', 'barCO2Out', 'valCO2Detail'
@@ -340,6 +342,66 @@ function bindEvents() {
       syncUI();
     });
   }
+  bindZoomEvents();
+}
+
+function applyZoom(factor, cx, cy) {
+  const c = canvases.cfdCanvas;
+  if (!c) return;
+  const oldZ = view.zoom;
+  const newZ = Math.max(1.0, Math.min(6.0, oldZ * factor));
+  const px = cx !== undefined ? cx : c.width * 0.36;
+  const py = cy !== undefined ? cy : c.height * 0.65;
+  view.panX = px - (px - view.panX) * (newZ / oldZ);
+  view.panY = py - (py - view.panY) * (newZ / oldZ);
+  view.zoom = newZ;
+  if (newZ <= 1.001) { view.zoom = 1.0; view.panX = 0; view.panY = 0; }
+  if (el.zoomLabel) el.zoomLabel.textContent = `${view.zoom.toFixed(1)}x`;
+}
+
+function resetViewZoom() {
+  view.zoom = 1.0; view.panX = 0; view.panY = 0;
+  if (el.zoomLabel) el.zoomLabel.textContent = '1.0x';
+}
+
+function bindZoomEvents() {
+  const c = canvases.cfdCanvas;
+  if (!c) return;
+  if (el.btnZoomIn) el.btnZoomIn.addEventListener('click', () => applyZoom(1.35));
+  if (el.btnZoomOut) el.btnZoomOut.addEventListener('click', () => applyZoom(1 / 1.35));
+  if (el.btnZoomReset) el.btnZoomReset.addEventListener('click', resetViewZoom);
+
+  c.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = c.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * c.width;
+    const cy = ((e.clientY - rect.top) / rect.height) * c.height;
+    applyZoom(e.deltaY < 0 ? 1.18 : 1 / 1.18, cx, cy);
+  }, { passive: false });
+
+  c.addEventListener('mousedown', (e) => {
+    view.dragging = true;
+    view.lastX = e.clientX;
+    view.lastY = e.clientY;
+    c.style.cursor = 'grabbing';
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!view.dragging) return;
+    const rect = c.getBoundingClientRect();
+    const sx = c.width / rect.width;
+    const sy = c.height / rect.height;
+    view.panX += (e.clientX - view.lastX) * sx;
+    view.panY += (e.clientY - view.lastY) * sy;
+    view.lastX = e.clientX;
+    view.lastY = e.clientY;
+  });
+  window.addEventListener('mouseup', () => {
+    if (view.dragging) {
+      view.dragging = false;
+      c.style.cursor = 'grab';
+    }
+  });
+  c.addEventListener('dblclick', resetViewZoom);
 }
 
 function updateProfileFromSliders() {
@@ -818,6 +880,10 @@ function drawCFDScene(dt) {
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
+  ctx.save();
+  ctx.translate(view.panX, view.panY);
+  ctx.scale(view.zoom, view.zoom);
+
   // ==========================================================
   // 左側 (x: 0..445)：実スケール全体CFD噴流ビュー (0m〜8m, ボトル実寸0.30m)
   // ==========================================================
@@ -1174,9 +1240,9 @@ function drawCFDScene(dt) {
   ctx.fill();
   ctx.stroke();
 
-  // キャップ上に取り付けた自由進化ノズル（r1, r2, d_exit, L_noz を正確に反映）
+  // キャップ上に取り付けた自由進化ノズル（r1, r2, d_exit, L_noz を等方1:1で反映）
   const coneBaseY = byNeck - capH + 3;
-  const lenZoomPx = Math.max(4, Math.min(72, state.nozzleLenMm * mmToPx * 0.65));
+  const lenZoomPx = Math.max(3, Math.min(78, state.nozzleLenMm * mmToPx));
   const yZ1 = coneBaseY - lenZoomPx * 0.33;
   const yZ2 = coneBaseY - lenZoomPx * 0.67;
   const yZTop = coneBaseY - lenZoomPx;
@@ -1199,6 +1265,7 @@ function drawCFDScene(dt) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
 }
 
 function drawNucleationMicro(dt) {
@@ -1277,13 +1344,15 @@ function drawNozzleProfile() {
   ctx.fillRect(0, 0, W, H);
 
   const cx = W / 2;
-  const rBottleNeck = 44; // ペットボトル口内径(約22mm相当)
-  const r1 = Math.max(5, state.nozzleR1 * rBottleNeck);
-  const r2 = Math.max(4, state.nozzleR2 * rBottleNeck);
-  const rOut = Math.max(4, (state.nozzleDiaMm / 22) * rBottleNeck);
-  const lenPx = 18 + (state.nozzleLenMm / 150) * 96;
+  // 縦横 1:1 等方スケール（L=150mm でも収まるよう自動スケール）
+  const isoScale = Math.min(2.2, 110 / Math.max(40, state.nozzleLenMm));
+  const rBottleNeck = 11.0 * isoScale; // ペットボトル口内径22mm (半径11mm)
+  const r1 = Math.max(1.5, state.nozzleR1 * rBottleNeck);
+  const r2 = Math.max(1.5, state.nozzleR2 * rBottleNeck);
+  const rOut = Math.max(1.5, (state.nozzleDiaMm / 2) * isoScale);
+  const lenPx = state.nozzleLenMm * isoScale;
   const yBot = H - 14;
-  const yCapBot = yBot - 22;
+  const yCapBot = yBot - Math.max(12, 10 * isoScale);
   const yTop = Math.max(16, yCapBot - lenPx);
   const y1 = yCapBot - lenPx * 0.33;
   const y2 = yCapBot - lenPx * 0.67;
