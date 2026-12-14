@@ -433,14 +433,24 @@ function stepBottlePhysics(dt, simState = state, record = true) {
       simState.v_exit = v_exit;
       simState.dP_loss = dP * (K_loss / (1 + K_loss));
 
-      // 流出による液体減少＆ヘッドスペースガス抜け（厳密なCO2物質収支追跡）
+      // 流出による液体減少＆ヘッドスペースガス抜け（圧縮性等エントロピー流出＋気液スリップ比）
       const Q_vol = A_exit * v_exit;
       const dV_liq = Math.min(simState.V_liq - 0.0001, Q_vol * (1 - simState.voidFrac) * h * 0.65);
       simState.V_liq -= dV_liq;
       simState.n_CO2_out = (simState.n_CO2_out || 0) + dV_liq * simState.C_CO2;
 
-      // 気相抜き（混相ガス漏れ：口径が大きいほど急速に減圧）
-      const gasLeak = (P_gas / (PHYS.R * T)) * Q_vol * (0.45 + 0.95 * simState.voidFrac) * h * 1.35;
+      // CO2気相の圧縮性等エントロピー流出（γ=1.29, 臨界圧力比でチョーク判定）＋スリップ比 S_slip
+      const gamma = 1.29;
+      const pCritRatio = Math.pow(2 / (gamma + 1), gamma / (gamma - 1)); // ≈0.547
+      const rp = Math.max(pCritRatio, PHYS.P_atm / Math.max(PHYS.P_atm, P_gas));
+      const Cd_noz = 1 / Math.sqrt(1 + K_loss);
+      const u_gas_comp = Cd_noz * Math.sqrt(
+        ((2 * gamma) / (gamma - 1)) * (PHYS.R * T / PHYS.M_CO2) * Math.max(0, 1 - Math.pow(rp, (gamma - 1) / gamma))
+      );
+      const S_slip = 1.35 + 1.8 * simState.voidFrac; // 気液スリップ比 vg / vl
+      const alpha_eff = Math.max(0.08, (simState.voidFrac * S_slip) / (1 + simState.voidFrac * (S_slip - 1)));
+      const u_gas_eff = Math.min(u_gas_comp, S_slip * v_exit);
+      const gasLeak = (P_gas / (PHYS.R * T)) * (A_exit * alpha_eff * u_gas_eff) * h * 1.45;
       const n_atm_min = (PHYS.P_atm * (PHYS.V_bottle - simState.V_liq)) / (PHYS.R * T);
       const n_gas_next = Math.max(n_atm_min, simState.n_gas - gasLeak);
       simState.n_CO2_out += Math.max(0, simState.n_gas - n_gas_next);

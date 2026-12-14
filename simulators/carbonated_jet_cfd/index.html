@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v20">
+  <link rel="stylesheet" href="style.css?v=20261214v21">
 </head>
 <body>
   <div class="app-shell">
@@ -241,10 +241,10 @@
           <p>メントス表面の無数の微細気孔が発泡核（generation points）として働き、さらにアラビアガム等の界面活性成分が水の表面張力 $\sigma$ を低下させることで臨界核半径 $r^* = 2\sigma / \Delta P$ が激減し、連鎖的な急速脱気を引き起こします。気泡は静付着力 $F_{st} = -\mu|\mathbf{N}|$ を超える浮力で離脱します。</p>
         </div>
         <div class="theory-block">
-          <h3>3. ボトル内圧変化とノズル噴流 CFD・ベルヌーイ損失</h3>
-          <p>発生した CO₂ ガスによりボトル内圧 $P_{\mathrm{bottle}}(t)$ が上昇し、ノズルから気液二相流が噴出します。ノズル出口流速 $v_{\mathrm{exit}}$ は、内圧差から管摩擦損失と縮流損失を引いた有効動圧で決まり、上空の 2D 格子 CFD 速度場へ噴流として流入します。</p>
+          <h3>3. ボトル内圧変化（圧縮性気体流出＋気液スリップ）とノズル噴流 CFD</h3>
+          <p>発生した CO₂ ガスによりボトル内圧 $P_{\mathrm{bottle}}(t)$ が上昇し、ノズルから気液二相流が噴出します。気相の圧抜けは比熱比 $\gamma = 1.29$ の<strong>等エントロピー圧縮性ノズル流出式</strong>（$P_{\mathrm{atm}}/P_{\mathrm{bottle}} \le 0.547$ で音速チョーク）と<strong>気液スリップ比 $S_{\mathrm{slip}} = v_g / v_l$</strong> を用いて計算し、上空の 2D 格子 CFD へ流入させます。</p>
           <div class="eq-box">
-            $$P_{\mathrm{bottle}} - P_{\mathrm{atm}} = \frac{1}{2}\rho_{\mathrm{mix}} v_{\mathrm{exit}}^2 \left(1 + K_c(\theta) + f \frac{L_{\mathrm{noz}}}{d_{\mathrm{exit}}}\right)$$
+            $$u_g = C_d \sqrt{\frac{2\gamma}{\gamma - 1}\frac{R T}{M_{\mathrm{CO_2}}}\left[1 - \left(\frac{P_{\mathrm{eff}}}{P_{\mathrm{bottle}}}\right)^{\frac{\gamma-1}{\gamma}}\right]}, \qquad \dot{n}_g = \frac{P_{\mathrm{bottle}}}{RT} A_{\mathrm{exit}} \alpha_{\mathrm{eff}} \min(u_g, S_{\mathrm{slip}} v_{\mathrm{exit}})$$
           </div>
         </div>
         <div class="theory-block">
@@ -259,6 +259,6 @@
     </div>
   </div>
 
-  <script src="carbonated_jet.js?v=20261214v20"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
+  <script src="carbonated_jet.js?v=20261214v21"></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script></script>
 </body>
 </html>
