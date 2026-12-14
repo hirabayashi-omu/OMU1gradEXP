@@ -125,7 +125,7 @@ function init() {
     'nucleationDesc', 'nozzleDesc',
     'tempSlider', 'tempVal', 'sealPressureSlider', 'sealPressureVal',
     'materialSelect', 'mentosCountSlider', 'mentosCountVal',
-    'btnRunGA', 'nozzleDiaSlider', 'nozzleDiaVal', 'nozzleAngleSlider', 'nozzleAngleVal',
+    'btnRunGA', 'btnStraightNozzle', 'nozzleDiaSlider', 'nozzleDiaVal', 'nozzleAngleSlider', 'nozzleAngleVal',
     'nozzleLenSlider', 'nozzleLenVal', 'turbIntensitySlider', 'turbIntensityVal', 'chkShowMesh',
     'valHenry', 'valSupersat', 'valVelocity', 'valLoss', 'valJetH', 'valMaxJetH', 'gaResultBox',
     'massBalanceBadge', 'valLiqBalance', 'barLiqRem', 'barLiqOut',
@@ -321,6 +321,17 @@ function bindEvents() {
   }
   if (el.btnRunGA) {
     el.btnRunGA.addEventListener('click', startGAOptimization);
+  }
+  if (el.btnStraightNozzle) {
+    el.btnStraightNozzle.addEventListener('click', () => {
+      state.nozzleDiaMm = 22.0;
+      state.nozzleLenMm = 15;
+      state.nozzleR1 = 1.0;
+      state.nozzleR2 = 1.0;
+      el.nozzleDiaSlider.value = 22.0;
+      el.nozzleLenSlider.value = 15;
+      syncUI();
+    });
   }
 }
 
@@ -653,9 +664,11 @@ function stepGA() {
     state.gaRunning = false;
     el.btnRunGA.disabled = false;
     el.btnRunGA.textContent = '🚀 GA最適化を実行';
+    const hStraight = evaluateNozzle(22.0, 0, 15, 1.0, 1.0);
+    const gainPct = hStraight > 0 ? ((best.fit - hStraight) / hStraight) * 100 : 0;
     el.gaResultBox.innerHTML = `✅ <strong>GA最適ノズル進化完了！</strong><br>`
       + `出口径 <b>${state.nozzleDiaMm.toFixed(1)} mm</b> / 長さ <b>${state.nozzleLenMm} mm</b> / 流路比(${best.r1.toFixed(2)}, ${best.r2.toFixed(2)})<br>`
-      + `予測最大噴流高さ：<b>${best.fit.toFixed(2)} m</b>（「🍬 メントス投入！」で実演可能）`;
+      + `予測最大高さ：<b>${best.fit.toFixed(2)} m</b>（直管22mm: ${hStraight.toFixed(2)} m 比 <b>+${gainPct.toFixed(1)}%</b>）`;
     return;
   }
 
