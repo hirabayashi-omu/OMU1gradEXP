@@ -224,6 +224,19 @@ canvas {
   margin-bottom: 6px;
 }
 
+.carrier-pill {
+  font-size: 0.74rem;
+  padding: 4px 8px;
+  border-radius: 7px;
+  margin-bottom: 7px;
+  background: var(--bg-soft);
+  border-left: 3px solid #94a3b8;
+  color: var(--text-main);
+}
+.carrier-pill.cond { background: #fef2f2; border-left-color: var(--cond); }
+.carrier-pill.conv { background: #f0f9ff; border-left-color: var(--conv); }
+.carrier-pill.rad  { background: #fff7ed; border-left-color: var(--rad); }
+
 .badge-pill {
   font-size: 0.72rem;
   font-weight: 700;

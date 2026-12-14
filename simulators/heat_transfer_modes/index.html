@@ -11,7 +11,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
     onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
-  <link rel="stylesheet" href="style.css?v=20261214v12">
+  <link rel="stylesheet" href="style.css?v=20261214v13">
 </head>
 <body>
   <div class="app-shell">
@@ -74,6 +74,7 @@
               <span>⚡ 伝導：結晶格子と自由電子</span>
               <span id="badgeCondSpeed" class="badge-pill cond">v_th = -- km/s</span>
             </div>
+            <div class="carrier-pill cond">伝熱媒体：<strong>自由電子または格子振動</strong></div>
             <div class="canvas-wrap">
               <canvas id="conductionCanvas" width="380" height="230"></canvas>
             </div>
@@ -91,6 +92,7 @@
               <span>🌀 対流：液体・気体分子と速度分布</span>
               <span id="badgeFluidVel" class="badge-pill conv">Ra = --</span>
             </div>
+            <div class="carrier-pill conv">伝熱媒体：<strong>流塊（ムラのある流体の一部の塊）</strong></div>
             <div class="canvas-wrap">
               <canvas id="convectionMicroCanvas" width="380" height="135"></canvas>
               <canvas id="mbDistCanvas" width="380" height="115" style="border-top:1px solid #e5e0d5;"></canvas>
@@ -101,7 +103,7 @@
               <div class="m-row"><span>対流熱伝達率 $h$ / $Nu$</span><strong id="valConvH">--</strong></div>
               <div class="m-row"><span>物質伝達 $k_c$ / $Sh$</span><strong id="valMassTrans">--</strong></div>
             </div>
-            <p class="micro-note">液体は密に衝突しつつ浮力で循環し、高温分子が気相へ蒸発してさらに高速で上昇します。</p>
+            <p id="noteConvection" class="micro-note">液体は密に衝突しつつ浮力で循環し、高温分子が気相へ蒸発してさらに高速で上昇します。</p>
           </div>
 
           <!-- パネルC：放射（プランクスペクトル＆ステファン・ボルツマン則） -->
@@ -110,6 +112,7 @@
               <span>☀️ 放射：電磁波スペクトル ($T^4$則)</span>
               <span id="badgeRadPeak" class="badge-pill rad">λ_max = -- μm</span>
             </div>
+            <div class="carrier-pill rad">伝熱媒体：<strong>電磁波（赤外線～可視光線）</strong></div>
             <div class="canvas-wrap">
               <canvas id="radiationCanvas" width="380" height="230"></canvas>
             </div>
@@ -276,6 +279,6 @@
     </div>
   </div>
 
-  <script src="heat_transfer.js?v=20261214v12"></script></script></script></script></script></script></script></script></script>
+  <script src="heat_transfer.js?v=20261214v13"></script></script></script></script></script></script></script></script></script></script>
 </body>
 </html>

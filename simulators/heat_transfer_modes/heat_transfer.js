@@ -114,7 +114,7 @@ function init() {
     'cardConduction', 'cardConvection', 'cardRadiation',
     'qCondW', 'qConvW', 'qRadW', 'barCond', 'barConv', 'barRad', 'physicsInsight',
     'badgeCondSpeed', 'valElectronV', 'valThermalK', 'valQCond',
-    'badgeFluidVel', 'lblMicroFluid1', 'lblMicroFluid2', 'valWaterRms', 'valSteamRms', 'valConvH', 'valMassTrans',
+    'badgeFluidVel', 'lblMicroFluid1', 'lblMicroFluid2', 'noteConvection', 'valWaterRms', 'valSteamRms', 'valConvH', 'valMassTrans',
     'badgeRadPeak', 'valLambdaPot', 'valLambdaFlame', 'valStefanPot'
   ];
   ids.forEach(id => { el[id] = document.getElementById(id); });
@@ -1742,6 +1742,11 @@ function updateReadouts() {
   const hasWaterUI = state.waterMass > 0.01;
   if (el.lblMicroFluid1) el.lblMicroFluid1.textContent = hasWaterUI ? '水分子 RMS速度（液）' : '室温空気 RMS速度（気）';
   if (el.lblMicroFluid2) el.lblMicroFluid2.textContent = hasWaterUI ? '水蒸気 RMS速度（気）' : '加熱空気 RMS速度（気）';
+  if (el.noteConvection) {
+    el.noteConvection.textContent = hasWaterUI
+      ? '液体は密に衝突しつつ浮力で循環し、高温分子が気相へ蒸発してさらに高速で上昇します。'
+      : '空焚き時は鍋底で温められた空気の流塊が浮力で上昇し、室温空気と混ざりながら対流します。';
+  }
   el.valWaterRms.textContent = `${Math.round(state.v_water_rms)} m/s`;
   el.valSteamRms.textContent = `${Math.round(state.v_steam_rms)} m/s`;
   el.valConvH.textContent = `${Math.round(state.h_conv)} W/(m²·K) / Nu=${state.Nu.toFixed(1)}`;
