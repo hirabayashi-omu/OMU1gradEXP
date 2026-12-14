@@ -1,0 +1,958 @@
+// ============================================================
+// ㉜ 炭酸飲料の発泡メカニズム・噴流CFD ＆ ノズルGA最適化
+// ============================================================
+
+const PHYS = {
+  R: 8.3144626,
+  M_CO2: 0.04401,
+  P_atm: 101325,       // [Pa]
+  rho_w: 998,          // [kg/m^3]
+  rho_air: 1.20,       // [kg/m^3]
+  g: 9.80665,
+  H0_CO2: 3.4e-4,      // 298.15KでのCO2ヘンリー定数 [mol/(m^3·Pa)]
+  dH_sol_R: 2400,      // -ΔH_sol / R [K]
+  V_bottle: 0.0015,    // 1.5 L [m^3]
+  V_liq0: 0.00140      // 初期液量 1.40 L [m^3]
+};
+
+const MATERIALS = {
+  mentos: {
+    name: 'メントス（多孔質＋界面活性）',
+    siteDensity: 1.00,
+    surfTensionFactor: 0.55, // 界面活性剤で表面張力低下→臨界核半径小
+    muStatic: 0.14,
+    muDynamic: 0.10,
+    color: '#fef08a'
+  },
+  wood: {
+    name: '木製マドラー（多孔質）',
+    siteDensity: 0.45,
+    surfTensionFactor: 1.00,
+    muStatic: 0.62,
+    muDynamic: 0.45,
+    color: '#d97706'
+  },
+  plastic: {
+    name: 'プラスチック片（滑面）',
+    siteDensity: 0.14,
+    surfTensionFactor: 1.00,
+    muStatic: 0.28,
+    muDynamic: 0.12,
+    color: '#38bdf8'
+  },
+  stainless: {
+    name: 'ステンレス棒（平滑金属）',
+    siteDensity: 0.07,
+    surfTensionFactor: 1.00,
+    muStatic: 0.72,
+    muDynamic: 0.65,
+    color: '#94a3b8'
+  }
+};
+
+const state = {
+  running: true,
+  dropped: false,
+  tempC: 25,
+  sealPressureMPa: 0.42,
+  material: 'mentos',
+  mentosCount: 5,
+
+  // ノズル設計変数 (GA染色体)
+  nozzleDiaMm: 12.0,
+  nozzleAngleDeg: 25,
+  nozzleLenMm: 20,
+
+  // ボトル物理状態
+  time: 0,
+  V_liq: PHYS.V_liq0,
+  C_CO2: 140,          // 溶存CO2濃度 [mol/m^3]
+  n_gas: 0.004,        // ヘッドスペース内CO2モル数 [mol]
+  P_bottle: PHYS.P_atm,
+  voidFrac: 0.0,       // ボイド率 α
+  v_exit: 0,
+  dP_loss: 0,
+  jetHeight: 0,
+  maxJetHeight: 0,
+  H_henry: 3.4e-4,
+  supersat: 0,
+
+  // 時系列ログ
+  history: [],
+  // GA状態
+  gaRunning: false,
+  gaGen: 0,
+  gaMaxGen: 28,
+  gaPop: [],
+  gaBestHistory: [],
+  gaAvgHistory: [],
+  gaBest: null
+};
+
+// 2D 格子CFD (Stam型安定流体)
+const CFD = {
+  nx: 32,
+  ny: 42,
+  u: null, v: null, u0: null, v0: null,
+  p: null, div: null, dens: null, dens0: null
+};
+
+// 粒子プール
+const jetParticles = [];
+const bottleBubbles = [];
+const microBubbles = [];
+
+const el = {};
+const canvases = {};
+const ctxs = {};
+
+// ------------------------------------------------------------
+// 初期化
+// ------------------------------------------------------------
+function init() {
+  const ids = [
+    'btnMentosDrop', 'btnPlayPause', 'btnReset', 'btnTheory', 'btnCloseTheory', 'theoryModal',
+    'statusBadge', 'heightBadge', 'pressureBadge', 'gaGenBadge',
+    'nucleationDesc', 'nozzleDesc',
+    'tempSlider', 'tempVal', 'sealPressureSlider', 'sealPressureVal',
+    'materialSelect', 'mentosCountSlider', 'mentosCountVal',
+    'btnRunGA', 'nozzleDiaSlider', 'nozzleDiaVal', 'nozzleAngleSlider', 'nozzleAngleVal',
+    'nozzleLenSlider', 'nozzleLenVal',
+    'valHenry', 'valSupersat', 'valVelocity', 'valLoss', 'valJetH', 'valMaxJetH', 'gaResultBox'
+  ];
+  ids.forEach(id => { el[id] = document.getElementById(id); });
+
+  ['cfdCanvas', 'nucleationCanvas', 'nozzleCanvas', 'timeChartCanvas', 'gaChartCanvas'].forEach(id => {
+    const c = document.getElementById(id);
+    if (c) {
+      canvases[id] = c;
+      ctxs[id] = c.getContext('2d');
+    }
+  });
+
+  initCFDGrid();
+  initMicroBubbles();
+  resetBottle();
+  bindEvents();
+  requestAnimationFrame(loop);
+}
+
+function initCFDGrid() {
+  const sz = CFD.nx * CFD.ny;
+  CFD.u = new Float32Array(sz);
+  CFD.v = new Float32Array(sz);
+  CFD.u0 = new Float32Array(sz);
+  CFD.v0 = new Float32Array(sz);
+  CFD.p = new Float32Array(sz);
+  CFD.div = new Float32Array(sz);
+  CFD.dens = new Float32Array(sz);
+  CFD.dens0 = new Float32Array(sz);
+}
+
+function initMicroBubbles() {
+  microBubbles.length = 0;
+  for (let i = 0; i < 35; i++) {
+    microBubbles.push({
+      x: 34 + (i % 5) * 4,
+      y: 25 + Math.random() * 155,
+      r: 1.5 + Math.random() * 2.5,
+      attached: true,
+      vx: 0,
+      vy: 0
+    });
+  }
+  bottleBubbles.length = 0;
+  for (let i = 0; i < 90; i++) {
+    bottleBubbles.push({
+      x: 0.25 + Math.random() * 0.5,
+      y: 0.1 + Math.random() * 0.85,
+      r: 1.6 + Math.random() * 2.5
+    });
+  }
+}
+
+function henryConstant(tempC) {
+  const T = tempC + 273.15;
+  return PHYS.H0_CO2 * Math.exp(PHYS.dH_sol_R * (1 / T - 1 / 298.15));
+}
+
+function resetBottle() {
+  state.dropped = false;
+  state.time = 0;
+  state.V_liq = PHYS.V_liq0;
+  state.H_henry = henryConstant(state.tempC);
+  state.C_CO2 = state.H_henry * (state.sealPressureMPa * 1e6);
+  const T = state.tempC + 273.15;
+  const V_head = PHYS.V_bottle - state.V_liq;
+  state.n_gas = (PHYS.P_atm * V_head) / (PHYS.R * T);
+  state.P_bottle = PHYS.P_atm;
+  state.voidFrac = 0;
+  state.v_exit = 0;
+  state.dP_loss = 0;
+  state.jetHeight = 0;
+  state.maxJetHeight = 0;
+  state.supersat = Math.max(0, state.C_CO2 / (state.H_henry * PHYS.P_atm) - 1);
+  state.history = [{ t: 0, P: 0.101, H: 0, C: state.C_CO2 }];
+  jetParticles.length = 0;
+  initCFDGrid();
+  syncUI();
+}
+
+function bindEvents() {
+  if (el.btnMentosDrop) {
+    el.btnMentosDrop.addEventListener('click', () => {
+      if (!state.dropped) {
+        state.dropped = true;
+      } else {
+        resetBottle();
+        state.dropped = true;
+      }
+    });
+  }
+  if (el.btnPlayPause) {
+    el.btnPlayPause.addEventListener('click', () => {
+      state.running = !state.running;
+      el.btnPlayPause.textContent = state.running ? '⏸ 停止' : '▶ 再開';
+    });
+  }
+  if (el.btnReset) el.btnReset.addEventListener('click', resetBottle);
+  if (el.btnTheory) el.btnTheory.addEventListener('click', () => el.theoryModal.classList.remove('hidden'));
+  if (el.btnCloseTheory) el.btnCloseTheory.addEventListener('click', () => el.theoryModal.classList.add('hidden'));
+  if (el.theoryModal) {
+    el.theoryModal.addEventListener('click', (e) => {
+      if (e.target === el.theoryModal) el.theoryModal.classList.add('hidden');
+    });
+  }
+
+  el.tempSlider.addEventListener('input', () => {
+    state.tempC = parseFloat(el.tempSlider.value);
+    if (!state.dropped) resetBottle();
+    else syncUI();
+  });
+  el.sealPressureSlider.addEventListener('input', () => {
+    state.sealPressureMPa = parseFloat(el.sealPressureSlider.value);
+    if (!state.dropped) resetBottle();
+    else syncUI();
+  });
+  el.materialSelect.addEventListener('change', () => {
+    state.material = el.materialSelect.value;
+    syncUI();
+  });
+  el.mentosCountSlider.addEventListener('input', () => {
+    state.mentosCount = parseInt(el.mentosCountSlider.value, 10);
+    syncUI();
+  });
+  el.nozzleDiaSlider.addEventListener('input', () => {
+    state.nozzleDiaMm = parseFloat(el.nozzleDiaSlider.value);
+    syncUI();
+  });
+  el.nozzleAngleSlider.addEventListener('input', () => {
+    state.nozzleAngleDeg = parseFloat(el.nozzleAngleSlider.value);
+    syncUI();
+  });
+  el.nozzleLenSlider.addEventListener('input', () => {
+    state.nozzleLenMm = parseFloat(el.nozzleLenSlider.value);
+    syncUI();
+  });
+  if (el.btnRunGA) {
+    el.btnRunGA.addEventListener('click', startGAOptimization);
+  }
+}
+
+function syncUI() {
+  el.tempVal.textContent = `${state.tempC} ℃`;
+  el.sealPressureVal.textContent = `${state.sealPressureMPa.toFixed(2)} MPa`;
+  el.mentosCountVal.textContent = `${state.mentosCount} 粒`;
+  el.nozzleDiaVal.textContent = `${state.nozzleDiaMm.toFixed(1)} mm`;
+  el.nozzleAngleVal.textContent = `${state.nozzleAngleDeg}°`;
+  el.nozzleLenVal.textContent = `${state.nozzleLenMm} mm`;
+  if (el.nozzleDesc) {
+    el.nozzleDesc.textContent = `出口径 d=${state.nozzleDiaMm.toFixed(1)}mm / テーパ θ=${state.nozzleAngleDeg}° / 長さ L=${state.nozzleLenMm}mm`;
+  }
+}
+
+// ------------------------------------------------------------
+// 物理モデル（ヘンリー則 + 発泡核生成 + 内圧 + ノズル損失）
+// ------------------------------------------------------------
+function nozzleLossCoeff(d_m, theta_deg, L_m) {
+  // 縮流損失 Kc(θ): 最適角(~26°)付近で最小、急縮小(>45°)や極端な狭角で増大
+  const rad = (theta_deg * Math.PI) / 180;
+  const Kc = 0.08 + 0.38 * Math.pow(Math.sin(rad), 1.4) + 0.06 * Math.pow(15 / Math.max(5, theta_deg), 1.2);
+  // 管摩擦損失 f * L / d (乱流摩擦係数 f ≈ 0.028)
+  const f = 0.028;
+  const Kf = f * (L_m / Math.max(0.001, d_m));
+  return Kc + Kf;
+}
+
+function stepBottlePhysics(dt, simState = state, record = true) {
+  const T = simState.tempC + 273.15;
+  const H = henryConstant(simState.tempC);
+  simState.H_henry = H;
+
+  const mat = MATERIALS[simState.material];
+  const d_m = simState.nozzleDiaMm / 1000;
+  const L_m = simState.nozzleLenMm / 1000;
+  const A_exit = Math.PI * (d_m / 2) ** 2;
+
+  const sub = 5;
+  const h = dt / sub;
+  for (let s = 0; s < sub; s++) {
+    const V_head = Math.max(1e-5, PHYS.V_bottle - simState.V_liq);
+    const P_gas = Math.max(PHYS.P_atm, (simState.n_gas * PHYS.R * T) / V_head);
+    simState.P_bottle = P_gas;
+
+    const C_eq = H * P_gas;
+    const S = Math.max(0, simState.C_CO2 / Math.max(1e-6, C_eq) - 1);
+    simState.supersat = S;
+
+    if (simState.dropped && simState.V_liq > 0.00015) {
+      // 核生成・脱気速度 [mol/s]（メントス多孔質＋界面活性剤で大幅加速）
+      const catFactor = (mat.siteDensity / mat.surfTensionFactor) * (0.45 + 0.16 * simState.mentosCount);
+      const degasRate = 0.045 * catFactor * S * (simState.V_liq / PHYS.V_liq0);
+      const dn = Math.min(degasRate * h, Math.max(0, (simState.C_CO2 - C_eq) * simState.V_liq));
+
+      simState.C_CO2 -= dn / simState.V_liq;
+      simState.n_gas += dn;
+
+      // ボトル内ボイド率 α（気泡膨張）
+      const targetVoid = Math.min(0.45, 0.22 * catFactor * Math.min(2.0, S) * 0.35);
+      simState.voidFrac += (targetVoid - simState.voidFrac) * Math.min(1, h * 5);
+
+      // ノズル噴出計算
+      const dP = Math.max(0, P_gas - PHYS.P_atm);
+      const K_loss = nozzleLossCoeff(d_m, simState.nozzleAngleDeg, L_m);
+      const rho_mix = (1 - simState.voidFrac) * PHYS.rho_w + simState.voidFrac * 2.0;
+
+      const v_exit = Math.sqrt((2 * dP) / (rho_mix * (1 + K_loss)));
+      simState.v_exit = v_exit;
+      simState.dP_loss = dP * (K_loss / (1 + K_loss));
+
+      // 流出による液体減少＆ヘッドスペースガス抜け
+      const Q_vol = A_exit * v_exit;
+      const dV_liq = Math.min(simState.V_liq - 0.0001, Q_vol * (1 - simState.voidFrac) * h * 0.55);
+      simState.V_liq -= dV_liq;
+
+      // 気相抜き（混相ガス漏れ）
+      const gasLeak = (P_gas / (PHYS.R * T)) * Q_vol * (0.28 + 0.72 * simState.voidFrac) * h * 0.9;
+      const n_atm_min = (PHYS.P_atm * (PHYS.V_bottle - simState.V_liq)) / (PHYS.R * T);
+      simState.n_gas = Math.max(n_atm_min, simState.n_gas - gasLeak);
+
+      // 噴流到達高さ H_jet（重力 + 径・速度依存の空気抗力・霧散）
+      const dragTerm = 0.032 * (PHYS.rho_air / rho_mix) * (v_exit * v_exit) / (PHYS.g * Math.max(0.002, d_m));
+      const H_jet = (v_exit * v_exit) / (2 * PHYS.g * (1 + dragTerm));
+      simState.jetHeight = H_jet;
+      if (H_jet > simState.maxJetHeight) simState.maxJetHeight = H_jet;
+    } else {
+      simState.v_exit = 0;
+      simState.dP_loss = 0;
+      simState.jetHeight = 0;
+      simState.voidFrac *= 0.92;
+    }
+    simState.time += h;
+  }
+
+  if (record && (simState.history.length === 0 || simState.time - simState.history[simState.history.length - 1].t >= 0.08)) {
+    simState.history.push({
+      t: simState.time,
+      P: simState.P_bottle / 1e6,
+      H: simState.jetHeight,
+      C: simState.C_CO2
+    });
+    if (simState.history.length > 160) simState.history.shift();
+  }
+}
+
+// ------------------------------------------------------------
+// 2D 格子 CFD ソルバー（Stam Stable Fluids 簡易版）
+// ------------------------------------------------------------
+function stepCFD(dt) {
+  const nx = CFD.nx, ny = CFD.ny;
+  const idx = (i, j) => i + j * nx;
+
+  // ノズル出口（下端中央）に噴流速度を注入
+  if (state.v_exit > 0.2) {
+    const cx = Math.floor(nx / 2);
+    const halfW = Math.max(1, Math.round((state.nozzleDiaMm / 22) * 2.5));
+    const vScale = Math.min(4.8, state.v_exit * 0.24);
+    for (let i = cx - halfW; i <= cx + halfW; i++) {
+      if (i > 1 && i < nx - 2) {
+        CFD.v[idx(i, ny - 3)] = -vScale;
+        CFD.v[idx(i, ny - 4)] = -vScale * 0.92;
+        CFD.dens[idx(i, ny - 3)] = 1.0;
+      }
+    }
+  }
+
+  // 粘性・重力減衰
+  for (let i = 0; i < nx * ny; i++) {
+    CFD.u[i] *= 0.985;
+    CFD.v[i] = CFD.v[i] * 0.985 + 0.35 * dt; // わずかな下向き重力戻し
+    CFD.dens[i] *= 0.965;
+  }
+
+  // 射影法 (発散除去で渦・巻き込みを生成)
+  for (let j = 1; j < ny - 1; j++) {
+    for (let i = 1; i < nx - 1; i++) {
+      CFD.div[idx(i, j)] = -0.5 * (
+        (CFD.u[idx(i + 1, j)] - CFD.u[idx(i - 1, j)]) / nx +
+        (CFD.v[idx(i, j + 1)] - CFD.v[idx(i, j - 1)]) / ny
+      );
+      CFD.p[idx(i, j)] = 0;
+    }
+  }
+  for (let k = 0; k < 12; k++) {
+    for (let j = 1; j < ny - 1; j++) {
+      for (let i = 1; i < nx - 1; i++) {
+        CFD.p[idx(i, j)] = (CFD.div[idx(i, j)] +
+          CFD.p[idx(i - 1, j)] + CFD.p[idx(i + 1, j)] +
+          CFD.p[idx(i, j - 1)] + CFD.p[idx(i, j + 1)]) * 0.25;
+      }
+    }
+  }
+  for (let j = 1; j < ny - 1; j++) {
+    for (let i = 1; i < nx - 1; i++) {
+      CFD.u[idx(i, j)] -= 0.5 * nx * (CFD.p[idx(i + 1, j)] - CFD.p[idx(i - 1, j)]);
+      CFD.v[idx(i, j)] -= 0.5 * ny * (CFD.p[idx(i, j + 1)] - CFD.p[idx(i, j - 1)]);
+    }
+  }
+
+  // 移流 (Semi-Lagrangian)
+  CFD.u0.set(CFD.u);
+  CFD.v0.set(CFD.v);
+  CFD.dens0.set(CFD.dens);
+  for (let j = 1; j < ny - 1; j++) {
+    for (let i = 1; i < nx - 1; i++) {
+      let x = i - dt * nx * 0.35 * CFD.u0[idx(i, j)];
+      let y = j - dt * ny * 0.35 * CFD.v0[idx(i, j)];
+      x = Math.max(0.5, Math.min(nx - 1.5, x));
+      y = Math.max(0.5, Math.min(ny - 1.5, y));
+      const i0 = Math.floor(x), j0 = Math.floor(y);
+      const s1 = x - i0, s0 = 1 - s1;
+      const t1 = y - j0, t0 = 1 - t1;
+      const bilerp = (arr) =>
+        s0 * (t0 * arr[idx(i0, j0)] + t1 * arr[idx(i0, j0 + 1)]) +
+        s1 * (t0 * arr[idx(i0 + 1, j0)] + t1 * arr[idx(i0 + 1, j0 + 1)]);
+      CFD.u[idx(i, j)] = bilerp(CFD.u0);
+      CFD.v[idx(i, j)] = bilerp(CFD.v0);
+      CFD.dens[idx(i, j)] = bilerp(CFD.dens0);
+    }
+  }
+}
+
+// ------------------------------------------------------------
+// 遺伝的アルゴリズム (GA) によるノズル形状最適化
+// ------------------------------------------------------------
+function evaluateNozzle(diaMm, angleDeg, lenMm) {
+  const sim = {
+    dropped: true,
+    tempC: state.tempC,
+    sealPressureMPa: state.sealPressureMPa,
+    material: state.material,
+    mentosCount: state.mentosCount,
+    nozzleDiaMm: diaMm,
+    nozzleAngleDeg: angleDeg,
+    nozzleLenMm: lenMm,
+    time: 0,
+    V_liq: PHYS.V_liq0,
+    C_CO2: henryConstant(state.tempC) * (state.sealPressureMPa * 1e6),
+    n_gas: (PHYS.P_atm * (PHYS.V_bottle - PHYS.V_liq0)) / (PHYS.R * (state.tempC + 273.15)),
+    P_bottle: PHYS.P_atm,
+    voidFrac: 0,
+    v_exit: 0,
+    dP_loss: 0,
+    jetHeight: 0,
+    maxJetHeight: 0,
+    H_henry: 0,
+    supersat: 0,
+    history: []
+  };
+  for (let i = 0; i < 65; i++) {
+    stepBottlePhysics(0.1, sim, false);
+  }
+  return sim.maxJetHeight;
+}
+
+function startGAOptimization() {
+  state.gaRunning = true;
+  state.gaGen = 0;
+  state.gaBestHistory = [];
+  state.gaAvgHistory = [];
+  state.gaBest = null;
+
+  const popSize = 22;
+  state.gaPop = [];
+  for (let i = 0; i < popSize; i++) {
+    const ind = {
+      d: 2.5 + Math.random() * 19.5,
+      theta: 5 + Math.random() * 55,
+      L: 5 + Math.random() * 45,
+      fit: 0
+    };
+    ind.fit = evaluateNozzle(ind.d, ind.theta, ind.L);
+    state.gaPop.push(ind);
+  }
+  el.btnRunGA.disabled = true;
+  el.btnRunGA.textContent = '🧬 最適化中...';
+}
+
+function stepGA() {
+  if (!state.gaRunning) return;
+  const pop = state.gaPop;
+  pop.sort((a, b) => b.fit - a.fit);
+  const best = pop[0];
+  const avg = pop.reduce((s, x) => s + x.fit, 0) / pop.length;
+  state.gaBestHistory.push(best.fit);
+  state.gaAvgHistory.push(avg);
+  state.gaBest = { ...best };
+
+  // 現在探索中の最良形状をノズル表示にリアルタイム反映
+  state.nozzleDiaMm = Math.round(best.d * 2) / 2;
+  state.nozzleAngleDeg = Math.round(best.theta);
+  state.nozzleLenMm = Math.round(best.L);
+  el.nozzleDiaSlider.value = state.nozzleDiaMm;
+  el.nozzleAngleSlider.value = state.nozzleAngleDeg;
+  el.nozzleLenSlider.value = state.nozzleLenMm;
+  syncUI();
+
+  state.gaGen++;
+  el.gaGenBadge.textContent = `世代 ${state.gaGen}/${state.gaMaxGen} (H=${best.fit.toFixed(2)}m)`;
+
+  if (state.gaGen >= state.gaMaxGen) {
+    state.gaRunning = false;
+    el.btnRunGA.disabled = false;
+    el.btnRunGA.textContent = '🚀 GA最適化を実行';
+    el.gaResultBox.innerHTML = `✅ <strong>GA最適ノズル発見！</strong><br>`
+      + `出口径 <b>${state.nozzleDiaMm.toFixed(1)} mm</b> / テーパ角 <b>${state.nozzleAngleDeg}°</b> / 長さ <b>${state.nozzleLenMm} mm</b><br>`
+      + `予測最大噴流高さ：<b>${best.fit.toFixed(2)} m</b>（「🍬 メントス投入！」で実演可能）`;
+    return;
+  }
+
+  // 次世代生成（エリート2体 + トーナメント選択 + BLX-α交叉 + 突然変異）
+  const next = [{ ...pop[0] }, { ...pop[1] }];
+  const pick = () => {
+    const a = pop[Math.floor(Math.random() * pop.length)];
+    const b = pop[Math.floor(Math.random() * pop.length)];
+    return a.fit > b.fit ? a : b;
+  };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  while (next.length < pop.length) {
+    const p1 = pick(), p2 = pick();
+    const child = {
+      d: 0.5 * (p1.d + p2.d) + (Math.random() - 0.5) * Math.abs(p1.d - p2.d) * 1.1,
+      theta: 0.5 * (p1.theta + p2.theta) + (Math.random() - 0.5) * Math.abs(p1.theta - p2.theta) * 1.1,
+      L: 0.5 * (p1.L + p2.L) + (Math.random() - 0.5) * Math.abs(p1.L - p2.L) * 1.1,
+      fit: 0
+    };
+    if (Math.random() < 0.25) child.d += (Math.random() - 0.5) * 4.0;
+    if (Math.random() < 0.25) child.theta += (Math.random() - 0.5) * 12;
+    if (Math.random() < 0.25) child.L += (Math.random() - 0.5) * 10;
+    child.d = clamp(child.d, 2.5, 22.0);
+    child.theta = clamp(child.theta, 5, 60);
+    child.L = clamp(child.L, 5, 50);
+    child.fit = evaluateNozzle(child.d, child.theta, child.L);
+    next.push(child);
+  }
+  state.gaPop = next;
+}
+
+// ------------------------------------------------------------
+// 描画
+// ------------------------------------------------------------
+function drawCFDScene(dt) {
+  const ctx = ctxs.cfdCanvas;
+  const W = canvases.cfdCanvas.width;
+  const H = canvases.cfdCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // 空背景
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#e0f2fe');
+  sky.addColorStop(0.68, '#f8fafc');
+  sky.addColorStop(1, '#ede9fe');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+
+  // ボトル上空の 2D CFD領域（y: 12..300, x: 130..530）
+  const cfdX = 130, cfdW = 400, cfdY = 10, cfdH = 290;
+  const cw = cfdW / CFD.nx, ch = cfdH / CFD.ny;
+
+  // CFD流速コンターとベクトル
+  for (let j = 0; j < CFD.ny; j++) {
+    for (let i = 0; i < CFD.nx; i++) {
+      const k = i + j * CFD.nx;
+      const spd = Math.hypot(CFD.u[k], CFD.v[k]);
+      const d = CFD.dens[k];
+      if (spd > 0.15 || d > 0.03) {
+        const alpha = Math.min(0.45, spd * 0.09 + d * 0.28);
+        ctx.fillStyle = spd > 2.0 ? `rgba(239, 68, 68, ${alpha})` : `rgba(14, 165, 233, ${alpha})`;
+        ctx.fillRect(cfdX + i * cw, cfdY + j * ch, cw + 0.5, ch + 0.5);
+      }
+      if (i % 2 === 0 && j % 2 === 0 && spd > 0.2) {
+        const vx = cfdX + (i + 0.5) * cw;
+        const vy = cfdY + (j + 0.5) * ch;
+        ctx.strokeStyle = 'rgba(30, 41, 59, 0.32)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(vx, vy);
+        ctx.lineTo(vx + CFD.u[k] * 5, vy + CFD.v[k] * 5);
+        ctx.stroke();
+      }
+    }
+  }
+
+  // 高さ目盛り (0m 〜 6m)
+  ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+  ctx.font = '600 10px sans-serif';
+  ctx.fillStyle = '#475569';
+  ctx.textAlign = 'left';
+  for (let m = 1; m <= 6; m++) {
+    const yy = 300 - (m / 6.5) * 285;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(40, yy);
+    ctx.lineTo(W - 20, yy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillText(`${m} m`, 12, yy + 3);
+  }
+
+  // 噴流パーティクル生成＆更新
+  const nozX = W / 2, nozY = 302;
+  if (state.v_exit > 0.3 && state.running) {
+    const emitN = Math.min(18, Math.max(2, Math.round(state.v_exit * 0.7)));
+    for (let k = 0; k < emitN; k++) {
+      jetParticles.push({
+        x: nozX + (Math.random() - 0.5) * Math.max(4, state.nozzleDiaMm * 0.9),
+        y: nozY,
+        vx: (Math.random() - 0.5) * (15 + state.v_exit * 1.4),
+        vy: -(state.v_exit * 14.5) * (0.88 + 0.24 * Math.random()),
+        r: 2.0 + Math.random() * 2.5,
+        life: 1.0
+      });
+    }
+  }
+  for (let i = jetParticles.length - 1; i >= 0; i--) {
+    const p = jetParticles[i];
+    if (state.running) {
+      // CFD速度場からの移流 + 重力
+      const gi = Math.max(0, Math.min(CFD.nx - 1, Math.floor((p.x - cfdX) / cw)));
+      const gj = Math.max(0, Math.min(CFD.ny - 1, Math.floor((p.y - cfdY) / ch)));
+      const idx = gi + gj * CFD.nx;
+      p.vx += CFD.u[idx] * 25 * dt;
+      p.vy += 260 * dt; // 画面スケール重力
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= 0.38 * dt;
+    }
+    if (p.y > 445 || p.life <= 0) {
+      jetParticles.splice(i, 1);
+      continue;
+    }
+    ctx.fillStyle = `rgba(2, 132, 199, ${0.75 * p.life})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // --- ペットボトル本体 ---
+  const bx = W / 2 - 44, bw = 88, by = 326, bh = 122;
+  const nozW = Math.max(6, state.nozzleDiaMm * 1.3);
+
+  // ノズル首部
+  ctx.fillStyle = '#e2e8f0';
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - nozW / 2, nozY);
+  ctx.lineTo(W / 2 - 22, by);
+  ctx.lineTo(W / 2 + 22, by);
+  ctx.lineTo(W / 2 + nozW / 2, nozY);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // ボトル胴体
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // 炭酸飲料液面
+  const fillRatio = Math.max(0.05, Math.min(0.95, state.V_liq / PHYS.V_bottle));
+  const liqH = (bh - 8) * fillRatio;
+  const liqY = by + bh - 4 - liqH;
+  ctx.fillStyle = 'rgba(180, 83, 9, 0.75)'; // コーラ/炭酸色
+  ctx.fillRect(bx + 3, liqY, bw - 6, liqH);
+
+  // ボトル内気泡上昇
+  if (state.dropped) {
+    for (const b of bottleBubbles) {
+      if (state.running) {
+        b.y -= (0.4 + state.supersat * 0.25) * dt;
+        if (b.y < 0.05) { b.y = 0.94; b.x = 0.25 + Math.random() * 0.5; }
+      }
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.arc(bx + 6 + b.x * (bw - 12), liqY + b.y * liqH, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // 投入メントス/物体
+    const mat = MATERIALS[state.material];
+    ctx.fillStyle = mat.color;
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1;
+    for (let m = 0; m < Math.min(6, state.mentosCount); m++) {
+      ctx.beginPath();
+      ctx.ellipse(bx + 24 + (m % 3) * 20, by + bh - 12 - Math.floor(m / 3) * 8, 7, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // 現在の噴流高さマーカー
+  if (state.jetHeight > 0.05) {
+    const markerY = Math.max(16, 300 - (state.jetHeight / 6.5) * 285);
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - 55, markerY);
+    ctx.lineTo(W / 2 + 55, markerY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#dc2626';
+    ctx.font = '700 11px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`H = ${state.jetHeight.toFixed(2)} m`, W / 2 + 60, markerY + 4);
+  }
+}
+
+function drawNucleationMicro(dt) {
+  const ctx = ctxs.nucleationCanvas;
+  if (!ctx) return;
+  const W = canvases.nucleationCanvas.width, H = canvases.nucleationCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.fillStyle = '#fef3c7';
+  ctx.fillRect(0, 0, W, H);
+
+  // 左側：投入物表面（多孔質気孔）
+  const mat = MATERIALS[state.material];
+  ctx.fillStyle = mat.color;
+  ctx.fillRect(0, 0, 34, H);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(34, H); ctx.stroke();
+
+  // 微細気孔 (air pockets)
+  ctx.fillStyle = 'rgba(51, 65, 85, 0.35)';
+  const pores = Math.round(5 + 16 * mat.siteDensity);
+  for (let p = 0; p < pores; p++) {
+    ctx.beginPath();
+    ctx.arc(31, 14 + (p / pores) * (H - 24), 2.3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 気泡の付着・成長・離脱
+  const activeN = Math.round(8 + 26 * mat.siteDensity);
+  const growthRate = (0.5 + state.supersat * 0.6) / mat.surfTensionFactor;
+  for (let i = 0; i < activeN; i++) {
+    const b = microBubbles[i];
+    if (state.running) {
+      if (b.attached) {
+        b.r += growthRate * 1.4 * dt;
+        const detachR = 2.5 + mat.muStatic * 4.5;
+        if (b.r >= detachR) {
+          b.attached = false;
+          b.vx = 18 + Math.random() * 25;
+          b.vy = -45 - Math.random() * 35;
+        }
+      } else {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.r += growthRate * 0.6 * dt;
+        if (b.y < -10 || b.x > W + 10) {
+          b.x = 34;
+          b.y = 28 + Math.random() * (H - 40);
+          b.r = 1.3;
+          b.attached = true;
+        }
+      }
+    }
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, Math.min(9, b.r), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`核密度: ${Math.round(mat.siteDensity * 100)}% / 付着力μ=${mat.muStatic}`, 42, 14);
+}
+
+function drawNozzleProfile() {
+  const ctx = ctxs.nozzleCanvas;
+  if (!ctx) return;
+  const W = canvases.nozzleCanvas.width, H = canvases.nozzleCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, W, H);
+
+  const cx = W / 2;
+  const rIn = 46;
+  const rOut = Math.max(4, (state.nozzleDiaMm / 22) * 34);
+  const lenPx = 22 + (state.nozzleLenMm / 50) * 65;
+  const yBot = H - 22;
+  const yNeck = yBot - Math.min(48, (rIn - rOut) / Math.tan(Math.max(0.1, state.nozzleAngleDeg * Math.PI / 180)) * 0.7);
+  const yTop = Math.max(18, yNeck - lenPx * 0.7);
+
+  ctx.fillStyle = '#bae6fd';
+  ctx.strokeStyle = '#0284c7';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - rIn, yBot);
+  ctx.lineTo(cx - rOut, yNeck);
+  ctx.lineTo(cx - rOut, yTop);
+  ctx.lineTo(cx + rOut, yTop);
+  ctx.lineTo(cx + rOut, yNeck);
+  ctx.lineTo(cx + rIn, yBot);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#0369a1';
+  ctx.font = '700 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(`d=${state.nozzleDiaMm.toFixed(1)}mm`, cx, yTop - 5);
+}
+
+function drawTimeChart() {
+  const ctx = ctxs.timeChartCanvas;
+  if (!ctx) return;
+  const W = canvases.timeChartCanvas.width, H = canvases.timeChartCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const padL = 38, padR = 38, padT = 20, padB = 24;
+  const gw = W - padL - padR, gh = H - padT - padB;
+
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.strokeRect(padL, padT, gw, gh);
+
+  const hist = state.history;
+  if (hist.length < 2) return;
+  const tMax = Math.max(4, hist[hist.length - 1].t);
+  const tMin = Math.max(0, tMax - 12);
+
+  const plot = (getter, maxVal, color) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let started = false;
+    for (const pt of hist) {
+      if (pt.t < tMin) continue;
+      const px = padL + ((pt.t - tMin) / Math.max(1, tMax - tMin)) * gw;
+      const py = padT + gh - Math.min(1, getter(pt) / maxVal) * gh;
+      if (!started) { ctx.moveTo(px, py); started = true; }
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+  };
+
+  plot(p => p.P, 0.50, '#dc2626');
+  plot(p => p.H, 6.0, '#0284c7');
+
+  ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+  ctx.fillStyle = '#dc2626';
+  ctx.textAlign = 'left';
+  ctx.fillText('— 内圧 P [0~0.5 MPa]', padL + 4, 14);
+  ctx.fillStyle = '#0284c7';
+  ctx.textAlign = 'right';
+  ctx.fillText('— 噴流高さ H [0~6 m]', W - padR - 4, 14);
+}
+
+function drawGAChart() {
+  const ctx = ctxs.gaChartCanvas;
+  if (!ctx) return;
+  const W = canvases.gaChartCanvas.width, H = canvases.gaChartCanvas.height;
+  ctx.clearRect(0, 0, W, H);
+  const padL = 38, padR = 14, padT = 20, padB = 24;
+  const gw = W - padL - padR, gh = H - padT - padB;
+
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.strokeRect(padL, padT, gw, gh);
+
+  if (state.gaBestHistory.length < 2) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 11px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('「🚀 GA最適化を実行」を押すと進化曲線が表示されます', W / 2, H / 2);
+    return;
+  }
+
+  const maxH = Math.max(2, ...state.gaBestHistory) * 1.1;
+  const plotArr = (arr, color) => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    arr.forEach((v, i) => {
+      const px = padL + (i / (state.gaMaxGen - 1)) * gw;
+      const py = padT + gh - (v / maxH) * gh;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  };
+
+  plotArr(state.gaAvgHistory, '#94a3b8');
+  plotArr(state.gaBestHistory, '#7c3aed');
+
+  ctx.font = '700 10px "Zen Maru Gothic", sans-serif';
+  ctx.fillStyle = '#7c3aed';
+  ctx.textAlign = 'left';
+  ctx.fillText(`— 最良高さ H_max (最大 ${maxH.toFixed(1)}m)`, padL + 4, 14);
+}
+
+function updateReadouts() {
+  el.statusBadge.textContent = !state.dropped ? '開栓待機（平衡状態）' : (state.v_exit > 0.2 ? '🚀 噴流噴出中！' : '🫧 脱気完了');
+  el.heightBadge.textContent = `最高噴流高さ: ${state.maxJetHeight.toFixed(2)} m`;
+  el.pressureBadge.textContent = `P = ${(state.P_bottle / 1e6).toFixed(3)} MPa`;
+  el.valHenry.textContent = `${(state.H_henry * 1e4).toFixed(2)}×10⁻⁴`;
+  el.valSupersat.textContent = `${state.supersat.toFixed(2)}`;
+  el.valVelocity.textContent = `${state.v_exit.toFixed(1)} m/s`;
+  el.valLoss.textContent = `${(state.dP_loss / 1000).toFixed(1)} kPa`;
+  el.valJetH.textContent = `${state.jetHeight.toFixed(2)} m`;
+  el.valMaxJetH.textContent = `${state.maxJetHeight.toFixed(2)} m`;
+}
+
+// ------------------------------------------------------------
+// メインループ
+// ------------------------------------------------------------
+let lastTs = 0;
+function loop(ts) {
+  const dt = lastTs ? Math.min(0.04, (ts - lastTs) / 1000) : 0.016;
+  lastTs = ts;
+
+  if (state.running) {
+    stepBottlePhysics(dt);
+    stepCFD(dt);
+  }
+  if (state.gaRunning) {
+    stepGA();
+  }
+
+  drawCFDScene(state.running ? dt : 0);
+  drawNucleationMicro(state.running ? dt : 0);
+  drawNozzleProfile();
+  drawTimeChart();
+  drawGAChart();
+  updateReadouts();
+
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener('DOMContentLoaded', init);

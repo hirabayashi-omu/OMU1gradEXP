@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>㉜ 炭酸飲料の発泡・メントス噴流CFD ＆ ノズルGA最適化</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <link rel="stylesheet" href="style.css?v=20261214v1">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>🫧 ㉜ 炭酸飲料の発泡メカニズム・噴流CFD ＆ ノズルGA最適化</h1>
+        <p>ヘンリーの法則・CO₂物性・多孔質体（メントス）触媒発泡・ボトル内圧変化・2D格子CFD噴流・遺伝的アルゴリズム（GA）によるノズル形状最適化</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnMentosDrop" class="btn btn-primary">🍬 メントス投入！</button>
+        <button id="btnPlayPause" class="btn">⏸ 停止</button>
+        <button id="btnReset" class="btn">🔄 ボトルを新しくする</button>
+        <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- 左カラム：CFD噴流＆微細発泡可視化 + 時系列グラフ -->
+      <div class="left-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🌊 ボトル内発泡・2D格子CFD噴流シミュレーション</span>
+            <div class="badge-group">
+              <span id="statusBadge" class="badge-pill">開栓待機（平衡状態）</span>
+              <span id="heightBadge" class="badge-pill jet">最高噴流高さ: 0.00 m</span>
+            </div>
+          </div>
+
+          <div class="canvas-grid">
+            <div class="canvas-wrap">
+              <canvas id="cfdCanvas" width="660" height="460"></canvas>
+            </div>
+            <div class="side-micro">
+              <div class="micro-box">
+                <div class="micro-title">🔬 表面発泡核生成（付着・成長・離脱）</div>
+                <canvas id="nucleationCanvas" width="240" height="205"></canvas>
+                <div class="micro-desc" id="nucleationDesc">表面の微小気孔（air pockets）に溶存CO₂が拡散し、浮力＞静付着力で離脱します。</div>
+              </div>
+              <div class="micro-box">
+                <div class="micro-title">📐 ノズル断面形状（GA設計変数）</div>
+                <canvas id="nozzleCanvas" width="240" height="175"></canvas>
+                <div class="micro-desc" id="nozzleDesc">出口径 d=-- mm / テーパ θ=--° / 長さ L=-- mm</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="legend-strip">
+            <span class="leg-item"><i class="dot" style="background:#0284c7"></i>CO₂気液混相噴流</span>
+            <span class="leg-item"><i class="dot" style="background:#ef4444"></i>CFD高流速コア</span>
+            <span class="leg-item"><i class="dot" style="background:#eab308"></i>メントス多孔質核（界面活性促進）</span>
+          </div>
+        </div>
+
+        <!-- 時系列グラフ & GA収束グラフ -->
+        <div class="charts-grid">
+          <div class="card">
+            <div class="card-title">
+              <span>📈 ボトル内圧 $P(t)$・溶存CO₂・噴流高さ $H(t)$</span>
+              <span id="pressureBadge" class="badge-pill">P = 0.101 MPa</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="timeChartCanvas" width="440" height="205"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>🧬 遺伝的アルゴリズム (GA) 収束曲線</span>
+              <span id="gaGenBadge" class="badge-pill ga">未実行</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="gaChartCanvas" width="440" height="205"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右カラム：物理パラメータ・メントス・ノズルGA最適化 -->
+      <div class="right-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🎛️ 炭酸飲料（ヘンリーの法則）・投入物性</span>
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="tempSlider">液温 $T$（CO₂溶解度 $k_H(T)$ に影響）</label>
+              <span id="tempVal" class="ctrl-val">25 ℃</span>
+            </div>
+            <input id="tempSlider" type="range" min="2" max="45" step="1" value="25">
+            <div class="control-sub">高温ほどヘンリー定数低下 → 過飽和度増・発泡激化</div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="sealPressureSlider">初期封入圧 $P_{\mathrm{seal}}$（ガスボリューム）</label>
+              <span id="sealPressureVal" class="ctrl-val">0.42 MPa</span>
+            </div>
+            <input id="sealPressureSlider" type="range" min="0.20" max="0.60" step="0.02" value="0.42">
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="materialSelect">投入物（発泡核密度・付着力・触媒効果）</label>
+            </div>
+            <select id="materialSelect">
+              <option value="mentos" selected>メントス（多孔質体＋アラビアガム界面活性：超高発泡）</option>
+              <option value="wood">木製マドラー（多孔質：高発泡・付着大）</option>
+              <option value="plastic">プラスチック片（滑面：中発泡・滑走）</option>
+              <option value="stainless">ステンレス棒（平滑金属：低発泡・付着大）</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="mentosCountSlider">投入個数（発泡表面積・核数）</label>
+              <span id="mentosCountVal" class="ctrl-val">5 粒</span>
+            </div>
+            <input id="mentosCountSlider" type="range" min="1" max="10" step="1" value="5">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>🧬 ノズル形状設計 ＆ GA自動最適化</span>
+            <button id="btnRunGA" class="btn btn-ga">🚀 GA最適化を実行</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="nozzleDiaSlider">ノズル出口径 $d_{\mathrm{exit}}$ [mm]</label>
+              <span id="nozzleDiaVal" class="ctrl-val">12.0 mm</span>
+            </div>
+            <input id="nozzleDiaSlider" type="range" min="2.5" max="22.0" step="0.5" value="12.0">
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="nozzleAngleSlider">収縮テーパ角 $\theta$ [deg]</label>
+              <span id="nozzleAngleVal" class="ctrl-val">25°</span>
+            </div>
+            <input id="nozzleAngleSlider" type="range" min="5" max="60" step="1" value="25">
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="nozzleLenSlider">ノズル長さ $L_{\mathrm{noz}}$ [mm]</label>
+              <span id="nozzleLenVal" class="ctrl-val">20 mm</span>
+            </div>
+            <input id="nozzleLenSlider" type="range" min="5" max="50" step="1" value="20">
+          </div>
+
+          <div class="metrics-grid">
+            <div class="m-box"><span class="m-lbl">ヘンリー溶解度 $H^{cp}$</span><strong id="valHenry">--</strong></div>
+            <div class="m-box"><span class="m-lbl">過飽和度 $S$</span><strong id="valSupersat">--</strong></div>
+            <div class="m-box"><span class="m-lbl">ノズル噴出流速 $v_{\mathrm{exit}}$</span><strong id="valVelocity">--</strong></div>
+            <div class="m-box"><span class="m-lbl">管摩擦・縮流損失 $\Delta P_{\mathrm{loss}}$</span><strong id="valLoss">--</strong></div>
+            <div class="m-box"><span class="m-lbl">現在噴流高さ $H_{\mathrm{jet}}$</span><strong id="valJetH">--</strong></div>
+            <div class="m-box"><span class="m-lbl">最大到達高さ $H_{\max}$</span><strong id="valMaxJetH">--</strong></div>
+          </div>
+
+          <div id="gaResultBox" class="insight-box">
+            「🍬 メントス投入！」で発泡・噴流が開始します。「🚀 GA最適化を実行」で噴流高さ $H_{\max}$ を最大化するノズル形状を探索できます。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 基礎理論モーダル -->
+  <div id="theoryModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📖 炭酸発泡・メントス噴流CFD・GA最適化の基礎理論</h2>
+        <button id="btnCloseTheory" class="btn">✕ 閉じる</button>
+      </div>
+      <div class="modal-body">
+        <div class="theory-block">
+          <h3>1. ヘンリーの法則と CO₂ の温度依存溶解度</h3>
+          <p>液体中の溶存 CO₂ 濃度 $C_{\mathrm{CO_2}}$ は気相分圧 $P$ に比例し、溶解度定数 $H^{cp}(T)$ は van 't Hoff 式により温度上昇とともに指数的に低下します。</p>
+          <div class="eq-box">
+            $$C_{\mathrm{eq}}(T, P) = H^{cp}(T)\, P, \qquad H^{cp}(T) = H^{cp}(T_0)\exp\left[\frac{-\Delta_{\mathrm{sol}}H}{R}\left(\frac{1}{T} - \frac{1}{T_0}\right)\right]$$
+          </div>
+        </div>
+        <div class="theory-block">
+          <h3>2. 多孔質体（メントス）の触媒的核生成と付着力モデル</h3>
+          <p>メントス表面の無数の微細気孔が発泡核（generation points）として働き、さらにアラビアガム等の界面活性成分が水の表面張力 $\sigma$ を低下させることで臨界核半径 $r^* = 2\sigma / \Delta P$ が激減し、連鎖的な急速脱気を引き起こします。気泡は静付着力 $F_{st} = -\mu|\mathbf{N}|$ を超える浮力で離脱します。</p>
+        </div>
+        <div class="theory-block">
+          <h3>3. ボトル内圧変化とノズル噴流 CFD・ベルヌーイ損失</h3>
+          <p>発生した CO₂ ガスによりボトル内圧 $P_{\mathrm{bottle}}(t)$ が上昇し、ノズルから気液二相流が噴出します。ノズル出口流速 $v_{\mathrm{exit}}$ は、内圧差から管摩擦損失と縮流損失を引いた有効動圧で決まり、上空の 2D 格子 CFD 速度場へ噴流として流入します。</p>
+          <div class="eq-box">
+            $$P_{\mathrm{bottle}} - P_{\mathrm{atm}} = \frac{1}{2}\rho_{\mathrm{mix}} v_{\mathrm{exit}}^2 \left(1 + K_c(\theta) + f \frac{L_{\mathrm{noz}}}{d_{\mathrm{exit}}}\right)$$
+          </div>
+        </div>
+        <div class="theory-block">
+          <h3>4. 遺伝的アルゴリズム (GA) によるノズル最適化</h3>
+          <p>ノズル径 $d_{\mathrm{exit}}$・テーパ角 $\theta$・長さ $L_{\mathrm{noz}}$ を染色体とし、噴流到達高さ $H_{\max}$ を適応度として選択・交叉・突然変異を繰り返し、摩擦損失・縮流損失・空気抵抗のトレードオフを最適化する形状を自動探索します。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="carbonated_jet.js?v=20261214v1"></script>
+</body>
+</html>
