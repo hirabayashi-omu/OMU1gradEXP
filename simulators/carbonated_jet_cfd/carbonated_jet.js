@@ -104,7 +104,8 @@ const CFD = {
   ny: 68,
   u: null, v: null, u0: null, v0: null,
   p: null, div: null, dens: null, dens0: null,
-  xNorm: null, yNorm: null
+  xNorm: null, yNorm: null,
+  hFilm: null, qFilm: null, hFilm0: null, qFilm0: null
 };
 
 // 粒子プール（ボトル内気泡・ミクロ発泡・メントス）
@@ -159,6 +160,10 @@ function initCFDGrid() {
   CFD.div = new Float32Array(sz);
   CFD.dens = new Float32Array(sz);
   CFD.dens0 = new Float32Array(sz);
+  CFD.hFilm = new Float32Array(CFD.nx);
+  CFD.qFilm = new Float32Array(CFD.nx);
+  CFD.hFilm0 = new Float32Array(CFD.nx);
+  CFD.qFilm0 = new Float32Array(CFD.nx);
 
   // 非均等メッシュ：中心軸 (0.5) とノズル出口 (y=1.0) 周辺を高解像度化 (30D x 15D)
   CFD.xNorm = new Float32Array(CFD.nx + 1);
@@ -538,9 +543,9 @@ function stepCFD(dt) {
       CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * damp;
       CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * damp + gravPull;
 
-      // 床面近傍 (j >= ny - 3) では落下液の体積率を保持し壁面噴流の広がりを計算
+      // 床面近傍 (j >= ny - 3) では落下フラックスを受け取りつつ過度な蓄積を防ぐ
       if (j >= ny - 3) {
-        CFD.dens[k] = Math.min(1.0, CFD.dens[k] * 0.996);
+        CFD.dens[k] = Math.min(1.0, CFD.dens[k] * 0.94);
       } else if (aboveJet) {
         CFD.dens[k] *= 0.88; // 頂点反転後は落下しながら希釈
       } else {
@@ -555,6 +560,9 @@ function stepCFD(dt) {
     CFD.v[idx(i, ny - 1)] = 0;
     CFD.v[idx(i, 0)] = 0;
   }
+
+  // --- 1D 浅水方程式（床面1列：落下液相フラックス α*v 流入 + 自重広がり + 底面摩擦） ---
+  stepShallowWaterFloor(dt);
 
   // 射影法 (発散除去で渦・巻き込みを生成)
   for (let j = 1; j < ny - 1; j++) {
@@ -602,6 +610,63 @@ function stepCFD(dt) {
       CFD.v[idx(i, j)] = bilerp(CFD.v0);
       CFD.dens[idx(i, j)] = bilerp(CFD.dens0);
     }
+  }
+}
+
+// ------------------------------------------------------------
+// 1D 浅水方程式ソルバー（床面液膜：落下フラックス流入＋静水圧自重広がり＋床摩擦）
+// ------------------------------------------------------------
+function stepShallowWaterFloor(dt) {
+  const nx = CFD.nx;
+  const idx = (i, j) => i + j * nx;
+  const wDomainM = 3.75; // 領域幅 [m]
+  const gEff = 9.81;
+  const subSteps = 4;
+  const hdt = dt / subSteps;
+
+  for (let s = 0; s < subSteps; s++) {
+    CFD.hFilm0.set(CFD.hFilm);
+    CFD.qFilm0.set(CFD.qFilm);
+
+    for (let i = 1; i < nx - 1; i++) {
+      const dx = Math.max(0.02, (CFD.xNorm[i + 1] - CFD.xNorm[i]) * wDomainM);
+      const hL = CFD.hFilm0[i - 1], hC = CFD.hFilm0[i], hR = CFD.hFilm0[i + 1];
+      const qL = CFD.qFilm0[i - 1], qC = CFD.qFilm0[i], qR = CFD.qFilm0[i + 1];
+
+      // 上空CFDからの落下液相フラックス α * v (下向き v > 0.05 のときのみ流入)
+      const alphaAir = CFD.dens[idx(i, CFD.ny - 3)];
+      const vyAir = CFD.v[idx(i, CFD.ny - 3)];
+      const fallFlux = (alphaAir > 0.02 && vyAir > 0.06 && state.jetFlightTimer >= 1.1)
+        ? alphaAir * vyAir * 0.0022
+        : 0;
+
+      // 有限体積法フラックス (Lax-Friedrichs型安定化 + 静水圧 0.5*g*h^2)
+      const fluxH_L = 0.5 * (qL + qC) - 0.5 * (dx / Math.max(0.002, hdt)) * 0.12 * (hC - hL);
+      const fluxH_R = 0.5 * (qC + qR) - 0.5 * (dx / Math.max(0.002, hdt)) * 0.12 * (hR - hC);
+      let hNew = hC - (hdt / dx) * (fluxH_R - fluxH_L) + fallFlux * hdt;
+      if (hNew < 1e-6) hNew = 0;
+
+      const mom = (h, q) => (h > 1e-5 ? (q * q) / h + 0.5 * gEff * h * h : 0);
+      const fluxQ_L = 0.5 * (mom(hL, qL) + mom(hC, qC)) - 0.5 * (dx / Math.max(0.002, hdt)) * 0.14 * (qC - qL);
+      const fluxQ_R = 0.5 * (mom(hC, qC) + mom(hR, qR)) - 0.5 * (dx / Math.max(0.002, hdt)) * 0.14 * (qR - qC);
+      let qNew = qC - (hdt / dx) * (fluxQ_R - fluxQ_L);
+
+      // 床面粘性・底面摩擦（濡れ先端では停止）
+      if (hNew > 1e-5) {
+        const friction = 1 + hdt * (3.5 + 0.015 / Math.max(1e-4, hNew));
+        qNew /= friction;
+      } else {
+        qNew = 0;
+      }
+
+      CFD.hFilm[i] = Math.min(0.06, hNew);
+      CFD.qFilm[i] = qNew;
+    }
+    // 左右端は自由流出/壁
+    CFD.hFilm[0] = CFD.hFilm[1] * 0.5;
+    CFD.hFilm[nx - 1] = CFD.hFilm[nx - 2] * 0.5;
+    CFD.qFilm[0] = 0;
+    CFD.qFilm[nx - 1] = 0;
   }
 }
 
@@ -849,19 +914,16 @@ function drawCFDScene(dt) {
     ctx.fillText(`${m} m`, 8, yy + 3);
   }
 
-  // CFD最下段(床面)セルのVOF液相αに基づく床面液膜・泡広がり描画
+  // 1D 浅水方程式 (CFD.hFilm) に基づく床面液膜・泡広がり描画（噴出終了後も消えずに保持）
   for (let i = 1; i < CFD.nx - 1; i++) {
-    const alphaFloor = Math.max(
-      CFD.dens[i + (CFD.ny - 2) * CFD.nx],
-      CFD.dens[i + (CFD.ny - 3) * CFD.nx] * 0.8
-    );
-    if (alphaFloor > 0.03) {
+    const hVal = CFD.hFilm[i];
+    if (hVal > 2e-5) {
       const x0 = cfdX + CFD.xNorm[i] * cfdW;
       const cw = (CFD.xNorm[i + 1] - CFD.xNorm[i]) * cfdW;
-      const filmH = Math.min(6.0, 1.2 + alphaFloor * 5.0);
-      ctx.fillStyle = `rgba(138, 68, 18, ${Math.min(0.92, 0.35 + alphaFloor * 0.6)})`;
+      const filmH = Math.min(8.5, 1.4 + Math.sqrt(hVal * 1000) * 1.35);
+      ctx.fillStyle = 'rgba(138, 68, 18, 0.90)';
       ctx.fillRect(x0, groundY - filmH + 1, cw + 0.6, filmH);
-      ctx.fillStyle = `rgba(255, 248, 231, ${Math.min(0.85, alphaFloor * 0.75)})`;
+      ctx.fillStyle = 'rgba(255, 248, 231, 0.85)';
       ctx.fillRect(x0, groundY - filmH + 1, cw + 0.6, 1.2);
     }
   }
