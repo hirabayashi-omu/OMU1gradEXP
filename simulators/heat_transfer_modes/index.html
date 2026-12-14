@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>㉛ 伝熱の三態シミュレータ（伝導・対流・放射 × ミクロ物理＆電磁波スペクトル）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}]});"></script>
+  <link rel="stylesheet" href="style.css?v=20261214v1">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="title-block">
+        <h1>🔥 ㉛ 伝熱の三態シミュレータ（伝導・対流・放射）</h1>
+        <p>ステンレス鍋の加熱を舞台に、結晶中の自由電子運動（伝導）・流体と分子の運動（対流）・プランク分布とステファン・ボルツマン則（放射）を連成可視化</p>
+      </div>
+      <div class="header-actions">
+        <button id="btnPlayPause" class="btn btn-primary">⏸ 停止</button>
+        <button id="btnReset" class="btn">🔄 初期状態に戻す</button>
+        <button id="btnTheory" class="btn btn-theory">📖 基礎理論</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- 左カラム：可視化 -->
+      <div class="left-stack">
+        <!-- マクロ鍋シミュレーション -->
+        <div class="card">
+          <div class="card-title">
+            <span>🍳 ステンレス鍋の加熱：伝熱の三態リアルタイム可視化</span>
+            <div class="focus-tabs" id="focusTabs">
+              <button class="focus-btn active" data-focus="all">すべて表示</button>
+              <button class="focus-btn" data-focus="conduction">⚡ 伝導</button>
+              <button class="focus-btn" data-focus="convection">🌀 対流</button>
+              <button class="focus-btn" data-focus="radiation">☀️ 放射</button>
+            </div>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="macroCanvas" width="900" height="430"></canvas>
+          </div>
+          <div class="legend-strip">
+            <span class="leg-item"><i class="dot" style="background:#dc2626"></i>伝導（自由電子・固体熱流）</span>
+            <span class="leg-item"><i class="dot" style="background:#0284c7"></i>液体対流（水分子の浮力循環）</span>
+            <span class="leg-item"><i class="dot" style="background:#0d9488"></i>気体対流（蒸発・水蒸気上昇）</span>
+            <span class="leg-item"><i class="dot" style="background:#ea580c"></i>熱放射（赤外線〜可視光電磁波）</span>
+          </div>
+        </div>
+
+        <!-- ミクロ＆スペクトル3大パネル -->
+        <div class="micro-grid">
+          <!-- パネルA：伝導（自由電子） -->
+          <div class="card micro-card">
+            <div class="card-title">
+              <span>⚡ 伝導：結晶格子と自由電子</span>
+              <span id="badgeCondSpeed" class="badge-pill cond">v_th = -- km/s</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="conductionCanvas" width="380" height="230"></canvas>
+            </div>
+            <div class="micro-metrics">
+              <div class="m-row"><span>電子熱速度 $v_{\mathrm{th}}$</span><strong id="valElectronV">--</strong></div>
+              <div class="m-row"><span>熱伝導率 $k$</span><strong id="valThermalK">--</strong></div>
+              <div class="m-row"><span>鍋壁伝導熱流束 $q_{\mathrm{cond}}$</span><strong id="valQCond">--</strong></div>
+            </div>
+            <p class="micro-note">高温側（下）の陽イオン格子が激しく振動し、自由電子がエネルギーを衝突・拡散で低温側（上）へ運びます。</p>
+          </div>
+
+          <!-- パネルB：対流（液体・気体分子運動＆速度分布） -->
+          <div class="card micro-card">
+            <div class="card-title">
+              <span>🌀 対流：液体・気体分子と速度分布</span>
+              <span id="badgeFluidVel" class="badge-pill conv">Ra = --</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="convectionMicroCanvas" width="380" height="135"></canvas>
+              <canvas id="mbDistCanvas" width="380" height="115" style="border-top:1px solid #e5e0d5;"></canvas>
+            </div>
+            <div class="micro-metrics">
+              <div class="m-row"><span>水分子 RMS速度（液）</span><strong id="valWaterRms">--</strong></div>
+              <div class="m-row"><span>水蒸気 RMS速度（気）</span><strong id="valSteamRms">--</strong></div>
+              <div class="m-row"><span>対流熱伝達率 $h$ / $Nu$</span><strong id="valConvH">--</strong></div>
+            </div>
+            <p class="micro-note">液体は密に衝突しつつ浮力で循環し、高温分子が気相へ蒸発してさらに高速で上昇します。</p>
+          </div>
+
+          <!-- パネルC：放射（プランクスペクトル＆ステファン・ボルツマン則） -->
+          <div class="card micro-card">
+            <div class="card-title">
+              <span>☀️ 放射：電磁波スペクトル ($T^4$則)</span>
+              <span id="badgeRadPeak" class="badge-pill rad">λ_max = -- μm</span>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="radiationCanvas" width="380" height="230"></canvas>
+            </div>
+            <div class="micro-metrics">
+              <div class="m-row"><span>鍋ピーク波長 $\lambda_{\max}$</span><strong id="valLambdaPot">--</strong></div>
+              <div class="m-row"><span>炎ピーク波長 $\lambda_{\max,\mathrm{flame}}$</span><strong id="valLambdaFlame">--</strong></div>
+              <div class="m-row"><span>鍋全放射強度 $\varepsilon\sigma T^4$</span><strong id="valStefanPot">--</strong></div>
+            </div>
+            <p class="micro-note">温度上昇でピーク波長が短波長（左）へ移動し、放射強度が絶対温度の4乗（$T^4$）で急増します。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右カラム：操作パネル・定量評価 -->
+      <div class="right-stack">
+        <div class="card">
+          <div class="card-title">
+            <span>🎛️ 加熱条件・材質パラメータ</span>
+            <span id="boilingBadge" class="badge-pill">対流加熱中</span>
+          </div>
+
+          <div class="preset-row">
+            <button class="preset-btn" data-preset="low">🕯️ 弱火（ぬるま湯）</button>
+            <button class="preset-btn active" data-preset="medium">🔥 中火（自然対流）</button>
+            <button class="preset-btn" data-preset="high">🌋 強火（沸騰・蒸発）</button>
+            <button class="preset-btn" data-preset="dry">🔆 空焚き（高温赤熱）</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="powerSlider">ガスコンロ火力（入力熱量 $Q_{\mathrm{in}}$）</label>
+              <span id="powerVal" class="ctrl-val">1500 W</span>
+            </div>
+            <input id="powerSlider" type="range" min="0" max="3000" step="50" value="1500">
+            <div class="control-sub">炎温度: <span id="flameTempLabel">1350 K (1077 ℃)</span></div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="materialSelect">鍋の材質（自由電子・熱伝導率）</label>
+            </div>
+            <select id="materialSelect">
+              <option value="sus304" selected>ステンレス鋼 SUS304 (k = 16.3 W/m·K)</option>
+              <option value="aluminum">アルミニウム Al (k = 237 W/m·K)</option>
+              <option value="copper">銅 Cu (k = 398 W/m·K)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="emissivitySlider">鍋表面の放射率 $\varepsilon$（ステファン・ボルツマン則）</label>
+              <span id="emissivityVal" class="ctrl-val">0.35</span>
+            </div>
+            <input id="emissivitySlider" type="range" min="0.10" max="0.95" step="0.05" value="0.35">
+            <div class="control-sub">0.15: 鏡面ステンレス / 0.35: 通常 / 0.90: 黒色酸化・すす</div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="waterMassSlider">鍋内の水の量（0で空焚き）</label>
+              <span id="waterMassVal" class="ctrl-val">1.2 kg (1.2 L)</span>
+            </div>
+            <input id="waterMassSlider" type="range" min="0" max="2.5" step="0.1" value="1.2">
+          </div>
+
+          <div class="control-group">
+            <div class="control-head">
+              <label for="ambientSlider">室温 $T_\infty$</label>
+              <span id="ambientVal" class="ctrl-val">20 ℃ (293 K)</span>
+            </div>
+            <input id="ambientSlider" type="range" min="0" max="40" step="1" value="20">
+          </div>
+        </div>
+
+        <!-- 各部温度＆熱移動バランス -->
+        <div class="card">
+          <div class="card-title">
+            <span>🌡️ 各部温度 & 伝熱三態のエネルギーバランス</span>
+          </div>
+          <div class="temp-grid">
+            <div class="temp-box flame">
+              <div class="t-label">炎温度 $T_{\mathrm{flame}}$</div>
+              <div class="t-val" id="dispTFlame">--</div>
+            </div>
+            <div class="temp-box bottom">
+              <div class="t-label">鍋底 $T_{\mathrm{bottom}}$</div>
+              <div class="t-val" id="dispTBottom">--</div>
+            </div>
+            <div class="temp-box wall">
+              <div class="t-label">鍋側面 $T_{\mathrm{wall}}$</div>
+              <div class="t-val" id="dispTWall">--</div>
+            </div>
+            <div class="temp-box water">
+              <div class="t-label">水温 $T_{\mathrm{water}}$</div>
+              <div class="t-val" id="dispTWater">--</div>
+            </div>
+            <div class="temp-box steam">
+              <div class="t-label">水蒸気 $T_{\mathrm{steam}}$</div>
+              <div class="t-val" id="dispTSteam">--</div>
+            </div>
+            <div class="temp-box evap">
+              <div class="t-label">蒸発速度 $\dot{m}_{\mathrm{evap}}$</div>
+              <div class="t-val" id="dispEvapRate">--</div>
+            </div>
+          </div>
+
+          <div class="balance-section">
+            <div class="balance-title">伝熱モード別の熱輸送レート [W]</div>
+            <div class="bar-item">
+              <div class="bar-label"><span>⚡ 伝導（鍋底→鍋壁）</span><strong id="qCondW">-- W</strong></div>
+              <div class="bar-track"><div id="barCond" class="bar-fill cond" style="width:0%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-label"><span>🌀 対流（鍋底→水・空気）</span><strong id="qConvW">-- W</strong></div>
+              <div class="bar-track"><div id="barConv" class="bar-fill conv" style="width:0%"></div></div>
+            </div>
+            <div class="bar-item">
+              <div class="bar-label"><span>☀️ 放射（鍋表面 $\varepsilon\sigma(T^4-T_\infty^4)$）</span><strong id="qRadW">-- W</strong></div>
+              <div class="bar-track"><div id="barRad" class="bar-fill rad" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <div id="physicsInsight" class="insight-box">
+            火力を上げると温度が上昇し、3つの伝熱モードが連動して変化します。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 基礎理論モーダル -->
+  <div id="theoryModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📖 伝熱の三態（伝導・対流・放射）の基礎物理理論</h2>
+        <button id="btnCloseTheory" class="btn">✕ 閉じる</button>
+      </div>
+      <div class="modal-body">
+        <div class="theory-block">
+          <h3>1. 熱伝導（Conduction）：フーリエの法則と自由電子の運動理論</h3>
+          <p>金属固体中の熱伝導は主に<strong>自由電子</strong>と<strong>格子振動（フォノン）</strong>によって担われます。特に金属では自由電子の寄与が支配的であり、Wiedemann-Franz則により電気伝導率 $\sigma$ と熱伝導率 $k$ が結びつきます。</p>
+          <div class="eq-box">
+            $$q_{\mathrm{cond}} = -k \frac{\partial T}{\partial x}, \qquad v_{\mathrm{th}} = \sqrt{\frac{3 k_B T}{m_e}}, \qquad \frac{k}{\sigma T} = L_0 = \frac{\pi^2}{3}\left(\frac{k_B}{e}\right)^2 \approx 2.44\times 10^{-8}\ \mathrm{W\cdot\Omega/K^2}$$
+          </div>
+          <p>ステンレス鋼（SUS304）は Fe-Cr-Ni 合金であるため、不純物・合金散乱により自由電子の平均自由行程が短く、$k \approx 16.3\ \mathrm{W/(m\cdot K)}$ と銅（$398\ \mathrm{W/(m\cdot K)}$）やアルミ（$237\ \mathrm{W/(m\cdot K)}$）より熱が伝わりにくい特性があります。</p>
+        </div>
+
+        <div class="theory-block">
+          <h3>2. 熱対流（Convection）：自然対流・流体力学と分子運動論</h3>
+          <p>鍋底で温められた水は熱膨張により密度が低下（$\Delta \rho / \rho = -\beta \Delta T$）し、浮力によって上昇して自然対流ロールを形成します。無次元数のグラスホフ数 $Gr$・レイリー数 $Ra$ からヌッセルト数 $Nu$ と対流熱伝達率 $h$ が決まります。</p>
+          <div class="eq-box">
+            $$Ra = Gr \cdot Pr = \frac{g \beta \Delta T L^3}{\nu \alpha}, \qquad Nu = C \, Ra^{n}, \qquad h = \frac{Nu \cdot k_f}{L}, \qquad q_{\mathrm{conv}} = h (T_s - T_f)$$
+          </div>
+          <p>またミクロに見ると、液体や気体の分子は温度 $T$ に応じた<strong>マクスウェル-ボルツマン速度分布</strong>に従って熱運動しており、二乗平均平方根速度は次式で与えられます。</p>
+          <div class="eq-box">
+            $$v_{\mathrm{rms}} = \sqrt{\frac{3 R T}{M}}, \qquad f(v) = 4\pi \left(\frac{m}{2\pi k_B T}\right)^{3/2} v^2 \exp\left(-\frac{m v^2}{2 k_B T}\right)$$
+          </div>
+          <p>液体水では分子間力により高密度に詰まって振動・流動しますが、運動エネルギーが気化熱を超えた分子が気相へ飛び出すと（蒸発・沸騰）、低密度で高速な水蒸気となり強い浮力で上昇します。</p>
+        </div>
+
+        <div class="theory-block">
+          <h3>3. 熱放射（Radiation）：プランクの法則・ウィーンの変位則・ステファン・ボルツマン則</h3>
+          <p>絶対温度 $T > 0\ \mathrm{K}$ のすべての物体は電磁波を放射します。波長 $\lambda$ ごとの分光放射輝度 $B(\lambda, T)$ はプランクの法則で与えられ、ピーク波長 $\lambda_{\max}$ はウィーンの変位則、全放射エネルギー $E$ はステファン・ボルツマン則に従います。</p>
+          <div class="eq-box">
+            $$B(\lambda, T) = \frac{2 h c^2}{\lambda^5} \frac{1}{\exp\left(\frac{h c}{\lambda k_B T}\right) - 1}, \qquad \lambda_{\max} T = 2897.8\ \mathrm{\mu m\cdot K}, \qquad E = \varepsilon \sigma T^4$$
+          </div>
+          <p>室温付近（300 K）ではピークが約 $9.7\ \mathrm{\mu m}$ の遠赤外線ですが、空焚きなどで 900 K 以上になると短波長側の可視光（赤〜橙色）にも放射が伸び、目に見える輝き（赤熱）が現れます。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="heat_transfer.js?v=20261214v1"></script>
+</body>
+</html>
