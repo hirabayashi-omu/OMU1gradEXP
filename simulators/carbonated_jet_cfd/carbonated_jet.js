@@ -53,7 +53,7 @@ const MATERIALS = {
 const state = {
   running: true,
   dropped: false,
-  capMode: 'nozzle', // 'open' | 'nozzle' | 'seal'
+  capMode: 'seal', // 'seal' | 'open' | 'nozzle'
   tempC: 25,
   sugarPct: 0,
   sealPressureMPa: 0.42,
@@ -245,7 +245,7 @@ function liquidTransportProps(tempC, sugarPct = state.sugarPct) {
 
 function resetBottle() {
   state.dropped = false;
-  state.capMode = 'nozzle';
+  state.capMode = 'seal';
   state.time = 0;
   state.V_liq = PHYS.V_liq0;
   const props = liquidTransportProps(state.tempC, state.sugarPct);
@@ -1428,8 +1428,8 @@ function drawCFDScene(dt) {
     ctx.save();
     ctx.translate(cx + capW + 18, byNeck - 20);
     ctx.rotate(0.42);
-    ctx.fillStyle = '#2563eb';
-    ctx.strokeStyle = '#1e3a8a';
+    ctx.fillStyle = '#f59e0b';
+    ctx.strokeStyle = '#b45309';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(-capW * 0.8, -capH * 0.5, capW * 1.6, capH, 2);
@@ -1440,8 +1440,21 @@ function drawCFDScene(dt) {
     ctx.font = '700 9.5px "Zen Maru Gothic", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('🔓 開栓中 (22mm開放)', cx, byNeck - 8);
+  } else if (state.capMode === 'seal' && !state.dropped) {
+    // 新品ボトルの初期密閉栓
+    ctx.fillStyle = '#f59e0b';
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(cx - capW, byNeck - capH + 2, capW * 2, capH + 1, 3);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#b45309';
+    ctx.font = '700 9.5px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('🔒 密閉栓（初期）', cx, byNeck - capH - 3);
   } else {
-    // 空いたままの改造ノズルキャップがそのまま装着されている状態（'nozzle' または 'seal'）
+    // 空いたままの改造ノズルキャップがそのまま装着されている状態（'nozzle' または投入後 'seal'）
     ctx.fillStyle = '#2563eb';
     ctx.strokeStyle = '#1e3a8a';
     ctx.lineWidth = 1.6;
