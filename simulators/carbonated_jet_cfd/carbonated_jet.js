@@ -82,6 +82,7 @@ const state = {
   maxJetHeight: 0,
   V_puddle: 0,
   puddleRadiusPx: 0,
+  jetFlightTimer: 0,
   H_henry: 3.4e-4,
   supersat: 0,
 
@@ -99,8 +100,8 @@ const state = {
 
 // 2D 格子CFD (Stam型安定流体)
 const CFD = {
-  nx: 34,
-  ny: 42,
+  nx: 52,
+  ny: 68,
   u: null, v: null, u0: null, v0: null,
   p: null, div: null, dens: null, dens0: null,
   xNorm: null, yNorm: null
@@ -225,6 +226,7 @@ function resetBottle() {
   state.maxJetHeight = 0;
   state.V_puddle = 0;
   state.puddleRadiusPx = 0;
+  state.jetFlightTimer = 0;
   state.supersat = Math.max(0, state.C_CO2 / (state.H_henry * PHYS.P_atm) - 1);
   state.history = [{ t: 0, P: 0.101, H: 0, C: state.C_CO2 }];
   mentosDrops.length = 0;
@@ -451,19 +453,24 @@ function stepBottlePhysics(dt, simState = state, record = true) {
       simState.jetHeight = H_jet;
       if (H_jet > simState.maxJetHeight) simState.maxJetHeight = H_jet;
 
-      // 落下した液体の床面への蓄積と広がり（滞空遅れ τ 後に床上へ到達）
+      // 落下した液体の床面への蓄積と広がり（噴出開始から滞空往復時間 t_flight 経過後に到達開始）
       const totalOutLiq = Math.max(0, PHYS.V_liq0 - simState.V_liq);
-      const tauFall = Math.max(0.45, Math.sqrt((2 * Math.max(0.2, H_jet)) / PHYS.g));
-      simState.V_puddle += (totalOutLiq - simState.V_puddle) * Math.min(1, h / tauFall);
-      simState.puddleRadiusPx = Math.min(145, Math.sqrt(simState.V_puddle / PHYS.V_liq0) * 140);
+      simState.jetFlightTimer = (simState.jetFlightTimer || 0) + h;
+      const tFlight = Math.max(1.2, 2.0 * Math.sqrt((2 * Math.max(0.5, H_jet)) / PHYS.g));
+      if (simState.jetFlightTimer >= tFlight) {
+        simState.V_puddle += (totalOutLiq - simState.V_puddle) * Math.min(1, h / 1.4);
+        simState.puddleRadiusPx = Math.min(145, Math.sqrt(simState.V_puddle / PHYS.V_liq0) * 140);
+      }
     } else {
       simState.v_exit = 0;
       simState.dP_loss = 0;
       simState.jetHeight = 0;
       simState.voidFrac *= 0.92;
       const totalOutLiq = Math.max(0, PHYS.V_liq0 - simState.V_liq);
-      simState.V_puddle += (totalOutLiq - simState.V_puddle) * Math.min(1, h / 0.8);
-      simState.puddleRadiusPx = Math.min(145, Math.sqrt(simState.V_puddle / PHYS.V_liq0) * 140);
+      if ((simState.jetFlightTimer || 0) >= 1.2) {
+        simState.V_puddle += (totalOutLiq - simState.V_puddle) * Math.min(1, h / 1.4);
+        simState.puddleRadiusPx = Math.min(145, Math.sqrt(simState.V_puddle / PHYS.V_liq0) * 140);
+      }
     }
     simState.time += h;
   }
@@ -505,7 +512,7 @@ function stepCFD(dt) {
     }
   }
 
-  // k-ω SST 渦粘性拡散（剪断層での乱流混合）＋実高さ整合重力・VOF保持
+  // k-ω SST 渦粘性拡散（剪断層での乱流混合）＋実高さ整合重力・床衝突VOF保持
   const nut_factor = 0.008 + 0.25 * I_turb;
   const hDomainM = 8.2; // CFD領域の物理高さ [m]
   for (let j = 1; j < ny - 1; j++) {
@@ -516,18 +523,27 @@ function stepCFD(dt) {
       const lapU = 0.25 * (CFD.u[idx(i - 1, j)] + CFD.u[idx(i + 1, j)] + CFD.u[idx(i, j - 1)] + CFD.u[idx(i, j + 1)]) - CFD.u[k];
       const lapV = 0.25 * (CFD.v[idx(i - 1, j)] + CFD.v[idx(i + 1, j)] + CFD.v[idx(i, j - 1)] + CFD.v[idx(i, j + 1)]) - CFD.v[k];
       const hasLiquid = CFD.dens[k] > 0.02;
-      const gravPull = hasLiquid ? (aboveJet ? 6.5 : 1.2) * dt : 0;
-      const damp = hasLiquid ? 0.97 : 0.90;
+      const gravPull = hasLiquid ? (aboveJet ? 7.5 : 1.6) * dt : 0;
+      const damp = hasLiquid ? 0.975 : 0.90;
       CFD.u[k] = (CFD.u[k] + nut_factor * lapU) * damp;
       CFD.v[k] = (CFD.v[k] + nut_factor * lapV) * damp + gravPull;
-      // VOF interFoam 界面圧縮（到達高さHを超えた領域は重力落下・消散）
-      if (aboveJet) {
-        CFD.dens[k] *= 0.72;
+
+      // 床面近傍 (j >= ny - 3) では落下液の体積率を保持し壁面噴流の広がりを計算
+      if (j >= ny - 3) {
+        CFD.dens[k] = Math.min(1.0, CFD.dens[k] * 0.996);
+      } else if (aboveJet) {
+        CFD.dens[k] *= 0.88; // 頂点反転後は落下しながら希釈
       } else {
-        const a = CFD.dens[k] * 0.965;
-        CFD.dens[k] = a > 0.14 ? Math.min(1.0, a * 1.006) : a * 0.92;
+        const a = CFD.dens[k] * 0.978;
+        CFD.dens[k] = a > 0.12 ? Math.min(1.0, a * 1.005) : a * 0.94;
       }
     }
+  }
+
+  // 床面非透過壁境界条件 (v=0) により衝突圧力で左右へ広がる流れを生成
+  for (let i = 0; i < nx; i++) {
+    CFD.v[idx(i, ny - 1)] = 0;
+    CFD.v[idx(i, 0)] = 0;
   }
 
   // 射影法 (発散除去で渦・巻き込みを生成)
@@ -778,8 +794,8 @@ function drawCFDScene(dt) {
 
   // 非均等CFDメッシュ線オーバーレイ
   if (state.showMesh) {
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.16)';
-    ctx.lineWidth = 0.7;
+    ctx.strokeStyle = 'rgba(100, 116, 139, 0.10)';
+    ctx.lineWidth = 0.6;
     ctx.beginPath();
     for (let i = 0; i <= CFD.nx; i++) {
       const xx = cfdX + CFD.xNorm[i] * cfdW;
@@ -823,26 +839,21 @@ function drawCFDScene(dt) {
     ctx.fillText(`${m} m`, 8, yy + 3);
   }
 
-  // 左側地面上の床へ落下して広がるコーラ液膜＆泡フォーム水たまり
-  if (state.puddleRadiusPx > 2) {
-    const pr = state.puddleRadiusPx;
-    const pGrad = ctx.createLinearGradient(nozX - pr, 0, nozX + pr, 0);
-    pGrad.addColorStop(0, 'rgba(254, 243, 199, 0.85)');
-    pGrad.addColorStop(0.18, 'rgba(146, 64, 14, 0.88)');
-    pGrad.addColorStop(0.5, 'rgba(120, 53, 15, 0.92)');
-    pGrad.addColorStop(0.82, 'rgba(146, 64, 14, 0.88)');
-    pGrad.addColorStop(1, 'rgba(254, 243, 199, 0.85)');
-    ctx.fillStyle = pGrad;
-    ctx.beginPath();
-    ctx.ellipse(nozX, groundY + 1, pr, 3.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 表面の泡の縁
-    ctx.strokeStyle = 'rgba(255, 251, 235, 0.85)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.ellipse(nozX, groundY + 0.5, pr * 0.96, 2.6, 0, Math.PI, Math.PI * 2);
-    ctx.stroke();
+  // CFD最下段(床面)セルのVOF液相αに基づく床面液膜・泡広がり描画
+  for (let i = 1; i < CFD.nx - 1; i++) {
+    const alphaFloor = Math.max(
+      CFD.dens[i + (CFD.ny - 2) * CFD.nx],
+      CFD.dens[i + (CFD.ny - 3) * CFD.nx] * 0.8
+    );
+    if (alphaFloor > 0.03) {
+      const x0 = cfdX + CFD.xNorm[i] * cfdW;
+      const cw = (CFD.xNorm[i + 1] - CFD.xNorm[i]) * cfdW;
+      const filmH = Math.min(6.0, 1.2 + alphaFloor * 5.0);
+      ctx.fillStyle = `rgba(138, 68, 18, ${Math.min(0.92, 0.35 + alphaFloor * 0.6)})`;
+      ctx.fillRect(x0, groundY - filmH + 1, cw + 0.6, filmH);
+      ctx.fillStyle = `rgba(255, 248, 231, ${Math.min(0.85, alphaFloor * 0.75)})`;
+      ctx.fillRect(x0, groundY - filmH + 1, cw + 0.6, 1.2);
+    }
   }
 
   // 左側地面上の実寸1.5Lペットボトル (高さ16px ≒ 0.305m)
